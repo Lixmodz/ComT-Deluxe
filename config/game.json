@@ -5,7 +5,9 @@
     "display_name": "ComT-Deluxe",
     "only_game_title_id": "0100152000022000",
     "one_game_filter_required": true,
-    "standalone_game_apk_export": true
+    "standalone_game_apk_export": true,
+    "launcher_orientation": "portrait",
+    "game_orientation": "landscape"
   },
   "game": {
     "name": "Mario Kart 8 Deluxe",
@@ -15,7 +17,7 @@
     "profile_has_android_tsv": false,
     "android_playability_confirmed": false,
     "upstream_profile": "nxnative/dm/games/0100152000022000",
-    "note": "The pinned profile has game and shader metadata but no android.tsv. Do not label it playable until an Android port is built and tested."
+    "note": "The pinned profile contains game and shader metadata but no android.tsv. Do not label it playable until an Android port is built and tested on device."
   },
   "android": {
     "abi": "arm64-v8a",
@@ -23,26 +25,37 @@
     "target_device": "POCO F7 Ultra",
     "target_gpu": "Qualcomm Adreno 830",
     "driver_manager": true,
-    "turnip_support_from_upstream": true
+    "turnip_support_from_upstream": true,
+    "ui_theme": "violet",
+    "in_game_menu_theme": "violet"
   },
   "phone_workflow": [
-    "select_owned_game_files",
-    "port_on_device",
-    "show_single_game_in_library",
-    "manage_vulkan_drivers",
-    "launch_ported_game",
-    "export_standalone_game_apk_when_supported"
+    "open_folder_game",
+    "select_owned_mario_kart_8_deluxe_dump",
+    "auto_collect_and_prepare_on_device",
+    "auto_launch_when_port_succeeds",
+    "auto_launch_prepared_game_on_later_launcher_entries",
+    "show_single_game_only",
+    "manage_drivers_prod_keys_firmware_and_settings",
+    "configure_in_game_resolution_display_mode_and_performance_overlay"
   ],
+  "in_game_overlay": {
+    "resolution_modes": ["720p", "1080p"],
+    "display_modes": ["fit", "fill", "stretch"],
+    "performance_fields": ["fps", "combined_cpu_gpu_chip_temperature", "battery_temperature", "vulkan_driver", "frame_time_graph"],
+    "cpu_gpu_utilization": "not_supported_by_current_upstream_overlay"
+  },
   "upstream": {
     "repository": "https://github.com/zFitness/nx2arm",
-    "tag": "android",
-    "commit": "4e0821dfd674eabc9d788fecbd152c3742bb0641",
+    "ref": "main",
+    "commit": "ac679f3aa1a3d6b41d590e409c692a04e8734bf5",
     "integration": "git submodule at vendor/nx2arm",
-    "note": "Pinned to the upstream Android branch snapshot used for the on-device porter app; profile remains experimental and must be validated on-device."
+    "note": "Pinned to the upstream main snapshot used for the on-device porter and in-game overlay features."
   },
   "legal": {
     "bring_your_own_game": true,
     "bring_your_own_keys": true,
-    "never_commit_game_dumps_or_keys": true
+    "bring_your_own_firmware": true,
+    "never_commit_game_dumps_or_keys_or_firmware": true
   }
 }
