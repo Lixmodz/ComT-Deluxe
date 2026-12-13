@@ -1,102 +1,47 @@
-# Compilar ComT-Deluxe
+# Estado de compilación de ComT-Deluxe
 
-## 1. Preparar el código
+## APK actual
 
-Clona el repositorio incluyendo el submódulo:
+La acción de GitHub `.github/workflows/android-apk.yml` valida la referencia de Nx2Arm y compila la interfaz Compose:
+
+```bash
+gradle :app:assembleDebug
+```
+
+El resultado se publica como artefacto **ComT-Deluxe-launcher-shell-debug**. Es una interfaz de prueba: no contiene el payload Nx2Arm, no prepara el juego y no es jugable.
+
+## Dependencias de código
+
+Clona el repositorio con los submódulos:
 
 ```bash
 git clone --recurse-submodules https://github.com/Lixmodz/ComT-Deluxe.git
 cd ComT-Deluxe
-```
-
-Si ya lo clonaste sin submódulos:
-
-```bash
+git checkout feature/mario-kart-android-app
 git submodule update --init --recursive
 ```
 
-Comprueba que existen:
+- `vendor/nx2arm`: preparador Android on-device y runtime objetivo.
+- `vendor/droidplay-core`: referencia separada; no es el backend de ComT.
 
-```
-vendor/droidplay-core/scripts/build_android_from_nsp.py
-vendor/droidplay-core/dm/games/0100152000022000/README.md
-```
-
-## 2. Requisitos del entorno
-
-El proyecto upstream requiere un entorno de compilación de escritorio. La guía está escrita para Linux x86_64:
-
-- Python 3 con los módulos que enumera el script `--check` (`lz4`, `capstone`, `fonttools`, `zbic`, `PySide6` y zstd).
-- .NET SDK 10.
-- Android SDK con NDK, CMake 3.22, build-tools 36.0.0 y plataforma android-35.
-- JDK (17 o posterior), `keytool`, `javac`.
-- Android platform-tools (`adb`).
-- Ninja / CMake y herramientas de compilación disponibles en el host.
-
-El script upstream puede comprobar los requisitos:
+Verificación disponible:
 
 ```bash
-python3 vendor/droidplay-core/scripts/build_android_from_nsp.py --check
+bash scripts/verify-engine-integration.sh
 ```
 
-En los entornos compatibles, su opción `--setup` puede instalar parte de las dependencias que falten. Consulta también `vendor/droidplay-core/dm/android/README.md`.
+## Por qué aún no se genera una APK jugable
 
-## 3. Preparar una copia propia del juego
+Nx2Arm no es una dependencia Gradle pequeña. Su APK necesita un payload grande que contiene rootfs Linux, Python, toolchain ARM64, componentes .NET y bibliotecas Vulkan. Además, la app ComT aún no incorpora sus servicios Android, el proceso de portabilidad, el almacenamiento del data pack ni la actividad de juego de Nx2Arm.
 
-Usa una copia del juego que poseas y extrae los archivos mediante tus propios medios. El perfil registrado de Mario Kart 8 Deluxe indica que requiere:
+El perfil de juego de Mario Kart 8 Deluxe existe en la rama fijada, pero falta `android.tsv`. El perfil candidato de otra rama se conserva como experimental y no se considera validado.
 
-- Juego base.
-- Actualización 4.0.0 (v1441792).
-- Actualización 4.0.1 (v1507328).
+## Siguiente trabajo necesario
 
-El informe Android incluido en el perfil upstream describe una prueba distinta, hecha con base + 4.0.1 y un perfil derivado; no demuestra que el perfil registrado funcione con solo esa actualización.
+1. Integrar el payload y los componentes Android de Nx2Arm respetando GPL-3.0-or-later y todos los avisos de terceros.
+2. Adaptar la biblioteca y el proceso de portabilidad para aceptar únicamente el Title ID `0100152000022000`.
+3. Incorporar un perfil Android coherente con la versión y el runtime fijados.
+4. Validar que el portador genera un paquete de datos íntegro.
+5. Conectar la apertura directa del juego y probarla en el POCO F7 Ultra.
 
-El empaquetador acepta:
-- Una carpeta con NSP/XCI (requiere tu archivo local `prod.keys`).
-- Una carpeta dump ya extraída (no requiere claves).
-- Un contenedor NUP compatible (no requiere claves).
-
-No subas dumps, claves ni contenido del juego al repositorio o a GitHub Actions.
-
-## 4. Crear la aplicación individual
-
-Para una carpeta NSP/XCI:
-
-```bash
-export PROD_KEYS="$HOME/keys/prod.keys"
-./scripts/build-game-apk.sh "/ruta/a/la/carpeta-del-juego" "./build"
-```
-
-El script `build-comt-deluxe.sh` aplica temporalmente la interfaz vertical ComT-Deluxe al `GameStart` nativo y después ejecuta el constructor real. El parche restaura los archivos upstream al terminar, incluso si falla la compilación. La pantalla inicial queda vertical y el juego conserva su orientación horizontal. El APK resultante es la app dedicada (no un wrapper que abre otra app).
-
-Para una carpeta dump o un archivo NUP compatible, no es necesario definir `PROD_KEYS`:
-
-```bash
-./scripts/build-comt-deluxe.sh "/ruta/a/la/carpeta-dump-o-archivo.nup" "./build"
-```
-
-El wrapper ejecuta primero `--check` y después el comando upstream:
-
-```bash
-python3 vendor/droidplay-core/scripts/build_android_from_nsp.py \
-  "/ruta/a/la/entrada" \
-  [-k "$PROD_KEYS"] \
-  --game-apk --romfs-beside --out "./build" --progress json
-```
-
-## 5. APK y RomFS
-
-Mario Kart 8 Deluxe tiene un RomFS muy grande (el perfil documenta unos 12.1 GB para la prueba Android). Por eso el wrapper usa `--romfs-beside`: mantiene el APK pequeño y deja un archivo `.romfs` al lado. El usuario debe colocar ese archivo en el dispositivo y seleccionarlo una vez desde la aplicación, según el flujo de juego individual del motor.
-
-El resultado no es necesariamente un único APK autosuficiente: se necesitan el APK y su archivo RomFS externo. Revisa todos los archivos generados antes de instalar.
-
-## 6. Estado de validación
-
-GitHub Actions solo valida el submódulo fijado, el perfil, la configuración y la sintaxis del wrapper. No compila un juego porque los dumps y claves personales no se almacenan en GitHub. La compilación real queda pendiente hasta ejecutarse en un host compatible con los archivos propios del usuario.
-
-El APK no se considera terminado hasta que la compilación termine correctamente, se instale y se pruebe en el dispositivo objetivo.
-
-
-## Límite del flujo Android
-
-La preparación de NSP/XCI y la traducción de shaders todavía se ejecutan durante la compilación en un host Linux x86_64 compatible. La app instalada realiza el desempaquetado y validación de sus assets en el primer inicio y solicita el RomFS externo si no cabe en el APK. La selección de una carpeta en Android no sustituye el procesamiento de NSP/XCI del constructor. La interfaz integrada tampoco incorpora aún pantallas funcionales de importación de drivers, prod.keys o firmware; `prod.keys` se usa localmente en la fase de compilación y nunca se empaqueta ni se publica.
+No uses el script legado de DroidPlay para afirmar que ComT usa el preparador on-device de Nx2Arm. No subas dumps, Prod.keys, firmware ni paquetes del juego a GitHub Actions.
