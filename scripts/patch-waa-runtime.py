@@ -291,6 +291,8 @@ for test in tests:
         t = test.read_text(encoding="utf-8")
         t = t.replace("OVM_TABS == 4 && OVM_PER_TAB == 14 && OVM_ROWS == 16",
                       "OVM_TABS == 4 && OVM_PER_TAB == 15 && OVM_ROWS == 17")
+        t = t.replace("ov_menu_item(3, 15) == OVM_RESUME", "ov_menu_item(3, 16) == OVM_RESUME")
+        t = t.replace("fourteen logical rows each", "fifteen logical rows each")
         t = t.replace(
             "ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == OVM_DRIVER && ov_menu_item(0, 11) == -1",
             "ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == -1",
