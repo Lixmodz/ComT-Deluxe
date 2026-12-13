@@ -4,6 +4,11 @@ import android.content.Intent
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.snapshotFlow
 import com.nx.android.PortService
+import dev.nxnative.android.AppStorage
+import dev.nxnative.android.GameActivity as PeanutsGameActivity
+import dev.peanuts.build.BuildListener
+import dev.peanuts.build.BuildPipeline
+import dev.peanuts.build.BuildRequest
 import com.nx.android.R
 import com.nx.android.MainActivity as Nx2MainActivity
 import com.nx.android.app.GameShortcuts
@@ -113,9 +118,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        BuildPipeline.resume(this)
         val preparedPack = prefs.getString("prepared_pack_path", null)
-        if (!preparedPack.isNullOrBlank() && isValidMarioKartPack(File(preparedPack))) {
-            window.decorView.post { launchMarioKart() }
+        val appFiles = File(getExternalFilesDir(null) ?: filesDir, "comt-deluxe")
+        val savedGame = File(appFiles, "game-source")
+        if (!preparedPack.isNullOrBlank() && isValidMarioKartPack(File(preparedPack)) && savedGame.isDirectory) {
+            window.decorView.post { launchMarioKart(File(preparedPack), savedGame) }
         } else if (!preparedPack.isNullOrBlank()) {
             prefs.edit().remove("prepared_pack_path").apply()
         }
@@ -131,13 +139,12 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread { report(message, done) }
             }
             try {
-                check(!portState.running) { "Nx2Arm ya está preparando otro juego." }
                 val appFiles = File(getExternalFilesDir(null) ?: filesDir, "comt-deluxe").apply {
-                    if (!exists() && !mkdirs()) error("No se pudo crear el almacenamiento privado de ComT.")
+                    if (!exists() && !mkdirs()) error("No se pudo crear el almacenamiento privado de WAA.")
                 }
                 val gameFolder = File(appFiles, "game-source")
                 val stagingFolder = File(appFiles, "game-source.tmp")
-                status("Copiando tu carpeta de juego al espacio privado de ComT…")
+                status("Copiando la carpeta del juego al almacenamiento privado…")
                 withContext(Dispatchers.IO) {
                     stagingFolder.deleteRecursively()
                     copyDocumentTree(this@MainActivity, Uri.parse(gameFolderUri), stagingFolder) { copied ->
@@ -151,123 +158,70 @@ class MainActivity : ComponentActivity() {
                         "No se pudo finalizar la copia local de la carpeta del juego."
                     }
                 }
-                val resourcesDir = File(appFiles, "resources").apply { mkdirs() }
-                val keysFile = File(resourcesDir, "Prod.keys")
-                status("Importando Prod.keys al almacenamiento privado…")
-                withContext(Dispatchers.IO) {
-                    copyDocument(this@MainActivity, Uri.parse(keysUri), keysFile)
-                }
-                require(keysFile.isFile && keysFile.length() > 0L) {
-                    "Prod.keys no existe o está vacío."
-                }
 
-                status("Comprobando el entorno Nx2Arm…")
-                withContext(Dispatchers.IO) {
-                    if (!environmentSetup.ready || environmentSetup.needsRebuild()) {
-                        environmentSetup.rebuild { percent ->
-                            status("Preparando el entorno Nx2Arm: $percent%")
-                        }
-                    }
-                }
-                nxPrefs.writeKeys(keysFile.absolutePath)
-
-                val resourcePrefs = getSharedPreferences("comt_deluxe", MODE_PRIVATE)
-                val driverUri = resourcePrefs.getString("driver_uri", null)
-                val driverPath = if (!driverUri.isNullOrBlank()) {
-                    val selectedUri = Uri.parse(driverUri)
-                    val originalName = DocumentFile.fromSingleUri(this@MainActivity, selectedUri)?.name
-                        ?.substringAfterLast('/') ?: "driver.zip"
-                    val safeName = originalName.takeIf {
-                        it.endsWith(".zip", ignoreCase = true) || it.endsWith(".so", ignoreCase = true)
-                    } ?: error("El driver debe ser un ZIP de Turnip o una biblioteca .so.")
-                    val driverFile = File(resourcesDir, "driver-$safeName")
-                    status("Importando el driver Vulkan al almacenamiento privado…")
-                    withContext(Dispatchers.IO) {
-                        copyDocument(this@MainActivity, selectedUri, driverFile)
-                    }
-                    status("Instalando el driver Vulkan…")
-                    driverRepository.install(driverFile).getOrThrow().library.absolutePath
-                } else {
-                    driverRepository.ensureShipped()
-                    driverRepository.builtIn()?.library?.absolutePath.orEmpty()
-                }
-
-                val firmwareUri = resourcePrefs.getString("firmware_uri", null)
-                val firmwarePath = if (!firmwareUri.isNullOrBlank()) {
-                    val firmwareZip = File(resourcesDir, "firmware.zip")
-                    status("Importando firmware al almacenamiento privado…")
-                    withContext(Dispatchers.IO) {
-                        copyDocument(this@MainActivity, Uri.parse(firmwareUri), firmwareZip)
-                        require(firmwareZip.isFile && firmwareZip.length() > 0L) {
-                            "El archivo de firmware está vacío."
-                        }
-                        firmwareRepository.unpack(firmwareZip)
-                    }
-                    firmwareRepository.folder ?: error("El ZIP no contiene archivos .nca válidos.")
-                } else {
-                    firmwareRepository.folder.orEmpty()
-                }
-                require(firmwarePath.isNotBlank() && File(firmwarePath).isDirectory) {
-                    "Selecciona e importa tu firmware antes de preparar el juego."
-                }
-
-                status("Preparando Mario Kart 8 Deluxe localmente. Este proceso puede tardar bastante…")
-                PortService.start(
-                    this@MainActivity,
-                    gameFolder.absolutePath,
-                    keysFile.absolutePath,
-                    touch = false,
-                    fps60 = false,
-                    exp = true,
-                    aliasHeadroom = -1,
-                    firmware = firmwarePath,
-                    mtReplay = true,
-                    packDir = null,
-                    lowMem = false,
-                    vulkanDriver = driverPath
+                status("Validando la copia de Mario Kart 8 Deluxe…")
+                val request = BuildRequest(
+                    MARIO_KART_TITLE_ID,
+                    "Mario Kart 8 Deluxe",
+                    gameFolder,
+                    null,
+                    emptyList(),
+                    appFiles,
+                    null
                 )
-                withTimeout(30_000L) {
-                    snapshotFlow { portState.phase }.first { it == PortPhase.RUNNING }
-                }
-                val terminal = withTimeout(6 * 60 * 60 * 1000L) {
-                    snapshotFlow { portState.phase }.first {
-                        it == PortPhase.DONE || it == PortPhase.FAILED ||
-                            it == PortPhase.CANCELLED || it == PortPhase.INTERRUPTED
+                val buildId = BuildPipeline.start(
+                    this@MainActivity,
+                    request,
+                    object : BuildListener {
+                        override fun progress(step: String, percent: Int, detail: String) {
+                            status("Peanuts Native · $percent% · $detail")
+                        }
+
+                        override fun done(ok: Boolean, message: String, code: String) {
+                            if (!ok) {
+                                status("Peanuts Native no pudo preparar el juego: $message", true)
+                                return
+                            }
+                            val pack = AppStorage.pack(this@MainActivity, MARIO_KART_TITLE_ID)
+                            val validation = PeanutsNativeArtifactValidator.validate(
+                                pack,
+                                File(applicationInfo.nativeLibraryDir)
+                            )
+                            if (!validation.ready) {
+                                status("El preparador terminó, pero el pack no pasó la validación: ${validation.reason}", true)
+                                return
+                            }
+                            getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
+                                .putString("prepared_pack_path", pack.absolutePath).apply()
+                            status("Pack ARM64 de Peanuts Native validado. Iniciando Mario Kart…")
+                            launchMarioKart(pack, gameFolder)
+                            status("Preparación completada. Se solicitó el inicio del juego.", true)
+                        }
                     }
+                )
+                check(buildId > 0) {
+                    "Peanuts Native rechazó los archivos seleccionados. Comprueba que sea un dump compatible y completo de Mario Kart 8 Deluxe."
                 }
-                if (terminal != PortPhase.DONE) {
-                    val detail = portState.log.takeLast(8).joinToString("\n")
-                    error("Nx2Arm no pudo preparar el juego ($terminal). $detail")
-                }
-                val packPath = portState.dataPath
-                require(packPath.isNotBlank() && isValidMarioKartPack(File(packPath))) {
-                    "Nx2Arm terminó, pero el paquete no contiene un manifiesto válido para Mario Kart 8 Deluxe."
-                }
-                getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
-                    .putString("prepared_pack_path", File(packPath).canonicalPath).apply()
-                status("Paquete de Mario Kart verificado. Abriendo el runtime…")
-                launchMarioKart()
-                status("Paquete preparado. Se solicitó el inicio de Mario Kart 8 Deluxe.", true)
+                status("Preparación Peanuts Native iniciada. Puedes dejar que termine; el proceso se reanuda si Android lo interrumpe.")
             } catch (error: Exception) {
                 status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
             }
         }
     }
 
-    private fun launchMarioKart() {
-        startActivity(Intent(this, Nx2MainActivity::class.java)
-            .setAction(GameShortcuts.ACTION)
-            .putExtra(GameShortcuts.EXTRA_TITLE_ID, MARIO_KART_TITLE_ID)
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    private fun launchMarioKart(pack: File, gameFolder: File) {
+        startActivity(
+            Intent(this, PeanutsGameActivity::class.java)
+                .putExtra("title_id", MARIO_KART_TITLE_ID)
+                .putExtra("name", "Mario Kart 8 Deluxe")
+                .putExtra("game", gameFolder.absolutePath)
+                .putExtra("pack", pack.absolutePath)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
     }
 
-    private fun isValidMarioKartPack(pack: File): Boolean = runCatching {
-        if (!pack.isDirectory) return@runCatching false
-        val manifest = File(pack, "nx2a-data.json")
-        if (!manifest.isFile || manifest.length() <= 0L) return@runCatching false
-        JSONObject(manifest.readText()).optString("title_id")
-            .equals(MARIO_KART_TITLE_ID, ignoreCase = true)
-    }.getOrDefault(false)
+    private fun isValidMarioKartPack(pack: File): Boolean =
+        PeanutsNativeArtifactValidator.validate(pack, File(applicationInfo.nativeLibraryDir)).ready
 
     companion object {
         private const val MARIO_KART_TITLE_ID = "0100152000022000"
@@ -308,7 +262,7 @@ private fun ComTDeluxeApp(
             context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).edit()
                 .remove("prepared_pack_path").apply()
             onSave("game_folder", uri.toString())
-            notice = "Carpeta guardada. Lista para el preparador Nx2Arm."
+            notice = "Carpeta guardada. Lista para Peanuts Native."
         }
     }
     val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -351,16 +305,15 @@ private fun ComTDeluxeApp(
                     Button(
                         onClick = {
                             val gameFolder = folder
-                            val keyFile = keys
-                            if (gameFolder != null && keyFile != null && !preparing) {
+                            if (gameFolder != null && !preparing) {
                                 preparing = true
-                                onPrepare(gameFolder, keyFile) { message, done ->
+                                onPrepare(gameFolder, keys.orEmpty()) { message, done ->
                                     notice = message
                                     if (done) preparing = false
                                 }
                             }
                         },
-                        enabled = folder != null && keys != null && !preparing,
+                        enabled = folder != null && !preparing,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
