@@ -45,6 +45,15 @@ grep -q 'BuildPipeline.resume(this)' "$ROOT/app/src/main/java/com/lixmodz/comtde
 grep -q 'AppStorage.pack(this, MARIO_KART_TITLE_ID)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no recupera el pack generado por Peanuts Native."
 grep -q 'PeanutsGameActivity::class.java' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no inicia el host nativo de Peanuts Native."
 grep -q 'PeanutsNativeArtifactValidator.validate' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no valida el pack antes de abrirlo."
+grep -q 'launchSavedMarioKart' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "Falta el inicio manual del juego."
+grep -q 'INICIAR JUEGO' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no ofrece inicio manual tras un cierre."
+if grep -q 'window.decorView.post { launchMarioKart' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt"; then fail "El launcher todavía inicia automáticamente el juego al recrearse."; fi
+[[ -f "$ROOT/peanuts-runtime/src/main/java/dev/nxnative/android/WaaPeanutsExitBridge.java" ]] || fail "Falta el puente de diagnóstico de salida."
+grep -q 'ExitWatch.end(context' "$ROOT/peanuts-runtime/src/main/java/dev/nxnative/android/WaaPeanutsExitBridge.java" || fail "El puente no consulta el resultado real de ExitWatch."
+grep -q 'ExitWatch.shown(context)' "$ROOT/peanuts-runtime/src/main/java/dev/nxnative/android/WaaPeanutsExitBridge.java" || fail "El aviso de salida no se marca como mostrado."
+grep -q 'WaaPeanutsExitBridge.pending(this)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no consulta el diagnóstico de salida."
+grep -q 'android:process=":game"' "$ROOT/peanuts-runtime/src/main/AndroidManifest.xml" || fail "El proceso del juego no coincide con el ExitWatch de Peanuts Native."
+if grep -q 'android:process=":peanuts_game"' "$ROOT/peanuts-runtime/src/main/AndroidManifest.xml"; then fail "Quedó un nombre de proceso incompatible con ExitWatch."; fi
 grep -q 'WaaPeanutsGameBridge.gamePath' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no resuelve la ruta del dump importado."
 grep -q 'WaaPeanutsResourcesBridge.openDriver' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no abre el gestor de drivers de Peanuts Native."
 grep -q 'WaaPeanutsSettingsBridge.fpsCap' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no conecta los ajustes de FPS."
