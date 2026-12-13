@@ -7,7 +7,22 @@ PROFILE="$NX2ARM/nxnative/dm/games/$TITLE_ID"
 CANDIDATE="$ROOT/app/src/main/assets/profiles/mario-kart-8-deluxe/android.tsv"
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
-echo "[1/5] Comprobando Nx2Arm fijado..."
+echo "[0/7] Comprobando que WAA + Nx2Arm está activo y Peanuts Native no existe..."
+[[ -f "$ROOT/scripts/patch-waa-runtime.py" ]] || fail "Falta el parche de marca WAA."
+grep -q 'patch-waa-runtime.py' "$ROOT/.github/workflows/android-apk.yml" || fail "El workflow no aplica WAA 1.1."
+for forbidden in \
+  "$ROOT/peanuts-runtime" \
+  "$ROOT/vendor/peanuts-native" \
+  "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/PeanutsNativeArtifactValidator.kt" \
+  "$ROOT/app/src/main/assets/profiles/mario-kart-8-deluxe/peanuts-game.tsv" \
+  "$ROOT/docs/PEANUTS-NATIVE-INTEGRATION.md"; do
+  [[ ! -e "$forbidden" ]] || fail "Quedó un componente Peanuts Native: $forbidden"
+done
+if git -C "$ROOT" ls-files | grep -i 'peanuts\|peanust' >/dev/null; then
+  fail "Hay archivos Peanuts Native todavía versionados."
+fi
+
+echo "[1/7] Comprobando Nx2Arm fijado..."
 [[ -f "$NX2ARM/.git" || -d "$NX2ARM/.git" ]] || fail "Submódulo Nx2Arm no inicializado."
 [[ -f "$NX2ARM/porter/phone_cli.py" ]] || fail "Falta el CLI del preparador en el teléfono."
 [[ -f "$NX2ARM/porter/phone_port.py" ]] || fail "Falta el pipeline de portabilidad Android."
@@ -17,7 +32,7 @@ EXPECTED="ac679f3aa1a3d6b41d590e409c692a04e8734bf5"
 ACTUAL="$(git -C "$NX2ARM" rev-parse HEAD)"
 [[ "$ACTUAL" == "$EXPECTED" ]] || fail "Nx2Arm no está en el commit fijado: $ACTUAL"
 
-echo "[2/5] Comprobando perfil del juego..."
+echo "[2/7] Comprobando perfil del juego..."
 [[ -f "$PROFILE/game.tsv" ]] || fail "Nx2Arm no contiene game.tsv para $TITLE_ID."
 grep -q "title_id[[:space:]]\+$TITLE_ID" "$PROFILE/game.tsv" || fail "Title ID del perfil incorrecto."
 if [[ -f "$PROFILE/android.tsv" ]]; then
@@ -29,7 +44,7 @@ fi
 grep -q '^status[[:space:]]\+experimental$' "$CANDIDATE" || fail "El perfil externo debe permanecer marcado experimental."
 grep -q '^package[[:space:]]\+org.nx2a.t0100152000022000$' "$CANDIDATE" || fail "Paquete candidato incorrecto."
 
-echo "[3/6] Comprobando que el runtime Android real está dentro de ComT..."
+echo "[3/7] Comprobando que el runtime Android real está dentro de ComT..."
 [[ -f "$NX2ARM/android/app/src/main/java/com/nx/android/PortService.kt" ]] || fail "No existe PortService Kotlin en Nx2Arm."
 grep -q 'Stage Nx2Arm Android source and resources in ComT app' "$ROOT/.github/workflows/android-apk.yml" || fail "El workflow no prepara las fuentes Android de Nx2Arm."
 grep -q 'applicationId = "com.lixmodz.comtdeluxe"' "$ROOT/app/build.gradle.kts" || fail "El APK no usa el ID de ComT-Deluxe."
@@ -49,13 +64,14 @@ grep -q 'title_id' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.
 grep -q 'isValidMarioKartPack(File(preparedPack))' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio directo no comprueba que el paquete sea de Mario Kart 8 Deluxe."
 echo "OK: el servicio Nx2Arm se compila dentro del APK dedicado."
 
-echo "[4/6] Comprobando el lector de perfil..."
+echo "[4/7] Comprobando el lector de perfil..."
 grep -q 'MarioKartProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
 grep -q 'profiles/mario-kart-8-deluxe/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
 
-echo "[5/6] Comprobando seguridad del repositorio..."
+echo "[5/7] Comprobando seguridad del repositorio..."
 if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
   fail "Se detectaron archivos privados del juego versionados."
 fi
-echo "[6/6] Comprobaciones completadas."
+echo "[6/7] Comprobaciones completadas."
+echo "[7/7] WAA + Nx2Arm verificado; sin Peanuts Native."
 echo "NOTA: la compilación integra el motor; la compatibilidad final de Mario Kart 8 Deluxe aún requiere prueba en el teléfono."
