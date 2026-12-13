@@ -20,8 +20,8 @@ dependencyResolutionManagement {
 }
 rootProject.name = "ComT-Deluxe"
 
-// Register the ComT app against the settings directory explicitly before redirecting
-// the root project to Nx2Arm's Android tree (whose relative paths are used by its build).
+// Nx2Arm's Android build files are rooted here; set this before including the
+// ComT app so Gradle resolves the included project against the final root directory.
+rootProject.projectDir = settingsDir.resolve("vendor/nx2arm/android")
 include(":app")
 project(":app").projectDir = settingsDir.resolve("app")
-rootProject.projectDir = settingsDir.resolve("vendor/nx2arm/android")
