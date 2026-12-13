@@ -35,9 +35,10 @@
   ],
   "upstream": {
     "repository": "https://github.com/zFitness/nx2arm",
-    "tag": "v0.4.1-alpha04",
-    "commit": "bc662db87ce50b71b6ba3347a7d7e277a032fc60",
-    "integration": "git submodule at vendor/nx2arm"
+    "tag": "android",
+    "commit": "4e0821dfd674eabc9d788fecbd152c3742bb0641",
+    "integration": "git submodule at vendor/nx2arm",
+    "note": "Pinned to the upstream Android branch snapshot used for the on-device porter app; profile remains experimental and must be validated on-device."
   },
   "legal": {
     "bring_your_own_game": true,
