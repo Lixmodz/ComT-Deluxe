@@ -39,7 +39,7 @@ grep -q 'packPython' "$ROOT/peanuts-runtime/build.gradle.kts" || fail "No se emp
 grep -q 'packTools' "$ROOT/peanuts-runtime/build.gradle.kts" || fail "No se empaquetan las herramientas de preparación."
 grep -q 'BuildPipeline.start(' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no llama al BuildPipeline de Peanuts Native."
 grep -q 'BuildPipeline.resume(this)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no reanuda trabajos pendientes."
-grep -q 'AppStorage.pack(this@MainActivity' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no recupera el pack generado por Peanuts Native."
+grep -q 'AppStorage.pack(this, MARIO_KART_TITLE_ID)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no recupera el pack generado por Peanuts Native."
 grep -q 'PeanutsGameActivity::class.java' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no inicia el host nativo de Peanuts Native."
 grep -q 'PeanutsNativeArtifactValidator.validate' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no valida el pack antes de abrirlo."
 grep -q 'WaaPeanutsGameBridge.gamePath' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "WAA no resuelve la ruta del dump importado."
