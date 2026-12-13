@@ -154,8 +154,8 @@ endif_pos = h.index("#endif", else_pos)
 linux_rows = expand_tab_rows(h[linux_start:else_pos], False)
 android_rows = expand_tab_rows(h[else_pos:endif_pos], True)
 h = h[:linux_start] + linux_rows + android_rows + h[endif_pos:]
-h = replace_once(h, "int dm_menu_audio_available(void);\\n",
-                 "int dm_menu_audio_available(void);\\nint dm_menu_driver_available(void);\\n", "availability declaration")
+h = replace_once(h, "int dm_menu_audio_available(void);\n",
+                 "int dm_menu_audio_available(void);\nint dm_menu_driver_available(void);\n", "availability declaration")
 h = replace_once(h, "    if (item == OVM_AUDIO && !dm_menu_audio_available()) return -1;\n",
                  "    if (item == OVM_AUDIO && !dm_menu_audio_available()) return -1;\n    if (item == OVM_DRIVER && !dm_menu_driver_available()) return -1;\n", "availability gate")
 layout.write_text(h, encoding="utf-8")
