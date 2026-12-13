@@ -25,7 +25,7 @@ class PeanutsNativeArtifactValidatorTest {
             }
         )
         File(libs, "libnxhost_0100152000022000.so").writeText("host")
-        File(libs, "libnxlaunch_0100152000022000.so").writeText("jni")
+        File(libs, "libnxlaunch_0100152000022000.so").writeText("jni")\n        File(libs, "libnximport.so").writeText("importer")
         return pack to libs
     }
 
