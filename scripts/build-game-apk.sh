@@ -7,7 +7,8 @@ GAME_INPUT="${1:-}"
 OUT_DIR="${2:-$ROOT/build}"
 
 if [[ -z "$GAME_INPUT" ]]; then
-  echo "Uso: PROD_KEYS=/ruta/prod.keys $0 <carpeta-del-juego|archivo.nup> [carpeta-salida]" >&2
+  echo "Uso: $0 <carpeta-NSP-XCI|carpeta-dump|archivo.nup> [carpeta-salida]" >&2
+  echo "Para NSP/XCI: exporta PROD_KEYS=/ruta/a/tu/prod.keys" >&2
   exit 2
 fi
 
@@ -22,11 +23,10 @@ if [[ ! -f "$BUILDER" ]]; then
   exit 2
 fi
 
-if [[ -f "$GAME_INPUT" && "$GAME_INPUT" == *.nup ]]; then
-  KEY_ARGS=()
-else
-  if [[ -z "${PROD_KEYS:-}" || ! -f "$PROD_KEYS" ]]; then
-    echo "Para entradas NSP/XCI/carpeta necesitas definir PROD_KEYS con tu archivo local prod.keys." >&2
+KEY_ARGS=()
+if [[ -n "${PROD_KEYS:-}" ]]; then
+  if [[ ! -f "$PROD_KEYS" ]]; then
+    echo "PROD_KEYS apunta a un archivo inexistente." >&2
     exit 2
   fi
   KEY_ARGS=(-k "$PROD_KEYS")
@@ -36,7 +36,8 @@ mkdir -p "$OUT_DIR"
 echo "Comprobando dependencias de DroidPlay Core..."
 python3 "$BUILDER" --check
 
-echo "Iniciando empaquetado individual de Mario Kart 8 Deluxe..."
-python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --game-apk --out "$OUT_DIR" --progress json
+echo "Empaquetando Mario Kart 8 Deluxe como aplicación individual..."
+echo "El RomFS se deja junto al APK porque puede superar el tamaño máximo práctico de un APK."
+python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --game-apk --romfs-beside --out "$OUT_DIR" --progress json
 
-echo "Proceso de empaquetado finalizado. Revisa los archivos generados en: $OUT_DIR"
+echo "Empaquetado terminado. Revisa APK y archivo .romfs en: $OUT_DIR"
