@@ -42,7 +42,7 @@ export PROD_KEYS="$HOME/keys/prod.keys"
 
 La carpeta de entrada debe contener los archivos del juego y las actualizaciones requeridas. El script también admite un contenedor NUP compatible; en ese caso no se pasa `prod.keys`.
 
-El resultado puede incluir archivos auxiliares además del APK si el tamaño de RomFS/DLC supera los límites que el empaquetador puede incluir dentro del APK.
+El resultado incluye el APK y un archivo RomFS externo: el perfil documenta un RomFS de unos 12.1 GB, por lo que el wrapper usa `--romfs-beside` para mantener pequeño el APK. El usuario debe seleccionar ese archivo RomFS en el dispositivo.
 
 ## GitHub Actions
 
