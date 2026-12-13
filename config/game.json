@@ -1,40 +1,61 @@
 {
   "project": "ComT-Deluxe",
+  "product": {
+    "type": "single_game_android_launcher",
+    "display_name": "ComT-Deluxe",
+    "only_game_title_id": "0100152000022000",
+    "one_game_filter_required": true,
+    "standalone_game_apk_export": true,
+    "launcher_orientation": "portrait",
+    "game_orientation": "landscape"
+  },
   "game": {
     "name": "Mario Kart 8 Deluxe",
     "title_id": "0100152000022000",
-    "target_update": "4.0.1",
-    "target_update_version": 1507328,
-    "registered_profile_required_updates": [
-      { "version": "4.0.0", "build": 1441792 },
-      { "version": "4.0.1", "build": 1507328 }
-    ],
-    "upstream_profile": "dm/games/0100152000022000",
-    "android_test_report_note": "The upstream Android report used a derived profile from base + 4.0.1; it does not establish that the registered profile works with only that update."
+    "profile_version": "4.0.0",
+    "profile_status": "experimental",
+    "profile_has_android_tsv": false,
+    "android_playability_confirmed": false,
+    "upstream_profile": "nxnative/dm/games/0100152000022000",
+    "note": "The pinned profile contains game and shader metadata but no android.tsv. Do not label it playable until an Android port is built and tested on device."
   },
   "android": {
     "abi": "arm64-v8a",
     "graphics_api": "Vulkan",
-    "test_device": "POCO F7 Ultra",
-    "test_gpu": "Qualcomm Adreno 830"
+    "target_device": "POCO F7 Ultra",
+    "target_gpu": "Qualcomm Adreno 830",
+    "driver_manager": true,
+    "turnip_support_from_upstream": true,
+    "ui_theme": "violet",
+    "in_game_menu_theme": "violet"
+  },
+  "phone_workflow": [
+    "open_folder_game",
+    "select_owned_mario_kart_8_deluxe_dump",
+    "auto_collect_and_prepare_on_device",
+    "auto_launch_when_port_succeeds",
+    "auto_launch_prepared_game_on_later_launcher_entries",
+    "show_single_game_only",
+    "manage_drivers_prod_keys_firmware_and_settings",
+    "configure_in_game_resolution_display_mode_and_performance_overlay"
+  ],
+  "in_game_overlay": {
+    "resolution_modes": ["720p", "1080p"],
+    "display_modes": ["fit", "fill", "stretch"],
+    "performance_fields": ["fps", "combined_cpu_gpu_chip_temperature", "battery_temperature", "vulkan_driver", "frame_time_graph"],
+    "cpu_gpu_utilization": "not_supported_by_current_upstream_overlay"
   },
   "upstream": {
-    "repository": "https://github.com/enjoyerofslop/droidplay-core",
-    "tag": "v0.8.14",
-    "commit": "f9c4792d9a86ba67381562739c069f40d037943f",
-    "source_archive": "droidnative-0.8.14.zip",
-    "source_archive_sha256": "b233b64c37dbe6582ed45ac1bd5d448dc8f463acef2b56d845705b664078fff8",
-    "integration": "git submodule at vendor/droidplay-core"
-  },
-  "build": {
-    "entrypoint": "scripts/build_android_from_nsp.py",
-    "single_game_apk_flag": "--game-apk",
-    "wrapper": "scripts/build-game-apk.sh",
-    "host_platform": "Linux x86_64"
+    "repository": "https://github.com/zFitness/nx2arm",
+    "ref": "main",
+    "commit": "ac679f3aa1a3d6b41d590e409c692a04e8734bf5",
+    "integration": "git submodule at vendor/nx2arm",
+    "note": "Pinned to the upstream main snapshot used for the on-device porter and in-game overlay features."
   },
   "legal": {
     "bring_your_own_game": true,
-    "bring_your_own_keys_for_nsp_xci": true,
-    "never_commit_game_dumps_or_keys": true
+    "bring_your_own_keys": true,
+    "bring_your_own_firmware": true,
+    "never_commit_game_dumps_or_keys_or_firmware": true
   }
 }

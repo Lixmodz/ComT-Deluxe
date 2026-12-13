@@ -19,12 +19,18 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout including pinned DroidPlay Core
+      - name: Checkout including pinned nx2Arm
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
 
-      - name: Validate profile and upstream revision
+      - name: Initialize nx2Arm submodule only
+        run: git submodule update --init vendor/nx2arm
+
+      - name: Apply ComT-Deluxe single-game Android customization
+        run: python3 scripts/apply-comt-patch.py
+
+      - name: Validate project metadata and upstream profile
         run: |
           python3 - <<'PY'
           import json
@@ -33,21 +39,31 @@ jobs:
 
           cfg = json.loads(Path("config/game.json").read_text())
           assert cfg["project"] == "ComT-Deluxe"
+          assert cfg["product"]["only_game_title_id"] == "0100152000022000"
+          assert cfg["product"]["one_game_filter_required"] is True
           assert cfg["game"]["title_id"] == "0100152000022000"
-          assert cfg["game"]["target_update"] == "4.0.1"
-          assert [x["version"] for x in cfg["game"]["registered_profile_required_updates"]] == ["4.0.0", "4.0.1"]
+          assert cfg["game"]["profile_version"] == "4.0.0"
+          assert cfg["game"]["profile_status"] == "experimental"
+          assert cfg["game"]["profile_has_android_tsv"] is False
 
-          upstream = Path("vendor/droidplay-core")
-          assert (upstream / "scripts/build_android_from_nsp.py").is_file()
+          upstream = Path("vendor/nx2arm")
           profile = upstream / cfg["game"]["upstream_profile"]
-          assert (profile / "README.md").is_file()
           assert (profile / "game.tsv").is_file()
           assert (profile / "shader_map.tsv").is_file()
+          assert not (profile / "android.tsv").exists()
 
           actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
           assert actual == cfg["upstream"]["commit"], (actual, cfg["upstream"]["commit"])
-          print("ComT-Deluxe metadata and pinned DroidPlay Core source are valid.")
+          print("ComT-Deluxe metadata and pinned nx2Arm profile are valid.")
+          print("Mario Kart 8 Deluxe remains experimental: no android.tsv in this revision.")
+          app = upstream / "android/app/src/main"
+          library = (app / "java/com/nx/android/feature/library/LibraryScreen.kt").read_text()
+          builds = (app / "java/com/nx/android/feature/builds/BuildsScreen.kt").read_text()
+          strings = (app / "res/values/strings.xml").read_text()
+          gradle = (upstream / "android/app/build.gradle.kts").read_text()
+          assert "ComTGame.TITLE_ID" in library
+          assert "isComTGame" in builds
+          assert "comt_wrong_game" in strings
+          assert 'applicationId = "com.lixmodz.comtdeluxe"' in gradle
+          print("ComT-Deluxe single-game UI patch applied and verified.")
           PY
-
-      - name: Check build wrapper syntax
-        run: bash -n scripts/build-game-apk.sh
