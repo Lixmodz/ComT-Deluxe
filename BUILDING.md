@@ -67,10 +67,12 @@ export PROD_KEYS="$HOME/keys/prod.keys"
 ./scripts/build-game-apk.sh "/ruta/a/la/carpeta-del-juego" "./build"
 ```
 
+El script `build-comt-deluxe.sh` aplica temporalmente la interfaz vertical ComT-Deluxe al `GameStart` nativo y después ejecuta el constructor real. El parche restaura los archivos upstream al terminar, incluso si falla la compilación. La pantalla inicial queda vertical y el juego conserva su orientación horizontal. El APK resultante es la app dedicada (no un wrapper que abre otra app).
+
 Para una carpeta dump o un archivo NUP compatible, no es necesario definir `PROD_KEYS`:
 
 ```bash
-./scripts/build-game-apk.sh "/ruta/a/la/carpeta-dump-o-archivo.nup" "./build"
+./scripts/build-comt-deluxe.sh "/ruta/a/la/carpeta-dump-o-archivo.nup" "./build"
 ```
 
 El wrapper ejecuta primero `--check` y después el comando upstream:
@@ -93,3 +95,8 @@ El resultado no es necesariamente un único APK autosuficiente: se necesitan el 
 GitHub Actions solo valida el submódulo fijado, el perfil, la configuración y la sintaxis del wrapper. No compila un juego porque los dumps y claves personales no se almacenan en GitHub. La compilación real queda pendiente hasta ejecutarse en un host compatible con los archivos propios del usuario.
 
 El APK no se considera terminado hasta que la compilación termine correctamente, se instale y se pruebe en el dispositivo objetivo.
+
+
+## Límite del flujo Android
+
+La preparación de NSP/XCI y la traducción de shaders todavía se ejecutan durante la compilación en un host Linux x86_64 compatible. La app instalada realiza el desempaquetado y validación de sus assets en el primer inicio y solicita el RomFS externo si no cabe en el APK. La selección de una carpeta en Android no sustituye el procesamiento de NSP/XCI del constructor. La interfaz integrada tampoco incorpora aún pantallas funcionales de importación de drivers, prod.keys o firmware; `prod.keys` se usa localmente en la fase de compilación y nunca se empaqueta ni se publica.
