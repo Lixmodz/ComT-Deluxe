@@ -16,6 +16,14 @@ The migration is developed on `feature/peanuts-native-mk8d`; do not merge it int
 
 The upstream Android implementation is not just a profile file. Its on-device build path includes the Android `.nup` reader/importer, the foreground `BuildService`, the on-device `Prepare`/ `PackService` pipeline, the ARM64 native host built from `android/host`, and the JNI launcher. The packer rewrites game modules for Android and builds the shader data used by the host.
 
+## Artifact validation gate
+
+WAA now has an isolated `PeanutsNativeArtifactValidator` and JVM tests. The gate checks the upstream `pack.tsv` format, Android target, exact Mario Kart 8 Deluxe title ID, non-simulated status, every rewritten module and its completion key, the main build identity, a generated Vulkan shader library, and both the ARM64 host and JNI launcher libraries. A missing component blocks readiness instead of allowing the app to report a false successful preparation.
+
+This is a validation component only. It is not yet connected to the current Nx2Arm startup flow and does not itself import files, run Prepare, or launch the native host. CI now runs its unit tests after the Android debug APK build.
+
+**Terminology:** in Peanuts Native, `.nup` is a container format for the user's game dump (an input). Android preparation produces a pack directory with `pack.tsv`, rewritten modules, completion keys and shader data; it does not turn the prepared Android game into a single `.nup` output file.
+
 ## Important compatibility limit
 
 The upstream Android README currently describes the host as booting the game's CPU side and replaying NVN clears, copies and presents on Vulkan; it explicitly says Vulkan draw calls are not implemented yet. The Mario Kart 8 Deluxe profile's demonstrated full-race claim is for iPhone/Mac, while the profile separately records a full local wireless race between Android devices. Neither statement proves that the Android Vulkan renderer is complete or that this WAA build will render the whole game correctly on the POCO F7 Ultra.
@@ -28,9 +36,9 @@ Therefore:
 
 ## Migration stages
 
-1. Pin and verify the upstream source and the exact Mario Kart 8 Deluxe profile. **This branch performs this source-pinning stage.**
-2. Port the required upstream Android source sets, resources, native host/JNI targets, and on-device packer stage into the WAA APK build without importing unrelated multi-game UI.
-3. Add a WAA-only adapter that imports the user's own game files locally, resumes the upstream build job, validates the generated pack and native host, and launches the one configured title.
+1. Pin and verify the upstream source and the exact Mario Kart 8 Deluxe profile. **Complete.**
+2. Port the required upstream Android source sets, resources, native host/JNI targets, and on-device packer stage into the WAA APK build without importing unrelated multi-game UI. **Not yet complete.**
+3. Add a WAA-only adapter that imports the user's own game files locally, resumes the upstream build job, validates the generated pack and native host, and launches the one configured title. **The strict artifact validator is implemented and tested separately; service/import/launch wiring remains.**
 4. Change WAA's first-run flow so selecting the game and required local resources starts preparation automatically; when preparation and validation succeed, launch the game automatically.
 5. On later app opens, validate the saved pack/runtime and launch directly. If invalid or interrupted, show repair/resume instead of a fake Play success.
 6. Build the APK in CI and test boot, graphics, sound, controls, save persistence, driver changes and repeat-launch on the target Android device.
