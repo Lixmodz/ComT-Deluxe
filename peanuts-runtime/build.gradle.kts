@@ -58,7 +58,7 @@ val profileRow = listOf(
 
 val generatedAssets = layout.buildDirectory.dir("generated/peanuts-assets")
 val packAssets = layout.buildDirectory.dir("generated/peanuts-assets/pack")
-val stage = waaRoot.resolve("app/src/main/assets/peanuts-native")
+val stage = waaRoot.resolve("build/peanuts-ondevice/stage")
 
 val packPython = tasks.register<Zip>("packPython") {
     from(stage.resolve("python")) {
