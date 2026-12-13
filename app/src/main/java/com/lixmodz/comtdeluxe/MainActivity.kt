@@ -364,7 +364,9 @@ private fun ComTDeluxeApp(
             keepPermission(context.contentResolver, uri)
             folder = uri.toString()
             context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).edit()
-                .remove("prepared_pack_path").apply()
+                .remove("prepared_pack_path")
+                .remove("prepared_game_path")
+                .apply()
             onSave("game_folder", uri.toString())
             preparationFailed = false
             notice = "Carpeta guardada. La preparación de Peanuts Native comenzará automáticamente."
