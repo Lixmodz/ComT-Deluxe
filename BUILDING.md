@@ -1,18 +1,14 @@
-# Estado de compilación de ComT-Deluxe
+# Compilar ComT-Deluxe con Nx2Arm
 
-## APK actual
+## Requisitos locales
 
-La acción de GitHub `.github/workflows/android-apk.yml` valida la referencia de Nx2Arm y compila la interfaz Compose:
+- JDK 17.
+- Python 3.11 o superior.
+- .NET SDK 10.
+- Android SDK: plataforma 36, Build Tools 36.0.0 y NDK r27c (27.2.12479018).
+- GitHub CLI autenticado para descargar el rootfs público de Nx2Arm.
 
-```bash
-gradle :app:assembleDebug
-```
-
-El resultado se publica como artefacto **ComT-Deluxe-launcher-shell-debug**. Es una interfaz de prueba: no contiene el payload Nx2Arm, no prepara el juego y no es jugable.
-
-## Dependencias de código
-
-Clona el repositorio con los submódulos:
+Clona con submódulos:
 
 ```bash
 git clone --recurse-submodules https://github.com/Lixmodz/ComT-Deluxe.git
@@ -21,27 +17,32 @@ git checkout feature/mario-kart-android-app
 git submodule update --init --recursive
 ```
 
-- `vendor/nx2arm`: preparador Android on-device y runtime objetivo.
-- `vendor/droidplay-core`: referencia separada; no es el backend de ComT.
+## Build completo
 
-Verificación disponible:
+El workflow `.github/workflows/android-apk.yml` realiza el build completo. En orden:
+
+1. Aplica `scripts/patch-nx2arm-runtime.sh` al checkout local del submódulo fijado. El puente agrega el argumento `--vulkan-driver` a `PortService` y `PortRunner`; no modifica ni publica el repositorio upstream.
+2. Descarga el rootfs ARM64 público de Nx2Arm.
+3. Prepara el toolchain, Python, .NET, los módulos y los assets de la app.
+4. Compila `nx_extract` y el cargador Vulkan AdrenoTools.
+5. Finaliza el payload y compila el módulo ComT con las fuentes Android de Nx2Arm incluidas.
+6. Publica `ComT-Deluxe-mario-kart-runtime-debug` como artefacto.
+
+Para ejecutar la verificación de integración desde un checkout con submódulos:
 
 ```bash
+bash scripts/patch-nx2arm-runtime.sh
 bash scripts/verify-engine-integration.sh
 ```
 
-## Por qué aún no se genera una APK jugable
+El build Gradle aislado sin el payload no genera una app funcional: la app necesita `payload.pkg`, `manifest.json`, `payload-stamp` y `libadrenotools.so` en las ubicaciones de staging de Nx2Arm.
 
-Nx2Arm no es una dependencia Gradle pequeña. Su APK necesita un payload grande que contiene rootfs Linux, Python, toolchain ARM64, componentes .NET y bibliotecas Vulkan. Además, la app ComT aún no incorpora sus servicios Android, el proceso de portabilidad, el almacenamiento del data pack ni la actividad de juego de Nx2Arm.
+## Uso y límites
 
-El perfil de juego de Mario Kart 8 Deluxe existe en la rama fijada, pero falta `android.tsv`. El perfil candidato de otra rama se conserva como experimental y no se considera validado.
+- La carpeta y los archivos deben estar accesibles como rutas locales de almacenamiento Android. ComT solicita permiso de acceso a todos los archivos para el flujo de portabilidad.
+- Prod.keys se entrega a Nx2Arm; el firmware ZIP se importa al directorio privado de la app; el driver `.zip` o `.so` se instala en el almacenamiento privado y se pasa por `--vulkan-driver`.
+- Mario Kart 8 Deluxe se intenta con `--experimental` porque el commit fijado no tiene un perfil Android propio. La preparación puede fallar.
+- ComT guarda la ruta del paquete solo después de que Nx2Arm indique `DONE` y el directorio de salida exista. En aperturas posteriores vuelve a pasar el Title ID al lanzador de Nx2Arm.
+- El inicio del juego y la compatibilidad real deben probarse en el POCO F7 Ultra. La compilación del APK por sí sola no demuestra que el juego arranque.
 
-## Siguiente trabajo necesario
-
-1. Integrar el payload y los componentes Android de Nx2Arm respetando GPL-3.0-or-later y todos los avisos de terceros.
-2. Adaptar la biblioteca y el proceso de portabilidad para aceptar únicamente el Title ID `0100152000022000`.
-3. Incorporar un perfil Android coherente con la versión y el runtime fijados.
-4. Validar que el portador genera un paquete de datos íntegro.
-5. Conectar la apertura directa del juego y probarla en el POCO F7 Ultra.
-
-No uses el script legado de DroidPlay para afirmar que ComT usa el preparador on-device de Nx2Arm. No subas dumps, Prod.keys, firmware ni paquetes del juego a GitHub Actions.
+No subas dumps, Prod.keys, firmware, RomFS, shaders, partidas ni paquetes generados a GitHub Actions. Conserva los avisos GPL-3.0-or-later y las licencias de terceros de Nx2Arm.
