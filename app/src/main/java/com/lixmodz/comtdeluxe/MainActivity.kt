@@ -2,8 +2,6 @@ package com.lixmodz.comtdeluxe
 
 import android.content.Intent
 import androidx.lifecycle.lifecycleScope
-import androidx.compose.runtime.snapshotFlow
-import com.nx.android.PortService
 import dev.nxnative.android.AppStorage
 import dev.nxnative.android.GameActivity as PeanutsGameActivity
 import dev.nxnative.android.WaaPeanutsDriverBridge
@@ -14,22 +12,9 @@ import dev.peanuts.build.BuildListener
 import dev.peanuts.build.BuildPipeline
 import dev.peanuts.build.BuildRequest
 import com.nx.android.R
-import com.nx.android.MainActivity as Nx2MainActivity
-import com.nx.android.app.GameShortcuts
-import com.nx.android.appstate.PortState
-import com.nx.android.data.PrefsStore
-import com.nx.android.data.firmware.FirmwareRepository
-import com.nx.android.domain.drivers.DriverRepository
-import com.nx.android.domain.environment.EnvironmentSetup
-import com.nx.android.domain.porting.PortPhase
-import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.io.FileOutputStream
-import org.json.JSONObject
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -87,13 +72,7 @@ private val RacingPanel = Color(0xFF151D26)
 private val RacingLime = Color(0xFFB8F34A)
 private val RacingMuted = Color(0xFF9AA7B5)
 
-@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    @Inject lateinit var environmentSetup: EnvironmentSetup
-    @Inject lateinit var portState: PortState
-    @Inject lateinit var nxPrefs: PrefsStore
-    @Inject lateinit var driverRepository: DriverRepository
-    @Inject lateinit var firmwareRepository: FirmwareRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
