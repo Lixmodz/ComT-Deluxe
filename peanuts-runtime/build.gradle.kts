@@ -1,4 +1,3 @@
-import com.android.build.gradle.LibraryExtension
 import org.gradle.api.tasks.bundling.Zip
 
 plugins {
@@ -31,13 +30,31 @@ val buildRows = tsvRows("build").mapNotNull { row ->
     val display = row.getOrNull(2)?.takeIf { it.matches(Regex("\\d+(\\.\\d+)+")) }?.let { " @$it" } ?: ""
     "$version$display ${row.drop(3).joinToString(" ")}"
 }
+val shaderInputs = runCatching {
+    providers.exec {
+        commandLine("python3", upstream.resolve("dm/gfx/tools/dmsh_chain.py").absolutePath, "--inputs")
+        environment("DM_GAME", gameId)
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim().takeIf { it.matches(Regex("[0-9a-f]{12}")) } ?: "unknown"
+}.getOrDefault("unknown")
+val rewriter = runCatching {
+    val source = upstream.resolve("scripts/pack_android.py").readText()
+    val tuple = Regex("(?m)^REWRITER = \\(([^)]*)\\)").find(source)?.groupValues?.get(1).orEmpty()
+    Regex("'([^']+)'").findAll(tuple).joinToString(" ") { it.groupValues[1] }
+}.getOrDefault("unknown")
+val xlateSource = upstream.resolve("dm/gfx/tools/dmsh_chain.lock").takeIf { it.isFile }
+    ?.readLines()?.firstOrNull { it.startsWith("xlate_source\\t") }?.substringAfter('\\t') ?: "unknown"
+val abiCompatFor = define("dm/gfx/vk_android/vka_abi_compat.h", "VKA_ABI_COMPAT_FOR")
+val abiCompat = if (abiCompatFor == define("dm/gfx/nvn/dmsh_chain_vk.h", "DMSH_VK_ABI")) {
+    define("dm/gfx/vk_android/vka_abi_compat.h", "DMSH_VK_ABI_COMPAT")
+} else ""
 val profileRow = listOf(
     gameId,
     "Mario Kart 8 Deluxe",
     "29650",
-    "unknown",
+    shaderInputs,
     buildRows.joinToString(";")
-).joinToString("\t")
+).joinToString("\\t")
 
 val generatedAssets = layout.buildDirectory.dir("generated/peanuts-assets")
 val packAssets = generatedAssets.map { it.dir("pack") }
@@ -94,11 +111,11 @@ android {
         buildConfigField("String", "NX_DMSH_CHAIN", quoted(define("dm/gfx/nvn/dmsh_chain.h", "DMSH_CHAIN")))
         buildConfigField("String", "NX_DMSH_VK_CHAIN", quoted(define("dm/gfx/nvn/dmsh_chain_vk.h", "DMSH_VK_CHAIN")))
         buildConfigField("String", "NX_DMSH_VK_ABI", quoted(define("dm/gfx/nvn/dmsh_chain_vk.h", "DMSH_VK_ABI")))
-        buildConfigField("String", "NX_DMSH_VK_ABI_COMPAT", quoted(""))
+        buildConfigField("String", "NX_DMSH_VK_ABI_COMPAT", quoted(abiCompat))
         buildConfigField("String", "NX_PACK_ENGINE", quoted("native"))
         buildConfigField("String", "NX_ENV_SWITCHES", quoted(""))
-        buildConfigField("String", "NX_XLATE_SOURCE", quoted("unknown"))
-        buildConfigField("String", "NX_REWRITER", quoted("unknown"))
+        buildConfigField("String", "NX_XLATE_SOURCE", quoted(xlateSource))
+        buildConfigField("String", "NX_REWRITER", quoted(rewriter))
         buildConfigField("boolean", "NX_GENERIC_HOST", "false")
         buildConfigField("String", "NX_KITS", quoted("bundled"))
         buildConfigField("String", "NX_KITS_KEY", quoted(""))
