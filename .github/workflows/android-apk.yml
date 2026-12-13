@@ -22,6 +22,8 @@ jobs:
           submodules: recursive
       - name: Apply ComT driver bridge to pinned Nx2Arm source
         run: bash scripts/patch-nx2arm-runtime.sh
+      - name: Apply WAA 1.1 branding and remove in-game AI helper
+        run: python3 scripts/patch-waa-runtime.py
       - name: Verify runtime integration
         run: bash scripts/verify-engine-integration.sh
 
