@@ -181,7 +181,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 status("Localizando el dump compatible de Mario Kart 8 Deluxe…")
-                val baseInput = findPeanutsInput(gameFolder)
+                val baseInput = withContext(Dispatchers.IO) { findPeanutsInput(gameFolder) }
                 val extension = baseInput.extension.lowercase()
                 if (baseInput.isFile && extension in setOf("nsp", "xci", "nsz", "xcz")) {
                     require(keysUri.isNotBlank()) {
@@ -470,7 +470,7 @@ private fun ComTDeluxeApp(
                                 WaaPeanutsSettingsBridge.resolution(context, value)
                                 notice = "Resolución $label guardada. Se aplica al siguiente inicio."
                             }, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
-                                Text(label)
+                                Text(if (selectedResolution == value) "✓ $label" else label)
                             }
                         }
                     }
@@ -482,7 +482,8 @@ private fun ComTDeluxeApp(
                                 WaaPeanutsSettingsBridge.fpsCap(context, fps)
                                 notice = if (fps == 0) "Límite de FPS: perfil del juego." else "Límite de FPS: $fps."
                             }, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
-                                Text(if (fps == 0) "Auto" else "$fps")
+                                val label = if (fps == 0) "Auto" else "$fps"
+                                Text(if (selectedFps == fps) "✓ $label" else label)
                             }
                         }
                     }
