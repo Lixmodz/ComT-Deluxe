@@ -175,7 +175,8 @@ private fun ComTDeluxeApp(
                         Text(folderSummary, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                         Text(
                             profile?.let {
-                                "Perfil \${it.status.uppercase()} · \${it.orientation} · requisitos: \${it.requirements.joinToString().ifBlank { "ninguno" }}"
+                                val requirements = it.requirements.joinToString().ifBlank { "ninguno" }
+                                "Perfil ${it.status.uppercase()} · ${it.orientation} · requisitos: $requirements"
                             } ?: "No se pudo cargar el perfil Android del juego.",
                             color = RacingMuted,
                             style = MaterialTheme.typography.bodySmall
