@@ -18,7 +18,7 @@ The upstream Android implementation is not just a profile file. Its on-device bu
 
 ## Artifact validation gate
 
-WAA now has an isolated `PeanutsNativeArtifactValidator` and JVM tests. The gate checks the upstream `pack.tsv` format, Android target, exact Mario Kart 8 Deluxe title ID, non-simulated status, every rewritten module and its completion key, the main build identity, a generated Vulkan shader library, and both the ARM64 host and JNI launcher libraries. A missing component blocks readiness instead of allowing the app to report a false successful preparation.
+WAA now has an isolated `PeanutsNativeArtifactValidator` and JVM tests. The gate checks the upstream `pack.tsv` format, Android target, exact Mario Kart 8 Deluxe title ID, non-simulated status, every rewritten module and its completion key, the main build identity, a generated Vulkan shader library, and the ARM64 host, JNI launcher and importer libraries. A missing component blocks readiness instead of allowing the app to report a false successful preparation.
 
 This is a validation component only. It is not yet connected to the current Nx2Arm startup flow and does not itself import files, run Prepare, or launch the native host. CI now runs its unit tests after the Android debug APK build.
 
@@ -37,8 +37,8 @@ Therefore:
 ## Migration stages
 
 1. Pin and verify the upstream source and the exact Mario Kart 8 Deluxe profile. **Complete.**
-2. Port the required upstream Android source sets, resources, native host/JNI targets, and on-device packer stage into the WAA APK build without importing unrelated multi-game UI. **Not yet complete.**
-3. Add a WAA-only adapter that imports the user's own game files locally, resumes the upstream build job, validates the generated pack and native host, and launches the one configured title. **The strict artifact validator is implemented and tested separately; service/import/launch wiring remains.**
+2. Build the title-specific ARM64 host, JNI launcher and importer from the pinned upstream CMake project, then stage those three libraries into the WAA APK. **Native libraries are now built and wired into the APK workflow; the Java bridge, service classes, Android resources and on-device packer payload are still pending.**
+3. Add a WAA-only adapter that imports the user's own game files locally, resumes the upstream build job, validates the generated pack and native host, and launches the one configured title. **The strict artifact validator is implemented; service/import/launch wiring remains.**
 4. Change WAA's first-run flow so selecting the game and required local resources starts preparation automatically; when preparation and validation succeed, launch the game automatically.
 5. On later app opens, validate the saved pack/runtime and launch directly. If invalid or interrupted, show repair/resume instead of a fake Play success.
 6. Build the APK in CI and test boot, graphics, sound, controls, save persistence, driver changes and repeat-launch on the target Android device.
@@ -49,4 +49,4 @@ Game dumps, `.nup` files, Prod.keys, firmware, saves, shader caches and generate
 
 ## Current status
 
-This branch pins the Peanuts Native source and mirrors the upstream Mario Kart 8 Deluxe profile. It does **not** yet replace Nx2Arm in WAA, build a Peanuts Native `.nup`, or provide a working Peanuts Native launch path. The current WAA APK workflow still builds the existing Nx2Arm runtime until stages 2–6 are completed.
+This branch pins the Peanuts Native source and mirrors the upstream Mario Kart 8 Deluxe profile. CI now compiles the title-specific `libnxhost_0100152000022000.so`, `libnxlaunch_0100152000022000.so` and `libnximport.so`, and downloads them into the WAA APK's `jniLibs/arm64-v8a` before packaging. This is native-library integration, not a working launcher: WAA's current `MainActivity` still calls Nx2Arm `PortService`, and the upstream Java `Native` bridge, `PackService`, on-device Python/tool payload, manifest declarations and pack-to-host launch flow are not wired yet. The current APK therefore still uses Nx2Arm for its existing preparation/startup flow. Do not claim Peanuts Native is playable until the bridge and preparation service are integrated and the Android renderer is validated.
