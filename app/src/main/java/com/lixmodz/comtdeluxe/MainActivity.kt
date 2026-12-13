@@ -4,7 +4,7 @@ import android.content.Intent
 import androidx.lifecycle.lifecycleScope
 import dev.nxnative.android.AppStorage
 import dev.nxnative.android.GameActivity as PeanutsGameActivity
-import dev.nxnative.android.WaaPeanutsDriverBridge
+import dev.nxnative.android.WaaPeanutsResourcesBridge
 import dev.nxnative.android.WaaPeanutsGameBridge
 import dev.nxnative.android.WaaPeanutsSettingsBridge
 import dev.peanuts.PeanutsPrefs
@@ -13,6 +13,7 @@ import dev.peanuts.build.BuildPipeline
 import dev.peanuts.build.BuildRequest
 import com.nx.android.R
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import java.io.File
 import java.io.FileOutputStream
 import android.net.Uri
@@ -50,6 +51,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -303,11 +305,12 @@ private fun ComTDeluxeApp(
     var folder by remember { mutableStateOf(savedFolder) }
     var selectedResolution by remember { mutableStateOf(WaaPeanutsSettingsBridge.resolution(context)) }
     var selectedFps by remember { mutableIntStateOf(WaaPeanutsSettingsBridge.fpsCap(context)) }
-    var selectedGraphics by remember { mutableIntStateOf(WaaPeanutsSettingsBridge.graphicsMode(context)) }
-    val graphicsModes = remember { WaaPeanutsSettingsBridge.graphicsModes().toList() }
-    var driver by remember { mutableStateOf(savedDriver) }
-    var keys by remember { mutableStateOf(savedKeys) }
-    var firmware by remember { mutableStateOf(savedFirmware) }
+    var keysReady by remember { mutableStateOf(PeanutsPrefs.hasKeys(context)) }
+    var firmwareReady by remember { mutableStateOf(PeanutsPrefs.hasFonts(context)) }
+    var buildPercent by remember { mutableIntStateOf(appPrefs.getInt("build_percent", 0)) }
+    var buildStep by remember { mutableStateOf(appPrefs.getString("build_step", "import") ?: "import") }
+    var buildDetail by remember { mutableStateOf(appPrefs.getString("build_detail", "") ?: "") }
+    var elapsedMillis by remember { mutableLongStateOf(0L) }
     var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu copia del juego.") }
     var startingPreparation by remember { mutableStateOf(false) }
     val preparing = startingPreparation || pendingBuildId > 0
@@ -320,6 +323,10 @@ private fun ComTDeluxeApp(
         if (preparing) return
         startingPreparation = true
         preparationFailed = false
+        appPrefs.edit().putLong("build_started_at", System.currentTimeMillis()).putInt("build_percent", 0).putString("build_step", "import").putString("build_detail", "Preparando archivos de entrada").apply()
+        buildPercent = 0
+        buildStep = "import"
+        buildDetail = "Preparando archivos de entrada"
         notice = "Iniciando la preparación automática de Mario Kart 8 Deluxe…"
         onPrepare(gameFolderUri, keyUri.orEmpty()) { message, done ->
             notice = message
@@ -351,37 +358,26 @@ private fun ComTDeluxeApp(
             notice = "Carpeta guardada. La preparación de Peanuts Native comenzará automáticamente."
         }
     }
-    LaunchedEffect(folder, keys, pendingBuildId, lastAttempt) {
-        val attempt = if (folder == null) null else "$folder|$keys"
+    LaunchedEffect(folder, pendingBuildId, lastAttempt) {
+        val attempt = folder
         val prepared = appPrefs.getString("prepared_pack_path", null)
         if (attempt != null && attempt != lastAttempt && pendingBuildId == 0 && !preparing && prepared.isNullOrBlank()) {
             lastAttempt = attempt
-            beginPreparation(folder!!, keys)
+            beginPreparation(folder!!, null)
         }
     }
 
-    val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                notice = "Instalando y comprobando el driver Vulkan…"
-                try {
-                    val label = withContext(Dispatchers.IO) {
-                        WaaPeanutsDriverBridge.installAndSelect(context, uri, "0100152000022000")
-                    }
-                    driver = uri.toString()
-                    onSave("driver_uri", uri.toString())
-                    notice = "Driver instalado y seleccionado: $label. Se aplicará al próximo inicio del juego."
-                } catch (error: Exception) {
-                    notice = "No se pudo instalar el driver: ${error.message ?: error.javaClass.simpleName}"
-                }
-            }
+    LaunchedEffect(preparing) {
+        while (true) {
+            val started = appPrefs.getLong("build_started_at", 0L)
+            elapsedMillis = if (preparing && started > 0L) (System.currentTimeMillis() - started).coerceAtLeast(0L) else 0L
+            buildPercent = appPrefs.getInt("build_percent", buildPercent).coerceIn(0, 100)
+            buildStep = appPrefs.getString("build_step", buildStep) ?: buildStep
+            buildDetail = appPrefs.getString("build_detail", buildDetail) ?: buildDetail
+            keysReady = PeanutsPrefs.hasKeys(context)
+            firmwareReady = PeanutsPrefs.hasFonts(context)
+            delay(1000)
         }
-    }
-    val keysPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) { keepPermission(context.contentResolver, uri); keys = uri.toString(); onSave("keys_uri", uri.toString()); notice = "Referencia de Prod.keys guardada." }
-    }
-    val firmwarePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) { keepPermission(context.contentResolver, uri); firmware = uri.toString(); onSave("firmware_uri", uri.toString()); notice = "Referencia del firmware guardada." }
     }
 
     Scaffold(containerColor = RacingBg) { insets ->
@@ -413,6 +409,12 @@ private fun ComTDeluxeApp(
                     }
                     if (preparing) {
                         Text("PREPARANDO MARIO KART 8 DELUXE AUTOMÁTICAMENTE…", color = RacingLime, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                        LinearProgressIndicator(progress = buildPercent / 100f, modifier = Modifier.fillMaxWidth())
+                        val stageLabel = when (buildStep) { "import" -> "Importando NSP/XCI y creando el contenedor .nup"; "prepare" -> "Preparando módulos ARM64 y recopilando shaders"; "companion" -> "Finalizando el paquete"; else -> "Preparación Peanuts Native" }
+                        Text("$stageLabel · $buildPercent%", color = RacingLime, style = MaterialTheme.typography.bodySmall)
+                        if (buildDetail.isNotBlank()) Text(buildDetail, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        val seconds = elapsedMillis / 1000L
+                        Text("Tiempo transcurrido: %02d:%02d:%02d".format(seconds / 3600, (seconds % 3600) / 60, seconds % 60), color = RacingMuted, style = MaterialTheme.typography.labelMedium)
                     } else if (preparationFailed && folder != null) {
                         Button(
                             onClick = { beginPreparation(folder!!, keys) },
@@ -450,8 +452,7 @@ private fun ComTDeluxeApp(
                             style = MaterialTheme.typography.bodySmall
                         )
                         Text(
-                            profile?.tested?.let { "Dispositivo de referencia del perfil: $it" }
-                                ?: "Perfil sin datos de prueba.",
+                            "Dispositivo de referencia: POCO F7 Ultra · Snapdragon 8 Elite · Adreno 830 (perfil objetivo; validación real pendiente).",
                             color = RacingMuted,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -466,9 +467,9 @@ private fun ComTDeluxeApp(
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("RECURSOS", style = MaterialTheme.typography.labelMedium, color = RacingLime, fontWeight = FontWeight.Bold)
-                ResourceCard("Drivers", "Controlador gráfico Vulkan", driver != null, Icons.Rounded.Build) { driverPicker.launch(arrayOf("*/*")) }
-                ResourceCard("Prod.keys", "Archivo de claves local", keys != null, Icons.Rounded.Key) { keysPicker.launch(arrayOf("*/*")) }
-                ResourceCard("Firmware", "Paquete de firmware local", firmware != null, Icons.Rounded.UploadFile) { firmwarePicker.launch(arrayOf("*/*")) }
+                ResourceCard("Driver Peanuts Native", "Abrir el gestor de controladores Vulkan", false, Icons.Rounded.Build) { WaaPeanutsResourcesBridge.openDriver(context as ComponentActivity, "0100152000022000", "Mario Kart 8 Deluxe") }
+                ResourceCard("Keys · Peanuts Native", "Claves: ${if (keysReady) "instaladas" else "pendientes"}", keysReady, Icons.Rounded.Key) { WaaPeanutsResourcesBridge.openKeys(context as ComponentActivity) }
+                ResourceCard("Firmware · Peanuts Native", "Firmware: ${if (firmwareReady) "instalado" else "pendiente"}", firmwareReady, Icons.Rounded.UploadFile) { WaaPeanutsResourcesBridge.openFirmware(context as ComponentActivity) }
             }
 
             Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
@@ -492,7 +493,7 @@ private fun ComTDeluxeApp(
                     }
                     Text("LÍMITE DE FPS", color = RacingLime, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                        listOf(60, 30, 20, 15, 0).forEach { fps ->
+                        listOf(60, 30).forEach { fps ->
                             OutlinedButton(onClick = {
                                 selectedFps = fps
                                 WaaPeanutsSettingsBridge.fpsCap(context, fps)
@@ -503,30 +504,6 @@ private fun ComTDeluxeApp(
                             }
                         }
                     }
-                    Text("ESCALADO GRÁFICO", color = RacingLime, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        graphicsModes.forEachIndexed { index, mode ->
-                            OutlinedButton(onClick = {
-                                selectedGraphics = index
-                                WaaPeanutsSettingsBridge.graphicsMode(context, index)
-                                notice = "Escalado gráfico guardado: $mode."
-                            }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
-                                Text(if (selectedGraphics == index) "✓  $mode" else mode)
-                            }
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = { driverPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(if (driver != null) "CAMBIAR DRIVER VULKAN" else "IMPORTAR DRIVER VULKAN")
-                    }
-                    Text(
-                        if (driver != null) "Driver personalizado instalado y seleccionado para Mario Kart 8 Deluxe." else "Se usará el driver Vulkan del sistema hasta importar uno compatible.",
-                        color = RacingMuted,
-                        style = MaterialTheme.typography.bodySmall
-                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, tint = RacingMuted)
                         Text("  Perfil exclusivo de Mario Kart 8 Deluxe", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
