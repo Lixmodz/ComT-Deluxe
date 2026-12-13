@@ -1,6 +1,6 @@
 # ComT-Deluxe
 
-Port experimental de **Mario Kart 8 Deluxe** para Android, basado en DroidPlay Core 0.8.14.
+Proyecto experimental de una app Android dedicada a **Mario Kart 8 Deluxe**, con la integración del preparador Android de Nx2Arm como backend objetivo.
 
 > Este repositorio prepara una compilación individual del motor para el juego. No contiene el juego, firmware, claves ni archivos protegidos.
 
@@ -18,12 +18,13 @@ Crear una aplicación Android independiente para Mario Kart 8 Deluxe usando el s
 | API gráfica | Vulkan |
 | Dispositivo de prueba | POCO F7 Ultra / Adreno 830 |
 
-## Fuente integrada
+## Fuentes de motor
 
-DroidPlay Core está fijado como submódulo Git en el tag `v0.8.14`, commit `f9c4792d9a86ba67381562739c069f40d037943f`. La carpeta del submódulo contiene el código completo y el perfil original; así evitamos duplicar miles de archivos o alterar el código del motor.
-
+- **Nx2Arm** está fijado como submódulo en `vendor/nx2arm` al commit `ac679f3aa1a3d6b41d590e409c692a04e8734bf5`. Es la fuente del preparador que corre en Android. Su integración con la app ComT todavía está pendiente.
+- **DroidPlay Core 0.8.14** permanece en `vendor/droidplay-core` como referencia de compatibilidad y rendimiento para Adreno 830; no es el preparador Android que ejecuta ComT.
+- [Nx2Arm Android porter](https://github.com/zFitness/nx2arm/tree/arm-quick)
 - [DroidPlay Core v0.8.14](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14)
-- [Perfil original de Mario Kart 8 Deluxe](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14/dm/games/0100152000022000)
+- [Estado de integración Nx2Arm](docs/NX2ARM-RUNTIME-INTEGRATION.md)
 
 ## Requisitos del juego
 
@@ -42,7 +43,7 @@ export PROD_KEYS="$HOME/keys/prod.keys"
 
 La carpeta de entrada debe contener los archivos del juego y las actualizaciones requeridas. El script también admite un contenedor NUP compatible; en ese caso no se pasa `prod.keys`.
 
-El resultado incluye el APK y un archivo RomFS externo: el perfil documenta un RomFS de unos 12.1 GB, por lo que el wrapper usa `--romfs-beside` para mantener pequeño el APK. El usuario debe seleccionar ese archivo RomFS en el dispositivo.
+La compilación actual descrita aquí corresponde al builder de referencia y no constituye una APK ComT jugable. Consulta `docs/NX2ARM-RUNTIME-INTEGRATION.md` para el estado real del backend Android.
 
 ## GitHub Actions
 
