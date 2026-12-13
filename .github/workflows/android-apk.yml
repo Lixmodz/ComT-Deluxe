@@ -80,6 +80,55 @@ jobs:
           name: WAA-peanuts-native-mk8d-arm64-runtime
           path: build/peanuts-mk8d-libs/arm64-v8a/*.so
 
+  build-peanuts-native-ondevice-packer:
+    runs-on: ubuntu-latest
+    needs: validate-engine
+    steps:
+      - name: Checkout pinned Peanuts Native source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up Android SDK and NDK for the on-device toolchain
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+      - name: Install NDK and CMake
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "ndk;28.0.13004108" "cmake;3.22.1"
+      - name: Set up .NET SDK for the Vulkan shader translator
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install Zsh and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh ninja-build
+      - name: Build the pinned Android on-device Python packer and tools
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108
+        run: |
+          test -d "$ANDROID_NDK_HOME"
+          zsh vendor/peanuts-native/android/ondevice/build.sh "$GITHUB_WORKSPACE/build/peanuts-ondevice" all
+          STAGE="$GITHUB_WORKSPACE/build/peanuts-ondevice/stage"
+          test -s "$STAGE/lib/libpython3.14.so"
+          test -s "$STAGE/lib/libnxpack.so"
+          test -s "$STAGE/lib/libdmsh_xlate.so"
+          test -s "$STAGE/lib/libSPIRV-Tools-shared.so"
+          test -s "$STAGE/python/lib/python3.14/os.py"
+          test -s "$STAGE/bin/dm_pack_cli"
+          du -sh "$STAGE"
+      - name: Verify the staged on-device packer
+        run: bash scripts/verify-peanuts-ondevice-stage.sh build/peanuts-ondevice/stage
+      - name: Upload the verified on-device packer stage
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAA-peanuts-native-mk8d-ondevice-packer
+          path: build/peanuts-ondevice/stage/
+          if-no-files-found: error
+
   build-comt-runtime-apk:
     runs-on: ubuntu-latest
     needs: [validate-engine, build-peanuts-native-arm64-host]
