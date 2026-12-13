@@ -312,7 +312,7 @@ private fun ComTDeluxeApp(
     var startingPreparation by remember { mutableStateOf(false) }
     val preparing = startingPreparation || pendingBuildId > 0
     var preparationFailed by remember { mutableStateOf(false) }
-    var lastAttempt by remember { mutableStateOf<String?>(null) }
+    var lastAttempt by remember { mutableStateOf(savedFolder?.let { "$it|$savedKeys" }) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
     val profile = remember { runCatching { MarioKartProfile.load(context) }.getOrNull() }
 
