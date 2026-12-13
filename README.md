@@ -14,7 +14,7 @@ This repository is intended to become a focused edition: the ComT-Deluxe home sc
 4. **Vulkan Drivers** — manage available Vulkan drivers and select a compatible driver such as Turnip on Adreno.
 5. **Play / Export APK** — launch the port, and where supported export it as a separately installable game APK.
 
-The upstream phone app already supports the core on-device flow. The dedicated ComT-Deluxe screen, one-game filtering and branding still need implementation; this repository is not yet a finished APK.
+The ComT-Deluxe patch now customizes the upstream Android source: it brands the app, filters the library to Mario Kart 8 Deluxe, removes the multi-game profile-list shortcut from the Builds screen, and blocks starting a port unless the inspected Title ID matches. The patch is applied to the pinned submodule by `scripts/apply-comt-patch.py` and checked in GitHub Actions. This is source integration, not yet a compiled or device-tested APK.
 
 ## Mario Kart 8 Deluxe profile
 
@@ -48,4 +48,4 @@ Use only game files and keys obtained from your own console and keep them on you
 
 ## Current implementation branch
 
-The `nx2arm-single-game` branch replaces the previous DroidPlay Core experiment with the pinned nx2Arm phone-side porter. The first milestone is source integration and profile validation; the ComT-branded, single-game Android UI and a tested APK are still pending.
+The `comt-single-game-ui` branch contains the current ComT customization. The earlier `nx2arm-single-game` branch remains the engine-integration milestone.
