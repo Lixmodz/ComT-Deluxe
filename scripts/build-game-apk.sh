@@ -34,7 +34,20 @@ fi
 
 mkdir -p "$OUT_DIR"
 echo "Comprobando dependencias de DroidPlay Core..."
-python3 "$BUILDER" --check
+CHECK_JSON="$(python3 "$BUILDER" --check)"
+printf '%s\n' "$CHECK_JSON" > "$OUT_DIR/dependency-check.json"
+
+python3 - "$OUT_DIR/dependency-check.json" <<'PY'
+import json, sys
+rows = json.load(open(sys.argv[1], encoding="utf-8"))
+missing = [row for row in rows if not row.get("ok")]
+if missing:
+    print("Faltan requisitos para compilar:")
+    for row in missing:
+        print(f"- {row['name']}: {row['detail']}. {row.get('fix', '')}")
+    sys.exit(1)
+print("Todos los requisitos de compilación están disponibles.")
+PY
 
 echo "Empaquetando Mario Kart 8 Deluxe como aplicación individual..."
 echo "El RomFS se deja junto al APK porque puede superar el tamaño máximo práctico de un APK."
