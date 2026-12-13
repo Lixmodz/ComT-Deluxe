@@ -6,6 +6,32 @@ SERVICE="$NX/PortService.kt"
 RUNNER="$NX/data/PortRunner.kt"
 [[ -f "$SERVICE" && -f "$RUNNER" ]] || { echo "Nx2Arm Android source is missing" >&2; exit 1; }
 
+# Nx2Arm remains the Gradle root, but WAA's app and the isolated Peanuts runtime are sibling projects.
+SETTINGS="$ROOT/vendor/nx2arm/android/settings.gradle.kts"
+[[ -f "$SETTINGS" ]] || { echo "Nx2Arm Gradle settings are missing" >&2; exit 1; }
+python3 - "$SETTINGS" "$ROOT" <<'PY'
+from pathlib import Path
+import sys
+
+settings = Path(sys.argv[1])
+root = sys.argv[2]
+text = settings.read_text()
+app_plugin = '    id("com.android.application") version "9.4.1" apply false\\n'
+if 'id("com.android.library")' not in text:
+    if app_plugin not in text:
+        raise SystemExit("Could not find the Android application plugin declaration in Nx2Arm settings.")
+    text = text.replace(app_plugin, app_plugin + '    id("com.android.library") version "9.4.1" apply false\\n', 1)
+app_project = f'project(":app").projectDir = file("{root}/app")'
+if app_project not in text:
+    text += f'\\n// WAA app module\\n{app_project}\\n'
+if 'include(":peanuts-runtime")' not in text:
+    text += '\\ninclude(":peanuts-runtime")\\n'
+peanuts_project = f'project(":peanuts-runtime").projectDir = file("{root}/peanuts-runtime")'
+if peanuts_project not in text:
+    text += peanuts_project + '\\n'
+settings.write_text(text)
+PY
+
 python3 - "$SERVICE" "$RUNNER" <<'PY'
 from pathlib import Path
 import sys
