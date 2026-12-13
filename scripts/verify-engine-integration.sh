@@ -29,13 +29,23 @@ fi
 grep -q '^status[[:space:]]\+experimental$' "$CANDIDATE" || fail "El perfil externo debe permanecer marcado experimental."
 grep -q '^package[[:space:]]\+org.nx2a.t0100152000022000$' "$CANDIDATE" || fail "Paquete candidato incorrecto."
 
-echo "[3/5] Comprobando el lector de perfil..."
+echo "[3/6] Comprobando que el runtime Android real está dentro de ComT..."
+grep -q 'java.srcDir(rootProject.file("app/src/main/java"))' "$ROOT/app/build.gradle.kts" || fail "No se compilan las fuentes Android de Nx2Arm."
+grep -q 'res.srcDir(rootProject.file("app/src/main/res"))' "$ROOT/app/build.gradle.kts" || fail "No se incluyen los recursos Android de Nx2Arm."
+grep -q 'applicationId = "com.lixmodz.comtdeluxe"' "$ROOT/app/build.gradle.kts" || fail "El APK no usa el ID de ComT-Deluxe."
+grep -q 'android:name=".NxApp"' "$ROOT/app/src/main/AndroidManifest.xml" || fail "Falta la aplicación Hilt de Nx2Arm."
+grep -q 'android:name=".PortService"' "$ROOT/app/src/main/AndroidManifest.xml" || fail "Falta el servicio real de preparación."
+grep -q 'PortService.start(' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no llama al servicio de portabilidad."
+grep -q 'GameShortcuts.ACTION' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no enruta al lanzador del juego."
+echo "OK: el servicio Nx2Arm se compila dentro del APK dedicado."
+
+echo "[4/6] Comprobando el lector de perfil..."
 grep -q 'MarioKartProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
 grep -q 'profiles/mario-kart-8-deluxe/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
 
-echo "[4/5] Comprobando seguridad del repositorio..."
+echo "[5/6] Comprobando seguridad del repositorio..."
 if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
   fail "Se detectaron archivos privados del juego versionados."
 fi
-echo "OK: fuente Nx2Arm, perfil de juego y candidato verificados."
-echo "LIMITACIÓN: esta validación no enlaza el runtime con ComT ni ejecuta el juego."
+echo "[6/6] Comprobaciones completadas."
+echo "NOTA: la compilación integra el motor; la compatibilidad final de Mario Kart 8 Deluxe aún requiere prueba en el teléfono."
