@@ -161,10 +161,12 @@ android {
             )
             res.srcDirs(
                 upstreamAndroid.resolve("src/main/res"),
+                upstreamAndroid.resolve("src/ondevice/res"),
                 upstreamAndroid.resolve("src/variant-test/res")
             )
             assets.srcDirs(
                 upstreamAndroid.resolve("src/main/assets"),
+                upstreamAndroid.resolve("src/ondevice/assets"),
                 generatedAssets
             )
             manifest.srcFile("src/main/AndroidManifest.xml")
