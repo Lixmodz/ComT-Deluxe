@@ -134,6 +134,7 @@ jobs:
           PROJECT="$GITHUB_WORKSPACE/vendor/nx2arm/android"
           "$GRADLEW" --project-dir "$PROJECT" projects --console=plain
           "$GRADLEW" --project-dir "$PROJECT" :app:assembleDebug --console=plain
+          "$GRADLEW" --project-dir "$PROJECT" :app:testDebugUnitTest --console=plain
       - name: Upload ComT-Deluxe runtime APK
         uses: actions/upload-artifact@v4
         with:
