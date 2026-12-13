@@ -107,11 +107,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y zsh ninja-build
       - name: Build the pinned Android on-device Python packer and tools
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108
         run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
           test -d "$ANDROID_NDK_HOME"
-          zsh vendor/peanuts-native/android/ondevice/build.sh "$GITHUB_WORKSPACE/build/peanuts-ondevice" all
+          zsh vendor/peanuts-native/peanuts/scripts/ondevice-stage.sh "$GITHUB_WORKSPACE/build/peanuts-ondevice" all
           STAGE="$GITHUB_WORKSPACE/build/peanuts-ondevice/stage"
           test -s "$STAGE/lib/libpython3.14.so"
           test -s "$STAGE/lib/libnxpack.so"
