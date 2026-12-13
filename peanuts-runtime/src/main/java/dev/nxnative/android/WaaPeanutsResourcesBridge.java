@@ -1,7 +1,7 @@
 package dev.peanuts.ui;
 
 import android.app.Activity;
-import android.content.Intent;
+import android.content.Intent;\n\nimport dev.peanuts.ui.DriverActivity;\nimport dev.peanuts.ui.LibrarySettings;
 
 /** Narrow WAA entry points into Peanuts Native's own resource-management screens and import flow. */
 public final class WaaPeanutsResourcesBridge {
