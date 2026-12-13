@@ -42,6 +42,11 @@ grep -q 'vulkanDriver = driverPath' "$ROOT/app/src/main/java/com/lixmodz/comtdel
 grep -q 'const val DRIVER = "driver"' "$NX2ARM/android/app/src/main/java/com/nx/android/PortService.kt" || fail "No se aplicó el puente de driver a PortService."
 grep -q -- '--vulkan-driver' "$NX2ARM/android/app/src/main/java/com/nx/android/data/PortRunner.kt" || fail "PortRunner no transmite el driver Vulkan."
 grep -q 'GameShortcuts.ACTION' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no enruta al lanzador del juego."
+grep -q 'copyDocumentTree' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no copia Folder Game desde SAF al almacenamiento privado."
+grep -q 'copyDocument(this@MainActivity' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no importa los recursos SAF al almacenamiento privado."
+grep -q 'nx2a-data.json' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no valida el manifiesto del paquete preparado."
+grep -q 'title_id' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no valida el Title ID del paquete preparado."
+grep -q 'isValidMarioKartPack(File(preparedPack))' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio directo no comprueba que el paquete sea de Mario Kart 8 Deluxe."
 echo "OK: el servicio Nx2Arm se compila dentro del APK dedicado."
 
 echo "[4/6] Comprobando el lector de perfil..."
