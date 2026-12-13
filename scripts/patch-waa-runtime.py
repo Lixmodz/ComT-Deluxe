@@ -125,10 +125,39 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
 
 h = layout.read_text(encoding="utf-8")
 h = replace_once(h, "OVM_MENU_BTN, OVM_AUDIO, OVM_TOUCH,", "OVM_MENU_BTN, OVM_AUDIO, OVM_DRIVER, OVM_TOUCH,", "menu enum")
-h = replace_once(h, "OVM_PAD, OVM_AUDIO, -1, -1, -1, -1, -1},",
-                 "OVM_PAD, OVM_AUDIO, OVM_DRIVER, -1, -1, -1, -1},", "Android menu row")
-h = replace_once(h, "int dm_menu_audio_available(void);\n",
-                 "int dm_menu_audio_available(void);\nint dm_menu_driver_available(void);\n", "availability declaration")
+h = replace_once(h, "#define OVM_PER_TAB 14", "#define OVM_PER_TAB 15", "menu tab capacity")
+# The driver belongs to the Game tab beside FPS and resolution, not the Gamepad tab.
+import re
+def expand_tab_rows(section: str, add_driver: bool) -> str:
+    row = 0
+    out = []
+    for line in section.splitlines(keepends=True):
+        match = re.search(r"\\{([^{}]+)\\}", line)
+        if match and "OVM_" in match.group(1):
+            values = [v.strip() for v in match.group(1).split(",")]
+            if add_driver and row == 1:
+                values.append("OVM_DRIVER")
+            while len(values) < 15:
+                values.append("-1")
+            if len(values) > 15:
+                raise SystemExit("Overlay menu row exceeds the new 15-item capacity.")
+            line = line[:match.start(1)] + ", ".join(values) + line[match.end(1):]
+            row += 1
+        out.append(line)
+    if row != 4:
+        raise SystemExit("Expected four overlay tabs while adding the driver row.")
+    return "".join(out)
+linux_start = h.index("#ifdef DM_LINUX", h.index("static const int OVM_TAB_ITEMS"))
+else_pos = h.index("#else", linux_start)
+endif_pos = h.index("#endif", else_pos)
+h = h[:linux_start] + expand_tab_rows(h[linux_start:else_pos], False) + h[else_pos:]
+else_pos = h.index("#else", h.index("#ifdef DM_LINUX", h.index("static const int OVM_TAB_ITEMS")))
+endif_pos = h.index("#endif", else_pos)
+h = h[:else_pos] + h[else_pos:endif_pos].replace(
+    h[else_pos:endif_pos], expand_tab_rows(h[else_pos:endif_pos], True), 1
+) + h[endif_pos:]
+h = replace_once(h, "int dm_menu_audio_available(void);\\n",
+                 "int dm_menu_audio_available(void);\\nint dm_menu_driver_available(void);\\n", "availability declaration")
 h = replace_once(h, "    if (item == OVM_AUDIO && !dm_menu_audio_available()) return -1;\n",
                  "    if (item == OVM_AUDIO && !dm_menu_audio_available()) return -1;\n    if (item == OVM_DRIVER && !dm_menu_driver_available()) return -1;\n", "availability gate")
 layout.write_text(h, encoding="utf-8")
@@ -262,14 +291,18 @@ activity.write_text(g, encoding="utf-8")
 for test in tests:
     if test.is_file():
         t = test.read_text(encoding="utf-8")
+        t = t.replace("OVM_TABS == 4 && OVM_PER_TAB == 14 && OVM_ROWS == 16",
+                      "OVM_TABS == 4 && OVM_PER_TAB == 15 && OVM_ROWS == 17")
         t = t.replace(
-            "ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == -1",
             "ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == OVM_DRIVER && ov_menu_item(0, 11) == -1",
+            "ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == -1",
         )
         t = t.replace(
-            "ov_menu_item(0, 8) == OVM_PAD && ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == -1",
             "ov_menu_item(0, 8) == OVM_PAD && ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == OVM_DRIVER && ov_menu_item(0, 11) == -1",
+            "ov_menu_item(0, 8) == OVM_PAD && ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == -1",
         )
+        t = t.replace("ov_menu_item(1, 14) == OVM_EXTERNAL_SIZE",
+                      "ov_menu_item(1, 14) == OVM_EXTERNAL_SIZE && ov_menu_item(1, 15) == OVM_DRIVER")
         test.write_text(t, encoding="utf-8")
 
 print("WAA in-game Vulkan-driver picker applied.")
