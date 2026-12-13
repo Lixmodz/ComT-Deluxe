@@ -70,12 +70,15 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
       - name: Compile Peanuts Native ARM64 runtime libraries
         run: |
-          cmake --build build/peanuts-mk8d-native --target nxhost_0100152000022000 nxlaunch_0100152000022000 nximport --parallel 2
+          cmake --build build/peanuts-mk8d-native --target nxhost_0100152000022000 nxlaunch_0100152000022000 nximport nxadreno hook_impl main_hook --parallel 2
           mkdir -p build/peanuts-mk8d-libs/arm64-v8a
-          find build/peanuts-mk8d-native -type f \( -name 'libnxhost_0100152000022000.so' -o -name 'libnxlaunch_0100152000022000.so' -o -name 'libnximport.so' \) -exec cp -v {} build/peanuts-mk8d-libs/arm64-v8a/ \;
+          find build/peanuts-mk8d-native -type f \( -name 'libnxhost_0100152000022000.so' -o -name 'libnxlaunch_0100152000022000.so' -o -name 'libnximport.so' -o -name 'libnxadreno.so' -o -name 'libhook_impl.so' -o -name 'libmain_hook.so' \) -exec cp -v {} build/peanuts-mk8d-libs/arm64-v8a/ \;
           test -s build/peanuts-mk8d-libs/arm64-v8a/libnxhost_0100152000022000.so
           test -s build/peanuts-mk8d-libs/arm64-v8a/libnxlaunch_0100152000022000.so
           test -s build/peanuts-mk8d-libs/arm64-v8a/libnximport.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libnxadreno.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libhook_impl.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libmain_hook.so
           file build/peanuts-mk8d-libs/arm64-v8a/*.so
       - name: Upload verified ARM64 runtime libraries
         uses: actions/upload-artifact@v4
@@ -153,6 +156,9 @@ jobs:
           test -s app/src/main/jniLibs/arm64-v8a/libnxhost_0100152000022000.so
           test -s app/src/main/jniLibs/arm64-v8a/libnxlaunch_0100152000022000.so
           test -s app/src/main/jniLibs/arm64-v8a/libnximport.so
+          test -s app/src/main/jniLibs/arm64-v8a/libnxadreno.so
+          test -s app/src/main/jniLibs/arm64-v8a/libhook_impl.so
+          test -s app/src/main/jniLibs/arm64-v8a/libmain_hook.so
       - name: Download verified Peanuts Native on-device packer stage
         uses: actions/download-artifact@v4
         with:
