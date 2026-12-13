@@ -1,39 +1,37 @@
-# ComT-Deluxe
+# WAA / ComT-Deluxe
 
-App Android experimental en formato vertical dedicada exclusivamente a **Mario Kart 8 Deluxe**.
+Launcher Android experimental dedicado exclusivamente a **Mario Kart 8 Deluxe**.
 
-- Title ID: `0100152000022000`
-- Inicio de ComT en vertical; actividad de juego en horizontal.
-- **Folder Game**, Prod.keys, drivers Vulkan, firmware y ajustes.
-- Preparación local mediante el servicio Android de Nx2Arm.
-- Tras una preparación verificada, ComT solicita el inicio del título y guarda la ruta del paquete para los siguientes arranques.
+- Title ID: `0100152000022000`.
+- Interfaz WAA en vertical; actividad del juego en horizontal.
+- **Folder Game**, importación local de Prod.keys, firmware y drivers Vulkan.
+- **nx2ARM** es el único motor/preparador; sus servicios Android se integran en el APK ComT.
+- La biblioteca se limita a Mario Kart 8 Deluxe.
+- El inicio directo solo se habilita después de validar el paquete preparado.
 
-## Motor
+## Arquitectura consolidada
 
-- **Nx2Arm**: submódulo `vendor/nx2arm`, fijado al commit `ac679f3aa1a3d6b41d590e409c692a04e8734bf5`. Sus fuentes Android, recursos y servicios se compilan dentro del APK ComT.
-- **DroidPlay Core 0.8.14**: `vendor/droidplay-core`, solo referencia de compatibilidad y rendimiento en Adreno 830; no es el backend.
-- El botón de preparación usa `PortService` y `PortRunner` de Nx2Arm. ComT importa el driver elegido a almacenamiento privado, importa el ZIP de firmware y transmite la ruta Vulkan al preparador.
-- El payload (rootfs, Python, toolchain ARM64, .NET, módulos y bibliotecas nativas) se genera en CI; no es una dependencia Gradle ligera.
+- **UI:** WAA / ComT-Deluxe.
+- **Motor:** nx2ARM, submódulo `vendor/nx2arm`, fijado al commit `ac679f3aa1a3d6b41d590e409c692a04e8734bf5`.
+- **Preparación:** `PortService` y `PortRunner` de nx2ARM.
+- **Puente Vulkan:** `scripts/patch-nx2arm-runtime.sh`, que entrega la ruta del driver seleccionado al preparador.
+- **Personalización WAA:** `scripts/patch-waa-runtime.py`, aplicada durante CI.
+- **Validación:** `scripts/verify-engine-integration.sh`, comprueba integración, perfil y ausencia de componentes Peanuts Native.
 
-Consulta [la integración del runtime](docs/NX2ARM-RUNTIME-INTEGRATION.md) y [la guía de compilación](BUILDING.md).
+No se usa Peanuts Native ni DroidPlay Core como backend.
 
-## Estado de compatibilidad
+## Estado de Mario Kart 8 Deluxe
 
-**Experimental.** La revisión fijada de Nx2Arm tiene el perfil base de Mario Kart 8 Deluxe, pero no contiene `android.tsv`. Por eso ComT solicita el port experimental del preparador. Un perfil candidato de otra rama reporta pruebas en Galaxy S24 Ultra / Adreno 750; no está validado en el POCO F7 Ultra.
+**Experimental; no confirmado como jugable.** La revisión fijada de nx2ARM contiene el perfil base, pero no un `android.tsv` upstream. El perfil candidato incluido procede de otro reporte y no está validado en el POCO F7 Ultra (Adreno 830).
 
-La integración del servicio y del flujo de preparación está en el código, pero no se debe llamar jugable a la APK hasta que:
-1. GitHub Actions compile el APK con el payload completo.
-2. El port termine con éxito y genere un paquete válido.
-3. Mario Kart 8 Deluxe arranque y se pruebe en el POCO F7 Ultra.
+No se considerará terminado porque la APK compile o porque se genere un paquete. La prueba decisiva es que el juego supere el logotipo y llegue al menú principal en el teléfono.
 
-## GitHub Actions
+## Compilación
 
-El workflow `ComT-Deluxe Android runtime APK` valida la integración, aplica un pequeño puente de driver sobre el submódulo fijado, prepara el payload Nx2Arm y compila el APK dedicado. El artefacto esperado es `ComT-Deluxe-mario-kart-runtime-debug`.
+El workflow `.github/workflows/android-apk.yml` aplica los puentes WAA/nx2ARM, prepara el payload ARM64 y compila el APK dedicado. Artefacto esperado: `ComT-Deluxe-mario-kart-runtime-debug`.
 
-Los dumps, Prod.keys, firmware personal, partidas, shaders y paquetes generados permanecen en el dispositivo. No se suben a GitHub ni a Actions.
+La compilación Gradle aislada sin payload no produce una aplicación funcional. Consulta [BUILDING.md](BUILDING.md) y [docs/NX2ARM-RUNTIME-INTEGRATION.md](docs/NX2ARM-RUNTIME-INTEGRATION.md).
 
-## Licencias y archivos privados
+## Privacidad
 
-Nx2Arm se distribuye bajo GPL-3.0-or-later; conserva sus avisos y licencias de terceros. DroidPlay Core declara MIT. ComT-Deluxe no está afiliado a Nintendo.
-
-Usa únicamente copias y archivos propios. No publiques dumps, claves, firmware ni datos personales del juego.
+Usa únicamente tus propios archivos. Dumps NSP/XCI/NSZ/XCZ, Prod.keys, firmware, RomFS, DLC, partidas y paquetes generados deben permanecer en el dispositivo; no se suben al repositorio ni a GitHub Actions.
