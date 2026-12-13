@@ -132,6 +132,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        WaaPeanutsResourcesBridge.onResume(this)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (WaaPeanutsResourcesBridge.onActivityResult(this, requestCode, resultCode, data)) return
+    }
+
     private fun prepareAndLaunch(
         gameFolderUri: String,
         keysUri: String,
@@ -166,11 +176,8 @@ class MainActivity : ComponentActivity() {
                 val baseInput = withContext(Dispatchers.IO) { findPeanutsInput(gameFolder) }
                 val extension = baseInput.extension.lowercase()
                 if (baseInput.isFile && extension in setOf("nsp", "xci", "nsz", "xcz")) {
-                    require(keysUri.isNotBlank()) {
-                        "Para importar NSP/XCI necesitas seleccionar tu archivo Prod.keys en RECURSOS."
-                    }
-                    withContext(Dispatchers.IO) {
-                        copyDocument(this@MainActivity, Uri.parse(keysUri), PeanutsPrefs.keysFile(this@MainActivity))
+                    require(PeanutsPrefs.hasKeys(this@MainActivity)) {
+                        "Abre Keys · Peanuts Native e importa tu prod.keys antes de preparar este NSP/XCI."
                     }
                 }
                 val request = BuildRequest(
@@ -198,6 +205,7 @@ class MainActivity : ComponentActivity() {
                 }
                 status("Preparación Peanuts Native iniciada. Puedes dejar que termine; el proceso se reanuda si Android lo interrumpe.")
             } catch (error: Exception) {
+                getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit().remove("build_started_at").apply()
                 status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
             }
         }
@@ -219,13 +227,18 @@ class MainActivity : ComponentActivity() {
         report: (String, Boolean) -> Unit
     ): BuildListener = object : BuildListener {
         override fun progress(step: String, percent: Int, detail: String) {
-            report("Peanuts Native · $percent% · $detail", false)
+            getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
+                .putInt("build_percent", percent.coerceIn(0, 100))
+                .putString("build_step", step)
+                .putString("build_detail", detail)
+                .apply()
+            report("Peanuts Native · $step · $percent% · $detail", false)
         }
 
         override fun done(ok: Boolean, message: String, code: String) {
             if (!ok) {
                 getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
-                    .remove("pending_build_id").apply()
+                    .remove("pending_build_id").remove("build_started_at").apply()
                 report("Peanuts Native no pudo preparar el juego: $message", true)
                 return
             }
@@ -257,6 +270,7 @@ class MainActivity : ComponentActivity() {
             .putString("prepared_pack_path", pack.absolutePath)
             .putString("prepared_game_path", resolvedGame.absolutePath)
             .remove("pending_build_id")
+            .remove("build_started_at")
             .apply()
         report("Pack ARM64 de Peanuts Native validado. Iniciando Mario Kart…", false)
         launchMarioKart(pack, resolvedGame)
@@ -417,7 +431,7 @@ private fun ComTDeluxeApp(
                         Text("Tiempo transcurrido: %02d:%02d:%02d".format(seconds / 3600, (seconds % 3600) / 60, seconds % 60), color = RacingMuted, style = MaterialTheme.typography.labelMedium)
                     } else if (preparationFailed && folder != null) {
                         Button(
-                            onClick = { beginPreparation(folder!!, keys) },
+                            onClick = { beginPreparation(folder!!, null) },
                             modifier = Modifier.fillMaxWidth().height(52.dp),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
