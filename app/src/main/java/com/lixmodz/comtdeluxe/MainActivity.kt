@@ -1,6 +1,27 @@
 package com.lixmodz.comtdeluxe
 
 import android.content.Intent
+import android.os.Build
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.provider.Settings
+import androidx.lifecycle.lifecycleScope
+import androidx.compose.runtime.snapshotFlow
+import com.nx.android.PortService
+import com.nx.android.MainActivity as Nx2MainActivity
+import com.nx.android.app.GameShortcuts
+import com.nx.android.appstate.PortState
+import com.nx.android.data.PrefsStore
+import com.nx.android.domain.environment.EnvironmentSetup
+import com.nx.android.domain.porting.PortPhase
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import java.io.File
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -55,7 +76,12 @@ private val RacingPanel = Color(0xFF151D26)
 private val RacingLime = Color(0xFFB8F34A)
 private val RacingMuted = Color(0xFF9AA7B5)
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var environmentSetup: EnvironmentSetup
+    @Inject lateinit var portState: PortState
+    @Inject lateinit var nxPrefs: PrefsStore
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -78,10 +104,117 @@ class MainActivity : ComponentActivity() {
                     savedDriver = prefs.getString("driver_uri", null),
                     savedKeys = prefs.getString("keys_uri", null),
                     savedFirmware = prefs.getString("firmware_uri", null),
-                    onSave = { key, value -> prefs.edit().putString(key, value).apply() }
+                    onSave = { key, value -> prefs.edit().putString(key, value).apply() },
+                    onPrepare = { gameFolder, keysUri, report -> prepareAndLaunch(gameFolder, keysUri, report) }
                 )
             }
         }
+        val preparedPack = prefs.getString("prepared_pack_path", null)
+        if (!preparedPack.isNullOrBlank() && File(preparedPack).isDirectory) {
+            window.decorView.post {
+                startActivity(Intent(this, Nx2MainActivity::class.java)
+                    .setAction(GameShortcuts.ACTION)
+                    .putExtra(GameShortcuts.EXTRA_TITLE_ID, MARIO_KART_TITLE_ID)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            }
+        }
+    }
+
+    private fun prepareAndLaunch(
+        gameFolderUri: String,
+        keysUri: String,
+        report: (String, Boolean) -> Unit
+    ) {
+        lifecycleScope.launch {
+            fun status(message: String, done: Boolean = false) {
+                runOnUiThread { report(message, done) }
+            }
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
+                    startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:$packageName")))
+                    status("Concede acceso a todos los archivos y vuelve a pulsar PREPARAR Y JUGAR.", true)
+                    return@launch
+                }
+                val gameFolder = resolveStorageUri(gameFolderUri, tree = true)
+                    ?: error("La carpeta debe estar en el almacenamiento local principal del teléfono.")
+                val keysFile = resolveStorageUri(keysUri, tree = false)
+                    ?: error("Prod.keys debe estar en el almacenamiento local principal del teléfono.")
+                require(gameFolder.isDirectory) { "La selección de Folder Game no es una carpeta válida." }
+                require(keysFile.isFile && keysFile.length() > 0L) { "El archivo Prod.keys no existe o está vacío." }
+                check(!portState.running) { "Nx2Arm ya está preparando otro juego." }
+
+                status("Comprobando el entorno Nx2Arm…")
+                withContext(Dispatchers.IO) {
+                    if (!environmentSetup.ready || environmentSetup.needsRebuild()) {
+                        environmentSetup.rebuild { percent ->
+                            status("Preparando el entorno Nx2Arm: $percent%")
+                        }
+                    }
+                }
+                nxPrefs.writeKeys(keysFile.absolutePath)
+                status("Preparando Mario Kart 8 Deluxe localmente. Este proceso puede tardar bastante…")
+                PortService.start(
+                    this@MainActivity,
+                    gameFolder.absolutePath,
+                    keysFile.absolutePath,
+                    touch = false,
+                    fps60 = false,
+                    exp = true,
+                    aliasHeadroom = -1,
+                    firmware = "",
+                    mtReplay = true,
+                    packDir = null,
+                    lowMem = false
+                )
+                withTimeout(30_000L) {
+                    snapshotFlow { portState.phase }.first { it == PortPhase.RUNNING }
+                }
+                val terminal = withTimeout(6 * 60 * 60 * 1000L) {
+                    snapshotFlow { portState.phase }.first {
+                        it == PortPhase.DONE || it == PortPhase.FAILED ||
+                            it == PortPhase.CANCELLED || it == PortPhase.INTERRUPTED
+                    }
+                }
+                if (terminal != PortPhase.DONE) {
+                    val detail = portState.log.takeLast(8).joinToString("\n")
+                    error("Nx2Arm no pudo preparar el juego ($terminal). $detail")
+                }
+                val packPath = portState.dataPath
+                require(packPath.isNotBlank() && File(packPath).isDirectory) {
+                    "Nx2Arm terminó sin un paquete de juego verificable."
+                }
+                getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
+                    .putString("prepared_pack_path", packPath).apply()
+                status("Preparación verificada. Abriendo Mario Kart 8 Deluxe…")
+                startActivity(Intent(this@MainActivity, Nx2MainActivity::class.java)
+                    .setAction(GameShortcuts.ACTION)
+                    .putExtra(GameShortcuts.EXTRA_TITLE_ID, MARIO_KART_TITLE_ID)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                status("Paquete preparado. Se solicitó el inicio del juego.", true)
+            } catch (error: Exception) {
+                status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
+            }
+        }
+    }
+
+    private fun resolveStorageUri(value: String, tree: Boolean): File? = runCatching {
+        val uri = Uri.parse(value)
+        val documentId = if (tree) DocumentsContract.getTreeDocumentId(uri)
+                         else DocumentsContract.getDocumentId(uri)
+        val split = documentId.split(":", limit = 2)
+        if (split.size != 2) return@runCatching null
+        val volume = split[0]
+        val root = if (volume.equals("primary", ignoreCase = true)) {
+            Environment.getExternalStorageDirectory()
+        } else {
+            File("/storage/$volume")
+        }
+        File(root, split[1]).canonicalFile.takeIf { it.exists() }
+    }.getOrNull()
+
+    companion object {
+        private const val MARIO_KART_TITLE_ID = "0100152000022000"
     }
 }
 
@@ -91,7 +224,8 @@ private fun ComTDeluxeApp(
     savedDriver: String?,
     savedKeys: String?,
     savedFirmware: String?,
-    onSave: (String, String) -> Unit
+    onSave: (String, String) -> Unit,
+    onPrepare: (String, String, (String, Boolean) -> Unit) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var folder by remember { mutableStateOf(savedFolder) }
@@ -99,6 +233,7 @@ private fun ComTDeluxeApp(
     var keys by remember { mutableStateOf(savedKeys) }
     var firmware by remember { mutableStateOf(savedFirmware) }
     var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu copia del juego.") }
+    var preparing by remember { mutableStateOf(false) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
     val profile = remember { runCatching { MarioKartProfile.load(context) }.getOrNull() }
 
@@ -114,8 +249,10 @@ private fun ComTDeluxeApp(
         if (uri != null) {
             keepPermission(context.contentResolver, uri)
             folder = uri.toString()
+            context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).edit()
+                .remove("prepared_pack_path").apply()
             onSave("game_folder", uri.toString())
-            notice = "Carpeta guardada. Comprobando archivos; la preparación del motor aún no está integrada."
+            notice = "Carpeta guardada. Lista para el preparador Nx2Arm."
         }
     }
     val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -157,6 +294,25 @@ private fun ComTDeluxeApp(
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                         Text("   FOLDER GAME", fontWeight = FontWeight.ExtraBold)
                     }
+                    Button(
+                        onClick = {
+                            val gameFolder = folder
+                            val keyFile = keys
+                            if (gameFolder != null && keyFile != null && !preparing) {
+                                preparing = true
+                                onPrepare(gameFolder, keyFile) { message, done ->
+                                    notice = message
+                                    if (done) preparing = false
+                                }
+                            }
+                        },
+                        enabled = folder != null && keys != null && !preparing,
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
+                    ) {
+                        Text(if (preparing) "PREPARANDO MARIO KART 8 DELUXE…" else "PREPARAR Y JUGAR", fontWeight = FontWeight.Bold)
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
                         Text(if (folder != null) "Carpeta seleccionada y guardada" else "Aún no has seleccionado el juego", style = MaterialTheme.typography.bodySmall, color = RacingMuted)
@@ -169,8 +325,8 @@ private fun ComTDeluxeApp(
                 Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Comprobación automática al abrir ComT-Deluxe", fontWeight = FontWeight.Bold)
-                        Text("El inicio directo se activará cuando el runtime Nx2Arm esté integrado y valide un paquete de Mario Kart 8 Deluxe preparado. No se lanza otra app ni se confunde un paquete externo con una preparación válida.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
-                        Text(if (folder == null) "Estado: falta seleccionar Folder Game." else "Estado: carpeta seleccionada; falta ejecutar el preparador Nx2Arm.",
+                        Text("Cuando exista un paquete preparado y validado, ComT-Deluxe solicitará su apertura directa al iniciar.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(if (folder == null) "Estado: falta seleccionar Folder Game." else "Estado: carpeta seleccionada; falta preparar el paquete local.",
                             color = RacingMuted, style = MaterialTheme.typography.labelSmall)
                         Text(folderSummary, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                         Text(
@@ -188,7 +344,7 @@ private fun ComTDeluxeApp(
                             style = MaterialTheme.typography.bodySmall
                         )
                         Text(
-                            "Perfil cargado no significa juego preparado: el preparador y el runtime aún deben integrarse.",
+                            "El perfil experimental requiere validación en este dispositivo; el resultado de la preparación se comprueba antes de abrir el juego.",
                             color = MaterialTheme.colorScheme.secondary,
                             style = MaterialTheme.typography.labelSmall
                         )
