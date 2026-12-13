@@ -1,40 +1,47 @@
 {
   "project": "ComT-Deluxe",
+  "product": {
+    "type": "single_game_android_launcher",
+    "display_name": "ComT-Deluxe",
+    "only_game_title_id": "0100152000022000",
+    "one_game_filter_required": true,
+    "standalone_game_apk_export": true
+  },
   "game": {
     "name": "Mario Kart 8 Deluxe",
     "title_id": "0100152000022000",
-    "target_update": "4.0.1",
-    "target_update_version": 1507328,
-    "registered_profile_required_updates": [
-      { "version": "4.0.0", "build": 1441792 },
-      { "version": "4.0.1", "build": 1507328 }
-    ],
-    "upstream_profile": "dm/games/0100152000022000",
-    "android_test_report_note": "The upstream Android report used a derived profile from base + 4.0.1; it does not establish that the registered profile works with only that update."
+    "profile_version": "4.0.0",
+    "profile_status": "experimental",
+    "profile_has_android_tsv": false,
+    "android_playability_confirmed": false,
+    "upstream_profile": "nxnative/dm/games/0100152000022000",
+    "note": "The pinned profile has game and shader metadata but no android.tsv. Do not label it playable until an Android port is built and tested."
   },
   "android": {
     "abi": "arm64-v8a",
     "graphics_api": "Vulkan",
-    "test_device": "POCO F7 Ultra",
-    "test_gpu": "Qualcomm Adreno 830"
+    "target_device": "POCO F7 Ultra",
+    "target_gpu": "Qualcomm Adreno 830",
+    "driver_manager": true,
+    "turnip_support_from_upstream": true
   },
+  "phone_workflow": [
+    "select_owned_game_files",
+    "port_on_device",
+    "show_single_game_in_library",
+    "manage_vulkan_drivers",
+    "launch_ported_game",
+    "export_standalone_game_apk_when_supported"
+  ],
   "upstream": {
-    "repository": "https://github.com/enjoyerofslop/droidplay-core",
-    "tag": "v0.8.14",
-    "commit": "f9c4792d9a86ba67381562739c069f40d037943f",
-    "source_archive": "droidnative-0.8.14.zip",
-    "source_archive_sha256": "b233b64c37dbe6582ed45ac1bd5d448dc8f463acef2b56d845705b664078fff8",
-    "integration": "git submodule at vendor/droidplay-core"
-  },
-  "build": {
-    "entrypoint": "scripts/build_android_from_nsp.py",
-    "single_game_apk_flag": "--game-apk",
-    "wrapper": "scripts/build-game-apk.sh",
-    "host_platform": "Linux x86_64"
+    "repository": "https://github.com/zFitness/nx2arm",
+    "tag": "v0.4.1-alpha04",
+    "commit": "bc662db87ce50b71b6ba3347a7d7e277a032fc60",
+    "integration": "git submodule at vendor/nx2arm"
   },
   "legal": {
     "bring_your_own_game": true,
-    "bring_your_own_keys_for_nsp_xci": true,
+    "bring_your_own_keys": true,
     "never_commit_game_dumps_or_keys": true
   }
 }
