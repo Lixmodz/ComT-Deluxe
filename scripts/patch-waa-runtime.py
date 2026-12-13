@@ -132,7 +132,7 @@ def expand_tab_rows(section: str, add_driver: bool) -> str:
     row = 0
     out = []
     for line in section.splitlines(keepends=True):
-        match = re.search(r"\\{([^{}]+)\\}", line)
+        match = re.search(r"\{([^{}]+)\}", line)
         if match and "OVM_" in match.group(1):
             values = [v.strip() for v in match.group(1).split(",")]
             if add_driver and row == 1:
@@ -147,15 +147,13 @@ def expand_tab_rows(section: str, add_driver: bool) -> str:
     if row != 4:
         raise SystemExit("Expected four overlay tabs while adding the driver row.")
     return "".join(out)
-linux_start = h.index("#ifdef DM_LINUX", h.index("static const int OVM_TAB_ITEMS"))
+array_start = h.index("static const int OVM_TAB_ITEMS")
+linux_start = h.rfind("#ifdef DM_LINUX", 0, array_start)
 else_pos = h.index("#else", linux_start)
 endif_pos = h.index("#endif", else_pos)
-h = h[:linux_start] + expand_tab_rows(h[linux_start:else_pos], False) + h[else_pos:]
-else_pos = h.index("#else", h.index("#ifdef DM_LINUX", h.index("static const int OVM_TAB_ITEMS")))
-endif_pos = h.index("#endif", else_pos)
-h = h[:else_pos] + h[else_pos:endif_pos].replace(
-    h[else_pos:endif_pos], expand_tab_rows(h[else_pos:endif_pos], True), 1
-) + h[endif_pos:]
+linux_rows = expand_tab_rows(h[linux_start:else_pos], False)
+android_rows = expand_tab_rows(h[else_pos:endif_pos], True)
+h = h[:linux_start] + linux_rows + android_rows + h[endif_pos:]
 h = replace_once(h, "int dm_menu_audio_available(void);\\n",
                  "int dm_menu_audio_available(void);\\nint dm_menu_driver_available(void);\\n", "availability declaration")
 h = replace_once(h, "    if (item == OVM_AUDIO && !dm_menu_audio_available()) return -1;\n",
