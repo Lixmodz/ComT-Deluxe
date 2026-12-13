@@ -74,8 +74,9 @@ jobs:
         run: |
           GRADLEW="$GITHUB_WORKSPACE/vendor/nx2arm/android/gradlew"
           SETTINGS="$GITHUB_WORKSPACE/settings.gradle.kts"
-          "$GRADLEW" --project-dir "$GITHUB_WORKSPACE" --settings-file "$SETTINGS" projects --console=plain
-          "$GRADLEW" --project-dir "$GITHUB_WORKSPACE" --settings-file "$SETTINGS" :app:assembleDebug --console=plain
+          cd "$GITHUB_WORKSPACE"
+          "$GRADLEW" --project-dir "$GITHUB_WORKSPACE" projects --console=plain
+          "$GRADLEW" --project-dir "$GITHUB_WORKSPACE" :app:assembleDebug --console=plain
       - name: Upload ComT-Deluxe runtime APK
         uses: actions/upload-artifact@v4
         with:
