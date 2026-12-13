@@ -76,6 +76,12 @@ object PeanutsNativeArtifactValidator {
             if (!File(nativeLibraryDirectory, "libnximport.so").let { it.isFile && it.length() > 0L }) {
                 return Result.blocked("Falta el importador JNI de Peanuts Native.")
             }
+            for (library in listOf("libnxadreno.so", "libhook_impl.so", "libmain_hook.so")) {
+                val file = File(nativeLibraryDirectory, library)
+                if (!file.isFile || file.length() == 0L) {
+                    return Result.blocked("Falta el componente Vulkan $library de Peanuts Native.")
+                }
+            }
             Result.ready()
         } catch (e: Exception) {
             Result.blocked("No se pudo validar el pack Peanuts Native: ${e.message ?: e.javaClass.simpleName}")
