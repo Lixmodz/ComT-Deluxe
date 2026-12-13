@@ -1,3 +1,4 @@
+# Keep the APK workflow triggered by runtime and packer integration changes.
 name: ComT-Deluxe Android runtime APK
 
 on:
