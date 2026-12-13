@@ -19,6 +19,8 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "ComT-Deluxe"
+// Keep Nx2Arm's Android tree as the Gradle root for its relative asset/tool paths.
 rootProject.projectDir = file("vendor/nx2arm/android")
 include(":app")
-project(":app").projectDir = file("app")
+// The ComT application module lives in the outer repository, not Nx2Arm's android/app.
+project(":app").projectDir = settingsDir.resolve("app")
