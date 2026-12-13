@@ -1,95 +1,49 @@
-# Compilar ComT-Deluxe
+# ComT-Deluxe: source setup and build status
 
-## 1. Preparar el código
+## 1. Get the source
 
-Clona el repositorio incluyendo el submódulo:
+Clone the project with its pinned nx2Arm submodule:
 
 ```bash
-git clone --recurse-submodules https://github.com/Lixmodz/ComT-Deluxe.git
+git clone --branch nx2arm-single-game --recurse-submodules https://github.com/Lixmodz/ComT-Deluxe.git
 cd ComT-Deluxe
 ```
 
-Si ya lo clonaste sin submódulos:
+The source is pinned to nx2Arm `v0.4.1-alpha04` at commit `bc662db87ce50b71b6ba3347a7d7e277a032fc60`.
 
-```bash
-git submodule update --init --recursive
-```
+## 2. What the upstream Android app already does
 
-Comprueba que existen:
+The nx2Arm phone app provides the important underlying workflow:
 
-```
-vendor/droidplay-core/scripts/build_android_from_nsp.py
-vendor/droidplay-core/dm/games/0100152000022000/README.md
-```
+- guided first-run setup and its own on-device environment;
+- choose the user's own game file, including matching updates/DLC alongside it;
+- port the game on the phone with progress reporting;
+- keep completed ports in a library;
+- manage/import Vulkan drivers and choose a driver for a game;
+- run a port and, on supported versions, export it as a standalone game APK.
 
-## 2. Requisitos del entorno
+The exported game APK is not the same thing as the ComT-Deluxe launcher. The planned ComT-Deluxe launcher must retain the import/port/library/driver flow while filtering the library to Mario Kart 8 Deluxe only.
 
-El proyecto upstream requiere un entorno de compilación de escritorio. La guía está escrita para Linux x86_64:
+## 3. Build the Android application from source
 
-- Python 3 con los módulos que enumera el script `--check` (`lz4`, `capstone`, `fonttools`, `zbic`, `PySide6` y zstd).
-- .NET SDK 10.
-- Android SDK con NDK, CMake 3.22, build-tools 36.0.0 y plataforma android-35.
-- JDK (17 o posterior), `keytool`, `javac`.
-- Android platform-tools (`adb`).
-- Ninja / CMake y herramientas de compilación disponibles en el host.
+The upstream project documents its developer setup in:
 
-El script upstream puede comprobar los requisitos:
+- `vendor/nx2arm/docs/GETTING_STARTED.md`
+- `vendor/nx2arm/docs/DEVELOPMENT_GUIDE.md`
+- `vendor/nx2arm/packaging/android-apk/`
 
-```bash
-python3 vendor/droidplay-core/scripts/build_android_from_nsp.py --check
-```
+Use the upstream documented Android build command and dependencies for the pinned revision. The project carries a substantial Android runtime and toolchain; the Android app's normal player flow is not the same as building a modified launcher from source.
 
-En los entornos compatibles, su opción `--setup` puede instalar parte de las dependencias que falten. Consulta también `vendor/droidplay-core/dm/android/README.md`.
+No game files or keys are needed to compile the launcher source itself.
 
-## 3. Preparar una copia propia del juego
+## 4. Mario Kart 8 Deluxe profile status
 
-Usa una copia del juego que poseas y extrae los archivos mediante tus propios medios. El perfil registrado de Mario Kart 8 Deluxe indica que requiere:
+The pinned profile is `vendor/nx2arm/nxnative/dm/games/0100152000022000`. It identifies Mario Kart 8 Deluxe version 4.0.0.
 
-- Juego base.
-- Actualización 4.0.0 (v1441792).
-- Actualización 4.0.1 (v1507328).
+At the pinned revision, the profile contains `game.tsv` and shader metadata but no `android.tsv`. The upstream `docs/PORT_CHECKLIST.md` lists the game as an unchecked profile. Therefore the port must be treated as experimental until a real Android port and gameplay test confirm otherwise.
 
-El informe Android incluido en el perfil upstream describe una prueba distinta, hecha con base + 4.0.1 y un perfil derivado; no demuestra que el perfil registrado funcione con solo esa actualización.
+A successful source build or a successful package-generation step alone does not prove that the game boots or is playable.
 
-El empaquetador acepta:
-- Una carpeta con NSP/XCI (requiere tu archivo local `prod.keys`).
-- Una carpeta dump ya extraída (no requiere claves).
-- Un contenedor NUP compatible (no requiere claves).
+## 5. Keep personal game data private
 
-No subas dumps, claves ni contenido del juego al repositorio o a GitHub Actions.
-
-## 4. Crear la aplicación individual
-
-Para una carpeta NSP/XCI:
-
-```bash
-export PROD_KEYS="$HOME/keys/prod.keys"
-./scripts/build-game-apk.sh "/ruta/a/la/carpeta-del-juego" "./build"
-```
-
-Para una carpeta dump o un archivo NUP compatible, no es necesario definir `PROD_KEYS`:
-
-```bash
-./scripts/build-game-apk.sh "/ruta/a/la/carpeta-dump-o-archivo.nup" "./build"
-```
-
-El wrapper ejecuta primero `--check` y después el comando upstream:
-
-```bash
-python3 vendor/droidplay-core/scripts/build_android_from_nsp.py \
-  "/ruta/a/la/entrada" \
-  [-k "$PROD_KEYS"] \
-  --game-apk --romfs-beside --out "./build" --progress json
-```
-
-## 5. APK y RomFS
-
-Mario Kart 8 Deluxe tiene un RomFS muy grande (el perfil documenta unos 12.1 GB para la prueba Android). Por eso el wrapper usa `--romfs-beside`: mantiene el APK pequeño y deja un archivo `.romfs` al lado. El usuario debe colocar ese archivo en el dispositivo y seleccionarlo una vez desde la aplicación, según el flujo de juego individual del motor.
-
-El resultado no es necesariamente un único APK autosuficiente: se necesitan el APK y su archivo RomFS externo. Revisa todos los archivos generados antes de instalar.
-
-## 6. Estado de validación
-
-GitHub Actions solo valida el submódulo fijado, el perfil, la configuración y la sintaxis del wrapper. No compila un juego porque los dumps y claves personales no se almacenan en GitHub. La compilación real queda pendiente hasta ejecutarse en un host compatible con los archivos propios del usuario.
-
-El APK no se considera terminado hasta que la compilación termine correctamente, se instale y se pruebe en el dispositivo objetivo.
+Use only your own game dump and your own console keys. Keep NSP/XCI/NSZ/XCZ files, `prod.keys`, firmware, RomFS, DLC, saves and generated game data packs off GitHub, Actions logs and public artifacts. GitHub Actions in this repository validates source code and metadata only.
