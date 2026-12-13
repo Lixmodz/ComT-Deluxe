@@ -27,7 +27,7 @@
             android:name=".WaaPeanutsGameBootstrapProvider"
             android:authorities="${applicationId}.peanuts-game-bootstrap"
             android:exported="false"
-            android:process=":peanuts_game"
+            android:process=":game"
             android:initOrder="100" />
         <service
             android:name=".PackService"
@@ -41,12 +41,12 @@
         <service
             android:name="dev.peanuts.GameHold"
             android:exported="false"
-            android:process=":peanuts_game"
+            android:process=":game"
             android:foregroundServiceType="mediaPlayback" />
         <activity
             android:name=".GameActivity"
             android:exported="false"
-            android:process=":peanuts_game"
+            android:process=":game"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
