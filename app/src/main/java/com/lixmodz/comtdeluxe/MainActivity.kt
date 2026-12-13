@@ -12,6 +12,8 @@ import com.nx.android.MainActivity as Nx2MainActivity
 import com.nx.android.app.GameShortcuts
 import com.nx.android.appstate.PortState
 import com.nx.android.data.PrefsStore
+import com.nx.android.data.firmware.FirmwareRepository
+import com.nx.android.domain.drivers.DriverRepository
 import com.nx.android.domain.environment.EnvironmentSetup
 import com.nx.android.domain.porting.PortPhase
 import dagger.hilt.android.AndroidEntryPoint
@@ -79,6 +81,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var environmentSetup: EnvironmentSetup
     @Inject lateinit var portState: PortState
     @Inject lateinit var nxPrefs: PrefsStore
+    @Inject lateinit var driverRepository: DriverRepository
+    @Inject lateinit var firmwareRepository: FirmwareRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -151,6 +155,30 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 nxPrefs.writeKeys(keysFile.absolutePath)
+
+                val resourcePrefs = getSharedPreferences("comt_deluxe", MODE_PRIVATE)
+                val driverUri = resourcePrefs.getString("driver_uri", null)
+                val driverPath = if (!driverUri.isNullOrBlank()) {
+                    val driverFile = resolveStorageUri(driverUri, tree = false)
+                        ?: error("No se encontró el archivo de driver seleccionado.")
+                    status("Instalando el driver Vulkan en el almacenamiento privado…")
+                    driverRepository.install(driverFile).getOrThrow().library.absolutePath
+                } else {
+                    driverRepository.ensureShipped()
+                    driverRepository.builtIn()?.library?.absolutePath.orEmpty()
+                }
+
+                val firmwareUri = resourcePrefs.getString("firmware_uri", null)
+                val firmwarePath = if (!firmwareUri.isNullOrBlank()) {
+                    val firmwareZip = resolveStorageUri(firmwareUri, tree = false)
+                        ?: error("No se encontró el ZIP de firmware seleccionado.")
+                    status("Importando firmware al almacenamiento privado…")
+                    withContext(Dispatchers.IO) { firmwareRepository.unpack(firmwareZip) }
+                    firmwareRepository.folder ?: error("El ZIP no contiene archivos .nca válidos.")
+                } else {
+                    firmwareRepository.folder.orEmpty()
+                }
+
                 status("Preparando Mario Kart 8 Deluxe localmente. Este proceso puede tardar bastante…")
                 PortService.start(
                     this@MainActivity,
@@ -160,10 +188,11 @@ class MainActivity : ComponentActivity() {
                     fps60 = false,
                     exp = true,
                     aliasHeadroom = -1,
-                    firmware = "",
+                    firmware = firmwarePath,
                     mtReplay = true,
                     packDir = null,
-                    lowMem = false
+                    lowMem = false,
+                    vulkanDriver = driverPath
                 )
                 withTimeout(30_000L) {
                     snapshotFlow { portState.phase }.first { it == PortPhase.RUNNING }
