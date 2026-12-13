@@ -5,6 +5,9 @@ on:
   push:
     paths:
       - 'app/**'
+      - 'peanuts-runtime/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
       - 'scripts/**'
       - 'vendor/nx2arm'
       - 'vendor/peanuts-native'
