@@ -22,7 +22,10 @@ jobs:
       - name: Checkout including pinned nx2Arm
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
+
+      - name: Initialize nx2Arm submodule only
+        run: git submodule update --init vendor/nx2arm
 
       - name: Apply ComT-Deluxe single-game Android customization
         run: python3 scripts/apply-comt-patch.py
