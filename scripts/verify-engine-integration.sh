@@ -1,39 +1,41 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ENGINE="$ROOT/vendor/droidplay-core"
+NX2ARM="$ROOT/vendor/nx2arm"
 TITLE_ID="0100152000022000"
+PROFILE="$NX2ARM/nxnative/dm/games/$TITLE_ID"
+CANDIDATE="$ROOT/app/src/main/assets/profiles/mario-kart-8-deluxe/android.tsv"
 fail() { echo "ERROR: $*" >&2; exit 1; }
-echo "[1/6] Comprobando submódulo DroidPlay Core..."
-[[ -f "$ENGINE/.git" || -d "$ENGINE/.git" ]] || fail "Submódulo no inicializado."
-[[ -f "$ENGINE/scripts/build_android_from_nsp.py" ]] || fail "Falta el constructor Android upstream."
-[[ -f "$ENGINE/dm/android/tools/build_apk.py" ]] || fail "Falta el empaquetador Android upstream."
-echo "[2/6] Comprobando perfil dedicado..."
-PROFILE="$ENGINE/dm/games/$TITLE_ID"
-[[ -d "$PROFILE" && -f "$PROFILE/README.md" ]] || fail "Falta el perfil $TITLE_ID."
-grep -Rqs "$TITLE_ID" "$PROFILE" || fail "Title ID incorrecto."
-echo "[3/6] Comprobando opciones del motor..."
-grep -q -- "--game-apk" "$ENGINE/dm/android/tools/build_apk.py" || fail "Falta --game-apk."
-grep -q -- "--romfs-beside" "$ENGINE/scripts/build_android_from_nsp.py" || fail "Falta --romfs-beside."
-echo "[4/6] Comprobando scripts ComT..."
-bash -n "$ROOT/scripts/build-comt-deluxe.sh" || fail "Error de sintaxis en wrapper."
-python3 -m py_compile "$ROOT/scripts/apply-comt-branding.py" || fail "Error de sintaxis en parche."
-grep -q 'build_android_from_nsp.py' "$ROOT/scripts/build-comt-deluxe.sh" || fail "El wrapper no llama al constructor."
-echo "[5/6] Probando parche en copia temporal..."
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
-mkdir -p "$TMP/dm/android/java/org/nxnative/android" "$TMP/dm/android/apk" "$TMP/dm/android/tools"
-cp "$ENGINE/dm/android/java/org/nxnative/android/GameStart.java" "$TMP/dm/android/java/org/nxnative/android/"
-cp "$ENGINE/dm/android/apk/AndroidManifest.game.xml" "$TMP/dm/android/apk/"
-cp "$ENGINE/dm/android/tools/build_apk.py" "$TMP/dm/android/tools/"
-python3 "$ROOT/scripts/apply-comt-branding.py" "$TMP"
-grep -q 'COMT-DELUXE' "$TMP/dm/android/java/org/nxnative/android/GameStart.java" || fail "No se aplicó pantalla ComT."
-grep -q 'android:screenOrientation="portrait"' "$TMP/dm/android/apk/AndroidManifest.game.xml" || fail "La pantalla inicial no es vertical."
-grep -q 'android:screenOrientation="sensorLandscape"' "$TMP/dm/android/apk/AndroidManifest.game.xml" || fail "Se alteró orientación del juego."
-grep -q '"ComT-Deluxe"' "$TMP/dm/android/tools/build_apk.py" || fail "No se aplicó nombre ComT."
-echo "[6/6] Comprobando que no haya datos privados versionados..."
-if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nup|romfs))$' >/dev/null; then
-  fail "Se detectaron archivos privados versionados."
+
+echo "[1/5] Comprobando Nx2Arm fijado..."
+[[ -f "$NX2ARM/.git" || -d "$NX2ARM/.git" ]] || fail "Submódulo Nx2Arm no inicializado."
+[[ -f "$NX2ARM/porter/phone_cli.py" ]] || fail "Falta el CLI del preparador en el teléfono."
+[[ -f "$NX2ARM/porter/phone_port.py" ]] || fail "Falta el pipeline de portabilidad Android."
+[[ -f "$NX2ARM/android/app/src/main/java/com/nx/android/PortService.kt" ]] || fail "Falta el servicio Android de portabilidad."
+[[ -f "$NX2ARM/packaging/android-apk/build_apk.sh" ]] || fail "Falta el constructor del APK Android."
+EXPECTED="ac679f3aa1a3d6b41d590e409c692a04e8734bf5"
+ACTUAL="$(git -C "$NX2ARM" rev-parse HEAD)"
+[[ "$ACTUAL" == "$EXPECTED" ]] || fail "Nx2Arm no está en el commit fijado: $ACTUAL"
+
+echo "[2/5] Comprobando perfil del juego..."
+[[ -f "$PROFILE/game.tsv" ]] || fail "Nx2Arm no contiene game.tsv para $TITLE_ID."
+grep -q "title_id[[:space:]]\+$TITLE_ID" "$PROFILE/game.tsv" || fail "Title ID del perfil incorrecto."
+if [[ -f "$PROFILE/android.tsv" ]]; then
+  echo "Perfil Android upstream presente."
+else
+  echo "AVISO: falta android.tsv en Nx2Arm; el juego aún no está portado en esta revisión."
 fi
-echo "OK: motor, perfil, empaquetador, scripts y parche ComT verificados."
-echo "NOTA: esta prueba no compila el juego ni certifica ejecución en dispositivo."
+[[ -f "$CANDIDATE" ]] || fail "Falta el perfil candidato guardado en ComT."
+grep -q '^status[[:space:]]\+experimental$' "$CANDIDATE" || fail "El perfil externo debe permanecer marcado experimental."
+grep -q '^package[[:space:]]\+org.nx2a.t0100152000022000$' "$CANDIDATE" || fail "Paquete candidato incorrecto."
+
+echo "[3/5] Comprobando el lector de perfil..."
+grep -q 'MarioKartProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
+grep -q 'profiles/mario-kart-8-deluxe/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
+
+echo "[4/5] Comprobando seguridad del repositorio..."
+if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
+  fail "Se detectaron archivos privados del juego versionados."
+fi
+echo "OK: fuente Nx2Arm, perfil de juego y candidato verificados."
+echo "LIMITACIÓN: esta validación no enlaza el runtime con ComT ni ejecuta el juego."
