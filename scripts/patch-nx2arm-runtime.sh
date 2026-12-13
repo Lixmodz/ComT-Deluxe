@@ -29,11 +29,15 @@ if 'const val DRIVER = "driver"' not in s:
         if old not in s:
             raise SystemExit(f"PortService patch anchor missing: {old!r}")
         s = s.replace(old, new, 1)
-    pattern = re.compile(r'(?m)^(\\s*)intent\\.getStringExtra\\(BUILD_CORE\\) \\?: "",$')
-    match = pattern.search(s)
-    if not match:
+    lines = s.splitlines()
+    for i, line in enumerate(lines):
+        if 'intent.getStringExtra(BUILD_CORE) ?: "",' in line:
+            indent = line[:len(line) - len(line.lstrip())]
+            lines.insert(i + 1, indent + 'intent.getStringExtra(DRIVER) ?: "",')
+            break
+    else:
         raise SystemExit("PortService patch anchor missing: BUILD_CORE extra")
-    s = s[:match.end()] + "\\n" + match.group(1) + 'intent.getStringExtra(DRIVER) ?: "",' + s[match.end():]
+    s = "\\n".join(lines) + "\\n"
     service.write_text(s)
 
 if 'vulkanDriver: String = ""' not in r:
