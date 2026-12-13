@@ -17,6 +17,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.io.FileOutputStream
@@ -56,6 +57,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -108,6 +110,7 @@ class MainActivity : ComponentActivity() {
                     savedDriver = prefs.getString("driver_uri", null),
                     savedKeys = prefs.getString("keys_uri", null),
                     savedFirmware = prefs.getString("firmware_uri", null),
+                    portState = portState,
                     onSave = { key, value -> prefs.edit().putString(key, value).apply() },
                     onPrepare = { gameFolder, keysUri, report -> prepareAndLaunch(gameFolder, keysUri, report) }
                 )
@@ -280,6 +283,7 @@ private fun ComTDeluxeApp(
     savedDriver: String?,
     savedKeys: String?,
     savedFirmware: String?,
+    portState: PortState,
     onSave: (String, String) -> Unit,
     onPrepare: (String, String, (String, Boolean) -> Unit) -> Unit
 ) {
@@ -291,6 +295,13 @@ private fun ComTDeluxeApp(
     var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu copia del juego.") }
     var preparing by remember { mutableStateOf(false) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
+    var clockNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(portState.startedAt, portState.running) {
+        while (portState.running) {
+            clockNow = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
     val profile = remember { runCatching { MarioKartProfile.load(context) }.getOrNull() }
 
     LaunchedEffect(folder) {
@@ -333,6 +344,44 @@ private fun ComTDeluxeApp(
                     Text("MARIO KART 8 DELUXE  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
                 }
                 Image(painter = painterResource(R.drawable.waa_hat), contentDescription = "Sombrero morado", modifier = Modifier.size(58.dp))
+            }
+
+            if (portState.running || portState.phase == PortPhase.FAILED ||
+                portState.phase == PortPhase.INTERRUPTED || portState.phase == PortPhase.CANCELLED) {
+                Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("RECOPILACIÓN DE MARIO KART 8 DELUXE", color = RacingLime, fontWeight = FontWeight.Bold)
+                        Text(
+                            when {
+                                portState.running -> if (portState.stageName.isBlank()) "Preparando el juego…" else portState.stageName
+                                portState.phase == PortPhase.INTERRUPTED -> "Preparación interrumpida"
+                                portState.phase == PortPhase.CANCELLED -> "Preparación cancelada"
+                                else -> "No se pudo completar la preparación"
+                            },
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (portState.stages > 0) {
+                            Text("Etapa ${portState.stageOf} de ${portState.stages}", color = RacingMuted, style = MaterialTheme.typography.labelSmall)
+                        }
+                        LinearProgressIndicator(
+                            progress = { portState.progress.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = RacingLime,
+                            trackColor = Color(0xFF34404B)
+                        )
+                        val elapsed = if (portState.startedAt > 0L) ((clockNow - portState.startedAt).coerceAtLeast(0L) / 1000L) else 0L
+                        val elapsedText = "%02d:%02d:%02d".format(elapsed / 3600, (elapsed % 3600) / 60, elapsed % 60)
+                        Text("Progreso: ${(portState.progress.coerceIn(0f, 1f) * 100).toInt()}%  ·  Tiempo transcurrido: $elapsedText",
+                            color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        if (portState.stageStep.isNotBlank()) Text(portState.stageStep, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        if (portState.log.isNotEmpty()) {
+                            Text(portState.log.takeLast(4).joinToString("\\n"), color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (!portState.running && portState.phase != PortPhase.DONE) {
+                            Text("Revisa el registro de preparación antes de volver a intentarlo.", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
             }
 
             Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
