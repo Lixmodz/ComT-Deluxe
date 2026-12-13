@@ -170,10 +170,16 @@ class MainActivity : ComponentActivity() {
                 val resourcePrefs = getSharedPreferences("comt_deluxe", MODE_PRIVATE)
                 val driverUri = resourcePrefs.getString("driver_uri", null)
                 val driverPath = if (!driverUri.isNullOrBlank()) {
-                    val driverFile = File(resourcesDir, "selected-driver.bin")
+                    val selectedUri = Uri.parse(driverUri)
+                    val originalName = DocumentFile.fromSingleUri(this@MainActivity, selectedUri)?.name
+                        ?.substringAfterLast('/') ?: "driver.zip"
+                    val safeName = originalName.takeIf {
+                        it.endsWith(".zip", ignoreCase = true) || it.endsWith(".so", ignoreCase = true)
+                    } ?: error("El driver debe ser un ZIP de Turnip o una biblioteca .so.")
+                    val driverFile = File(resourcesDir, "driver-$safeName")
                     status("Importando el driver Vulkan al almacenamiento privado…")
                     withContext(Dispatchers.IO) {
-                        copyDocument(this@MainActivity, Uri.parse(driverUri), driverFile)
+                        copyDocument(this@MainActivity, selectedUri, driverFile)
                     }
                     status("Instalando el driver Vulkan…")
                     driverRepository.install(driverFile).getOrThrow().library.absolutePath
