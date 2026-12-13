@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.snapshotFlow
 import com.nx.android.PortService
+import com.nx.android.R
 import com.nx.android.MainActivity as Nx2MainActivity
 import com.nx.android.app.GameShortcuts
 import com.nx.android.appstate.PortState
