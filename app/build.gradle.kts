@@ -111,6 +111,8 @@ android {
         getByName("main") {
             // Compile Nx2Arm's real Android runtime, services and resources into this single ComT APK.
             assets.srcDir(rootProject.file("app/src/main/assets"))
+            // This is a build-only staging input; peanuts-runtime packages it as assets/pack/*.zip.
+            assets.exclude("peanuts-native/**")
             jniLibs.srcDir(rootProject.file("app/src/main/jniLibs"))
             // The list of the games the porter knows: copied into the assets by the task above
             assets.srcDir(gameListAssets.get().asFile)
