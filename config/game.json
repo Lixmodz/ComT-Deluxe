@@ -1,0 +1,28 @@
+{
+  "project": "ComT-Deluxe",
+  "game": {
+    "name": "Mario Kart 8 Deluxe",
+    "title_id": "0100152000022000",
+    "target_update": "4.0.1",
+    "target_update_version": 1507328,
+    "required_updates": ["4.0.0", "4.0.1"],
+    "upstream_profile": "dm/games/0100152000022000"
+  },
+  "android": {
+    "abi": "arm64-v8a",
+    "minimum_os": 29,
+    "graphics_api": "Vulkan",
+    "test_gpu": "Qualcomm Adreno 830"
+  },
+  "build": {
+    "upstream": "https://github.com/enjoyerofslop/droidplay-core",
+    "upstream_version": "0.8.14",
+    "entrypoint": "scripts/build_android_from_nsp.py",
+    "game_apk_flag": "--game-apk"
+  },
+  "legal": {
+    "bring_your_own_game": true,
+    "bring_your_own_keys": true,
+    "do_not_commit_game_dumps_or_keys": true
+  }
+}
