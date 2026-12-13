@@ -94,10 +94,8 @@ class MainActivity : ComponentActivity() {
                 onSurfaceVariant = RacingMuted
             )) {
                 ComTDeluxeApp(
+                    activity = this@MainActivity,
                     savedFolder = prefs.getString("game_folder", null),
-                    savedDriver = prefs.getString("driver_uri", null),
-                    savedKeys = prefs.getString("keys_uri", null),
-                    savedFirmware = prefs.getString("firmware_uri", null),
                     onSave = { key, value -> prefs.edit().putString(key, value).apply() },
                     onPrepare = { gameFolder, keysUri, report -> prepareAndLaunch(gameFolder, keysUri, report) }
                 )
@@ -298,15 +296,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ComTDeluxeApp(
+    activity: ComponentActivity,
     savedFolder: String?,
-    savedDriver: String?,
-    savedKeys: String?,
-    savedFirmware: String?,
     onSave: (String, String) -> Unit,
     onPrepare: (String, String, (String, Boolean) -> Unit) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = rememberCoroutineScope()
     val appPrefs = remember(context) { context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE) }
     var pendingBuildId by remember { mutableIntStateOf(appPrefs.getInt("pending_build_id", 0)) }
     DisposableEffect(appPrefs) {
@@ -481,9 +476,9 @@ private fun ComTDeluxeApp(
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("RECURSOS", style = MaterialTheme.typography.labelMedium, color = RacingLime, fontWeight = FontWeight.Bold)
-                ResourceCard("Driver Peanuts Native", "Abrir el gestor de controladores Vulkan", false, Icons.Rounded.Build) { WaaPeanutsResourcesBridge.openDriver(context as ComponentActivity, "0100152000022000", "Mario Kart 8 Deluxe") }
-                ResourceCard("Keys · Peanuts Native", "Claves: ${if (keysReady) "instaladas" else "pendientes"}", keysReady, Icons.Rounded.Key) { WaaPeanutsResourcesBridge.openKeys(context as ComponentActivity) }
-                ResourceCard("Firmware · Peanuts Native", "Firmware: ${if (firmwareReady) "instalado" else "pendiente"}", firmwareReady, Icons.Rounded.UploadFile) { WaaPeanutsResourcesBridge.openFirmware(context as ComponentActivity) }
+                ResourceCard("Driver Peanuts Native", "Abrir el gestor de controladores Vulkan", false, Icons.Rounded.Build) { WaaPeanutsResourcesBridge.openDriver(activity, "0100152000022000", "Mario Kart 8 Deluxe") }
+                ResourceCard("Keys · Peanuts Native", "Claves: ${if (keysReady) "instaladas" else "pendientes"}", keysReady, Icons.Rounded.Key) { WaaPeanutsResourcesBridge.openKeys(activity) }
+                ResourceCard("Firmware · Peanuts Native", "Firmware: ${if (firmwareReady) "instalado" else "pendiente"}", firmwareReady, Icons.Rounded.UploadFile) { WaaPeanutsResourcesBridge.openFirmware(activity) }
             }
 
             Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
