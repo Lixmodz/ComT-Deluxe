@@ -30,8 +30,8 @@ grep -q '^status[[:space:]]\+experimental$' "$CANDIDATE" || fail "El perfil exte
 grep -q '^package[[:space:]]\+org.nx2a.t0100152000022000$' "$CANDIDATE" || fail "Paquete candidato incorrecto."
 
 echo "[3/6] Comprobando que el runtime Android real está dentro de ComT..."
-grep -q 'java.srcDir(rootProject.file("app/src/main/java"))' "$ROOT/app/build.gradle.kts" || fail "No se compilan las fuentes Android de Nx2Arm."
-grep -q 'res.srcDir(rootProject.file("app/src/main/res"))' "$ROOT/app/build.gradle.kts" || fail "No se incluyen los recursos Android de Nx2Arm."
+[[ -f "$NX2ARM/android/app/src/main/java/com/nx/android/PortService.kt" ]] || fail "No existe PortService Kotlin en Nx2Arm."
+grep -q 'Stage Nx2Arm Android source and resources in ComT app' "$ROOT/.github/workflows/android-apk.yml" || fail "El workflow no prepara las fuentes Android de Nx2Arm."
 grep -q 'applicationId = "com.lixmodz.comtdeluxe"' "$ROOT/app/build.gradle.kts" || fail "El APK no usa el ID de ComT-Deluxe."
 grep -q 'android:name=".NxApp"' "$ROOT/app/src/main/AndroidManifest.xml" || fail "Falta la aplicación Hilt de Nx2Arm."
 grep -q 'android:name=".PortService"' "$ROOT/app/src/main/AndroidManifest.xml" || fail "Falta el servicio real de preparación."
