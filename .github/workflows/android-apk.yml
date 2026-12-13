@@ -83,7 +83,36 @@ jobs:
         run: |
           mkdir -p app/src/main/java app/src/main/res
           cp -a vendor/nx2arm/android/app/src/main/java/. app/src/main/java/
-          cp -a vendor/nx2arm/android/app/src/main/res/. app/src/main/res/
+          python3 - <<'PY'
+          import shutil
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          source = Path("vendor/nx2arm/android/app/src/main/res")
+          target = Path("app/src/main/res")
+          for src in source.glob("values*/strings.xml"):
+              dst = target / src.relative_to(source)
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              if not dst.exists():
+                  shutil.copy2(src, dst)
+                  continue
+              src_root = ET.parse(src).getroot()
+              dst_tree = ET.parse(dst)
+              dst_root = dst_tree.getroot()
+              existing = {node.attrib.get("name") for node in dst_root}
+              for node in src_root:
+                  if node.attrib.get("name") not in existing:
+                      dst_root.append(node)
+              ET.indent(dst_tree, space="    ")
+              dst_tree.write(dst, encoding="utf-8", xml_declaration=True)
+          for src in source.iterdir():
+              if src.name.startswith("values"):
+                  continue
+              dst = target / src.name
+              if src.is_dir():
+                  shutil.copytree(src, dst, dirs_exist_ok=True)
+              elif not dst.exists():
+                  shutil.copy2(src, dst)
+          PY
           test -f app/src/main/java/com/nx/android/PortService.kt
           test -f app/src/main/java/com/nx/android/domain/environment/EnvironmentSetup.kt
       - name: Configure Nx2Arm settings to build the ComT app module
