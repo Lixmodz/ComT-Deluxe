@@ -168,7 +168,7 @@ android {
             assets.srcDirs(
                 upstreamAndroid.resolve("src/main/assets"),
                 upstreamAndroid.resolve("src/ondevice/assets"),
-                generatedAssets
+                generatedAssets.get().asFile
             )
             manifest.srcFile("src/main/AndroidManifest.xml")
         }
