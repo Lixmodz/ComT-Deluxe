@@ -163,13 +163,26 @@ jobs:
           bash scripts/verify-peanuts-ondevice-stage.sh "$STAGE"
           mkdir -p "$ASSETS" "$JNI"
           rsync -a --exclude='lib/' "$STAGE/" "$ASSETS/"
-          find "$STAGE/lib" -maxdepth 1 -type f -name '*.so' -exec cp -v {} "$JNI/" ';'
-          test -s "$ASSETS/python/lib/python3.14/os.py"
-          test -s "$ASSETS/bin/dm_pack_cli"
-          test -s "$JNI/libpython3.14.so"
-          test -s "$JNI/libnxpack.so"
-          test -s "$JNI/libdmsh_xlate.so"
-          test -s "$JNI/libSPIRV-Tools-shared.so"
+          mkdir -p "$JNI"
+          cp -av "$STAGE"/lib/*.so "$JNI/"
+          for rel in \
+            "assets/python/lib/python3.14/os.py" \
+            "assets/bin/dm_pack_cli" \
+            "jni/libpython3.14.so" \
+            "jni/libnxpack.so" \
+            "jni/libdmsh_xlate.so" \
+            "jni/libSPIRV-Tools-shared.so"; do
+            case "$rel" in
+              assets/*) target="$ASSETS/${rel#assets/}" ;;
+              jni/*) target="$JNI/${rel#jni/}" ;;
+            esac
+            if [[ ! -s "$target" ]]; then
+              echo "::error::Missing or empty packaged input: $target"
+              ls -lah "$ASSETS" "$JNI" || true
+              exit 1
+            fi
+            echo "Verified: $target ($(stat -c%s "$target") bytes)"
+          done
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
