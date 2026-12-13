@@ -11,6 +11,7 @@ import dev.peanuts.PeanutsPrefs
 import dev.peanuts.build.BuildListener
 import dev.peanuts.build.BuildPipeline
 import dev.peanuts.build.BuildRequest
+import dev.peanuts.ui.ImporterPort
 import com.nx.android.R
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -212,13 +213,14 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Accepts the dedicated Mario Kart base plus its matching update.
-     * The update title ID is the base application ID + 0x800.
+     * Detects the game base and its optional update from one selected folder.
+     * Prefer Peanuts Native's content probe (title_id/app_id/kind); filenames are
+     * a fallback for devices where keys/importer probing is not available yet.
      */
     private fun findPeanutsInputs(gameFolder: File): Pair<File, File?> {
-        val extensions = setOf("nup", "nsp", "xci", "nsz", "xcz")
+        val supported = setOf("nsp", "xci", "nsz", "xcz")
         val containers = gameFolder.walkTopDown()
-            .filter { it.isFile && it.extension.lowercase() in extensions }
+            .filter { it.isFile && (it.extension.lowercase() in supported || it.extension.equals("nup", true)) }
             .toList()
         if (containers.isEmpty()) return gameFolder to null
 
@@ -228,22 +230,60 @@ class MainActivity : ComponentActivity() {
         }
         if (nups.size == 1) return nups.single() to null
 
-        fun titleId(file: File): String? =
+        fun filenameTitleId(file: File): String? =
             Regex("\\[([0-9A-Fa-f]{16})\\]").find(file.name)?.groupValues?.get(1)?.uppercase()
 
-        val baseFiles = containers.filter {
-            titleId(it) == MARIO_KART_TITLE_ID && it.extension.lowercase() in setOf("nsp", "xci", "nsz", "xcz")
+        // Peanuts Native can identify the actual content role even when filenames
+        // do not include title IDs. Probe only after keys are loaded.
+        val probed = linkedMapOf<File, List<Pair<Int, Pair<String, String>>>>()
+        if (PeanutsPrefs.hasKeys(this) && ImporterPort.ensureKeys(this) && ImporterPort.get().available()) {
+            for (file in containers) {
+                val records = runCatching {
+                    val json = ImporterPort.get().probe(file.absolutePath)
+                    val array = org.json.JSONArray(json ?: "[]")
+                    (0 until array.length()).mapNotNull { index ->
+                        val item = array.optJSONObject(index) ?: return@mapNotNull null
+                        val kind = item.optInt("kind", -1)
+                        val titleId = item.optString("title_id").uppercase()
+                        val appId = item.optString("app_id").uppercase()
+                        if (kind < 0) null else kind to (titleId to appId)
+                    }
+                }.getOrDefault(emptyList())
+                probed[file] = records
+            }
         }
-        val updateFiles = containers.filter {
-            titleId(it) == MARIO_KART_UPDATE_TITLE_ID && it.extension.lowercase() in setOf("nsp", "nsz", "xci", "xcz")
+
+        fun hasBaseContent(file: File): Boolean = probed[file].orEmpty().any { (kind, ids) ->
+            kind == 0 && (ids.first == MARIO_KART_TITLE_ID || ids.second == MARIO_KART_TITLE_ID)
         }
-        require(baseFiles.size == 1) {
-            "No se encontró exactamente un juego base de Mario Kart 8 Deluxe (0100152000022000). Revisa el nombre del archivo."
+        fun hasUpdateContent(file: File): Boolean = probed[file].orEmpty().any { (kind, ids) ->
+            kind == 1 && (ids.first == MARIO_KART_UPDATE_TITLE_ID || ids.first == MARIO_KART_TITLE_ID || ids.second == MARIO_KART_TITLE_ID)
         }
-        require(updateFiles.size <= 1 && containers.size == baseFiles.size + updateFiles.size) {
-            "Se encontraron archivos adicionales o actualizaciones duplicadas. Deja únicamente la base y su actualización de Mario Kart 8 Deluxe."
+
+        val baseFiles = containers.filter { file ->
+            file.extension.lowercase() in supported &&
+                (filenameTitleId(file) == MARIO_KART_TITLE_ID || hasBaseContent(file))
         }
-        return baseFiles.single() to updateFiles.singleOrNull()
+        val updateFiles = containers.filter { file ->
+            file.extension.lowercase() in supported &&
+                (filenameTitleId(file) == MARIO_KART_UPDATE_TITLE_ID || hasUpdateContent(file))
+        }
+
+        val base = when {
+            baseFiles.size == 1 -> baseFiles.single()
+            baseFiles.size > 1 -> error("Se detectaron varias bases de Mario Kart 8 Deluxe. Deja solo una base NSP/XCI.")
+            containers.size == 1 && updateFiles.isEmpty() -> containers.single()
+            else -> error("No se identificó una única base de Mario Kart 8 Deluxe (0100152000022000). Comprueba que la carpeta contiene la base y, opcionalmente, su actualización.")
+        }
+        val updates = updateFiles.filterNot { it == base }
+        require(updates.size <= 1) {
+            "Se detectaron varias actualizaciones de Mario Kart 8 Deluxe. Deja solo una actualización."
+        }
+        val extras = containers.filterNot { it == base || it in updates }
+        require(extras.isEmpty()) {
+            "Se encontraron archivos adicionales que no se pudieron identificar como la base o la actualización de Mario Kart 8 Deluxe. Revisa la carpeta seleccionada."
+        }
+        return base to updates.singleOrNull()
     }
 
     private fun buildListener(
