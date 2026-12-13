@@ -5,7 +5,7 @@
 Clone the project with its pinned nx2Arm submodule:
 
 ```bash
-git clone --branch nx2arm-single-game --recurse-submodules https://github.com/Lixmodz/ComT-Deluxe.git
+git clone --branch comt-single-game-ui --recurse-submodules https://github.com/Lixmodz/ComT-Deluxe.git
 cd ComT-Deluxe
 ```
 
@@ -22,7 +22,7 @@ The nx2Arm phone app provides the important underlying workflow:
 - manage/import Vulkan drivers and choose a driver for a game;
 - run a port and, on supported versions, export it as a standalone game APK.
 
-The exported game APK is not the same thing as the ComT-Deluxe launcher. The planned ComT-Deluxe launcher must retain the import/port/library/driver flow while filtering the library to Mario Kart 8 Deluxe only.
+The exported game APK is not the same thing as the ComT-Deluxe launcher. The ComT patch in `scripts/apply-comt-patch.py` applies the single-game identity to the Android source: the library shows only Title ID `0100152000022000`, the Builds screen rejects a different inspected Title ID, the multi-game profile-list shortcut is removed, and the app label/package ID are ComT-specific.
 
 ## 3. Build the Android application from source
 
@@ -32,7 +32,7 @@ The upstream project documents its developer setup in:
 - `vendor/nx2arm/docs/DEVELOPMENT_GUIDE.md`
 - `vendor/nx2arm/packaging/android-apk/`
 
-Use the upstream documented Android build command and dependencies for the pinned revision. The project carries a substantial Android runtime and toolchain; the Android app's normal player flow is not the same as building a modified launcher from source.
+First apply the ComT customization with `python3 scripts/apply-comt-patch.py` from the repository root. Then follow the upstream documented Android build command and dependencies for the pinned revision. The project carries a substantial Android runtime and toolchain; the Android app's normal player flow is not the same as building a modified launcher from source. The patch is currently validated for source application in CI; a full payload-bearing APK build and on-device test have not yet been completed.
 
 No game files or keys are needed to compile the launcher source itself.
 
