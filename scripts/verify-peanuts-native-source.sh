@@ -54,6 +54,10 @@ grep -q 'libnximport.so' "$ROOT/.github/workflows/android-apk.yml" || fail "The 
 grep -q "build-peanuts-native-ondevice-packer:" "$ROOT/.github/workflows/android-apk.yml" || fail "CI does not build the on-device packer."
 grep -q "ondevice-stage.sh" "$ROOT/.github/workflows/android-apk.yml" || fail "CI does not use the pinned Linux on-device-stage wrapper."
 grep -q "verify-peanuts-ondevice-stage.sh" "$ROOT/.github/workflows/android-apk.yml" || fail "CI does not verify the on-device packer stage."
+grep -q "Download verified Peanuts Native on-device packer stage" "$ROOT/.github/workflows/android-apk.yml" || fail "The APK job does not download the verified on-device packer."
+grep -q "assets/peanuts-native" "$ROOT/.github/workflows/android-apk.yml" || fail "The APK job does not embed the on-device Python/tools payload."
+grep -q "libpython3.14.so" "$ROOT/.github/workflows/android-apk.yml" || fail "The APK job does not stage the on-device Python shared library."
+grep -q "unzip -l \"\$APK\"" "$ROOT/.github/workflows/android-apk.yml" || fail "The APK workflow does not verify packaged Peanuts Native entries."
 
 echo "[6/6] Checking the mirrored WAA profile..."
 WAA_PROFILE="$ROOT/app/src/main/assets/profiles/mario-kart-8-deluxe/peanuts-game.tsv"
