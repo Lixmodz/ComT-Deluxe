@@ -26,6 +26,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,6 +65,7 @@ import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -325,12 +327,10 @@ private fun ComTDeluxeApp(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("ComT-DELUXE", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = RacingLime)
+                    Text("WAA", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = RacingLime)
                     Text("MARIO KART 8 DELUXE  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
                 }
-                Surface(shape = CircleShape, color = Color(0xFF26351B)) {
-                    Text("MK8", modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp), color = RacingLime, fontWeight = FontWeight.ExtraBold)
-                }
+                Image(painter = painterResource(R.drawable.waa_hat), contentDescription = "Sombrero morado", modifier = Modifier.size(58.dp))
             }
 
             Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
@@ -427,7 +427,13 @@ private fun ComTDeluxeApp(
 
             Text(notice, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(8.dp))
-            Text("COMT-DELUXE  •  BUILD DE INTERFAZ 0.3", color = RacingMuted, style = MaterialTheme.typography.labelSmall)
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center) {
+                Image(painter = painterResource(R.drawable.waa_hat), contentDescription = "Sombrero morado",
+                    modifier = Modifier.size(28.dp))
+                Text("Hecho por Al3x  •  Versión 1.1", color = RacingMuted,
+                    style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
