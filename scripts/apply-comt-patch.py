@@ -126,3 +126,90 @@ replace_once(
 print("ComT-Deluxe single-game portrait patch applied.")
 print(f"Allowed Title ID: {TITLE_ID}")
 print("Library filter, build validation, app label and package ID are customized.")
+
+# Replace the generic multi-game header with a compact ComT-Deluxe portrait header.
+app_root = ENGINE / "android/app/src/main/java/com/nx/android/app/AppRoot.kt"
+source = app_root.read_text(encoding="utf-8")
+start = source.index("@Composable\nprivate fun TopBar(")
+end = source.index("/** The port's progress", start)
+new_top_bar = r'''@Composable
+private fun TopBar(
+    selected: Int, onSelect: (Tab) -> Unit, onRefresh: () -> Unit,
+    onImportPack: () -> Unit,
+    onSettings: () -> Unit,
+    onFaq: () -> Unit,
+    chip: EnvCheck.Chip, onChip: () -> Unit
+) {
+    val time by produceState(initialValue = "") {
+        val format = SimpleDateFormat("HH:mm", Locale.getDefault())
+        while (true) {
+            value = format.format(Date())
+            delay(10_000)
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(NxPalette.Background)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.ic_launcher_mark), null, Modifier.size(42.dp))
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(
+                    "ComT-Deluxe",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    "MARIO KART 8 DELUXE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NxPalette.Brand,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            TopIcon(Icons.Filled.Refresh, stringResource(R.string.app_refresh_library), onRefresh)
+            TopIcon(Icons.Filled.Settings, stringResource(R.string.app_tab_settings), onSettings)
+            TopIcon(Icons.Filled.HelpOutline, stringResource(R.string.app_faq), onFaq)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Tab.entries.forEachIndexed { i, t ->
+                val active = i == selected
+                val label = if (t == Tab.LIBRARY) "MI JUEGO" else "PREPARAR"
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (active) NxPalette.Brand.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { onSelect(t) }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (active) NxPalette.Brand else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Text(time, style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            EnvChip(chip, onChip)
+            Spacer(Modifier.weight(1f))
+            Text("UN SOLO JUEGO", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+'''
+source = source[:start] + new_top_bar + source[end:]
+app_root.write_text(source, encoding="utf-8")
