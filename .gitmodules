@@ -1,3 +1,7 @@
+[submodule "vendor/droidplay-core"]
+	path = vendor/droidplay-core
+	url = https://github.com/enjoyerofslop/droidplay-core.git
+
 [submodule "vendor/nx2arm"]
 	path = vendor/nx2arm
 	url = https://github.com/zFitness/nx2arm.git
