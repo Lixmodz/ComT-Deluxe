@@ -12,7 +12,7 @@ public final class WaaPeanutsResourcesBridge {
     }
 
     public static void openFirmware(Activity activity) {
-        LibrarySettings.pickFirmwareSource(activity);
+        try {\n            Class<?> settings = Class.forName("dev.peanuts.ui.LibrarySettings");\n            java.lang.reflect.Method picker = settings.getDeclaredMethod("pickFirmwareSource", Activity.class);\n            picker.setAccessible(true);\n            picker.invoke(null, activity);\n        } catch (ReflectiveOperationException e) {\n            throw new IllegalStateException("Peanuts Native firmware picker is unavailable.", e);\n        }
     }
 
     public static void openDriver(Activity activity, String titleId, String gameName) {
