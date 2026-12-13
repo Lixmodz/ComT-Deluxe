@@ -27,6 +27,9 @@ class PeanutsNativeArtifactValidatorTest {
         File(libs, "libnxhost_0100152000022000.so").writeText("host")
         File(libs, "libnxlaunch_0100152000022000.so").writeText("jni")
         File(libs, "libnximport.so").writeText("importer")
+        File(libs, "libnxadreno.so").writeText("driver-loader")
+        File(libs, "libhook_impl.so").writeText("driver-hook")
+        File(libs, "libmain_hook.so").writeText("driver-main-hook")
         return pack to libs
     }
 
