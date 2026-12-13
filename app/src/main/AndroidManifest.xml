@@ -137,8 +137,8 @@
         </provider>
 
 
-        <!-- ComT-Deluxe is the only launcher entry. Nx2Arm's MainActivity remains internal
-             and is used only to hand a prepared title to the existing game launch gate. -->
+        <!-- WAA is the only launcher entry. Nx2Arm compatibility activities stay internal;
+             the active Mario Kart runtime is Peanuts Native's GameActivity. -->
         <activity
             android:name="com.lixmodz.comtdeluxe.MainActivity"
             android:exported="true"
