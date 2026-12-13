@@ -1,0 +1,37 @@
+name: Validate project profile
+
+on:
+  push:
+    paths:
+      - "config/game.json"
+      - ".github/workflows/validate-profile.yml"
+  pull_request:
+    paths:
+      - "config/game.json"
+      - ".github/workflows/validate-profile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate game profile
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          p = json.loads(Path("config/game.json").read_text())
+          assert p["project"] == "ComT-Deluxe"
+          assert p["game"]["title_id"] == "0100152000022000"
+          assert p["game"]["target_update"] == "4.0.1"
+          assert p["build"]["entrypoint"] == "scripts/build_android_from_nsp.py"
+          assert p["legal"]["bring_your_own_game"] is True
+          assert p["legal"]["bring_your_own_keys"] is True
+          print("ComT-Deluxe profile is valid.")
+          PY
