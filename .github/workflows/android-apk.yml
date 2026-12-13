@@ -305,13 +305,18 @@ jobs:
           "$GRADLEW" --project-dir "$PROJECT" :app:testDebugUnitTest --console=plain
           APK="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk"
           unzip -l "$APK" > build/waa-apk-contents.txt
-          grep -q 'assets/peanuts-native/python/lib/python3.14/os.py' build/waa-apk-contents.txt
-          grep -q 'assets/peanuts-native/bin/dm_pack_cli' build/waa-apk-contents.txt
           grep -q 'assets/pack/python.zip' build/waa-apk-contents.txt
           grep -q 'assets/pack/tools.zip' build/waa-apk-contents.txt
           grep -q 'assets/pack/version.txt' build/waa-apk-contents.txt
           grep -q 'lib/arm64-v8a/libpython3.14.so' build/waa-apk-contents.txt
           grep -q 'lib/arm64-v8a/libnxpack.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libzbicdec.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libcra.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libdmsh_xlate.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libSPIRV-Tools-shared.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libdmsh_spvn.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libdmsh_rwspin.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libunoodle.so' build/waa-apk-contents.txt
           grep -q 'lib/arm64-v8a/libnxhost_0100152000022000.so' build/waa-apk-contents.txt
           grep -q 'lib/arm64-v8a/libnxlaunch_0100152000022000.so' build/waa-apk-contents.txt
           grep -q 'lib/arm64-v8a/libnximport.so' build/waa-apk-contents.txt
