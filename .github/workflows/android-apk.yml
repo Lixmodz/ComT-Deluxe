@@ -42,7 +42,11 @@ jobs:
       - name: Set up Android SDK and NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools;platforms;android-35;ndk;28.0.13004108;cmake;3.22.1'
+          packages: |
+            platform-tools
+            platforms;android-35
+            ndk;28.0.13004108
+            cmake;3.22.1
       - name: Set up Python for native profile generation
         uses: actions/setup-python@v5
         with:
