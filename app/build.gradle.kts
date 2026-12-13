@@ -110,8 +110,10 @@ android {
     sourceSets {
         getByName("main") {
             // Compile Nx2Arm's real Android runtime, services and resources into this single ComT APK.
-            assets.srcDir(rootProject.file("app/src/main/assets"))
-            jniLibs.srcDir(rootProject.file("app/src/main/jniLibs"))
+            // The app project is relocated into this repository while Nx2Arm stays the Gradle root.
+            // Resolve WAA's assets and ARM64 libraries from this module's own project directory.
+            assets.srcDir(projectDir.resolve("src/main/assets"))
+            jniLibs.srcDir(projectDir.resolve("src/main/jniLibs"))
             // The list of the games the porter knows: copied into the assets by the task above
             assets.srcDir(gameListAssets.get().asFile)
             // The payload (the environment in one archive, the driver): built by packaging/android-apk/build_assets.py.
