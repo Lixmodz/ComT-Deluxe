@@ -1,4 +1,5 @@
 import org.gradle.api.tasks.bundling.Zip
+import java.security.MessageDigest
 
 plugins {
     id("com.android.library")
@@ -56,7 +57,7 @@ val profileRow = listOf(
 ).joinToString("\t")
 
 val generatedAssets = layout.buildDirectory.dir("generated/peanuts-assets")
-val packAssets = generatedAssets.map { it.dir("pack") }
+val packAssets = layout.buildDirectory.dir("generated/peanuts-assets/pack")
 val stage = waaRoot.resolve("app/src/main/assets/peanuts-native")
 
 val packPython by tasks.registering(Zip::class) {
@@ -101,17 +102,17 @@ val packTools by tasks.registering(Zip::class) {
     }
 }
 val writePackerVersion by tasks.registering {
-    val versionFile = packAssets.get().file("version.txt")
+    val versionFile = layout.buildDirectory.file("generated/peanuts-assets/pack/version.txt")
     outputs.file(versionFile)
     dependsOn(packPython, packTools)
     doLast {
         val dir = packAssets.get().asFile
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val digest = MessageDigest.getInstance("SHA-256")
         listOf("python.zip", "tools.zip").forEach { name ->
             digest.update(name.toByteArray(Charsets.UTF_8))
             digest.update(dir.resolve(name).readBytes())
         }
-        val version = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
+        val version = digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }.take(16)
         val f = versionFile.get().asFile
         f.parentFile.mkdirs()
         f.writeText("$version\n")
