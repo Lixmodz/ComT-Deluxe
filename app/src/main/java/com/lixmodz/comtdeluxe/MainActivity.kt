@@ -1,10 +1,6 @@
 package com.lixmodz.comtdeluxe
 
 import android.content.Intent
-import android.os.Build
-import android.os.Environment
-import android.provider.DocumentsContract
-import android.provider.Settings
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.snapshotFlow
 import com.nx.android.PortService
@@ -22,6 +18,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import java.io.File
+import java.io.FileOutputStream
+import org.json.JSONObject
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -112,13 +110,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         val preparedPack = prefs.getString("prepared_pack_path", null)
-        if (!preparedPack.isNullOrBlank() && File(preparedPack).isDirectory) {
-            window.decorView.post {
-                startActivity(Intent(this, Nx2MainActivity::class.java)
-                    .setAction(GameShortcuts.ACTION)
-                    .putExtra(GameShortcuts.EXTRA_TITLE_ID, MARIO_KART_TITLE_ID)
-                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
-            }
+        if (!preparedPack.isNullOrBlank() && isValidMarioKartPack(File(preparedPack))) {
+            window.decorView.post { launchMarioKart() }
+        } else if (!preparedPack.isNullOrBlank()) {
+            prefs.edit().remove("prepared_pack_path").apply()
         }
     }
 
@@ -132,19 +127,35 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread { report(message, done) }
             }
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
-                    startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:$packageName")))
-                    status("Concede acceso a todos los archivos y vuelve a pulsar PREPARAR Y JUGAR.", true)
-                    return@launch
-                }
-                val gameFolder = resolveStorageUri(gameFolderUri, tree = true)
-                    ?: error("La carpeta debe estar en el almacenamiento local principal del teléfono.")
-                val keysFile = resolveStorageUri(keysUri, tree = false)
-                    ?: error("Prod.keys debe estar en el almacenamiento local principal del teléfono.")
-                require(gameFolder.isDirectory) { "La selección de Folder Game no es una carpeta válida." }
-                require(keysFile.isFile && keysFile.length() > 0L) { "El archivo Prod.keys no existe o está vacío." }
                 check(!portState.running) { "Nx2Arm ya está preparando otro juego." }
+                val appFiles = File(getExternalFilesDir(null) ?: filesDir, "comt-deluxe").apply {
+                    if (!exists() && !mkdirs()) error("No se pudo crear el almacenamiento privado de ComT.")
+                }
+                val gameFolder = File(appFiles, "game-source")
+                val stagingFolder = File(appFiles, "game-source.tmp")
+                status("Copiando tu carpeta de juego al espacio privado de ComT…")
+                withContext(Dispatchers.IO) {
+                    stagingFolder.deleteRecursively()
+                    copyDocumentTree(this@MainActivity, Uri.parse(gameFolderUri), stagingFolder) { copied ->
+                        status("Copiando archivos del juego: $copied")
+                    }
+                    require(stagingFolder.listFiles()?.isNotEmpty() == true) {
+                        "La carpeta seleccionada está vacía o no se pudo leer."
+                    }
+                    gameFolder.deleteRecursively()
+                    check(stagingFolder.renameTo(gameFolder)) {
+                        "No se pudo finalizar la copia local de la carpeta del juego."
+                    }
+                }
+                val resourcesDir = File(appFiles, "resources").apply { mkdirs() }
+                val keysFile = File(resourcesDir, "Prod.keys")
+                status("Importando Prod.keys al almacenamiento privado…")
+                withContext(Dispatchers.IO) {
+                    copyDocument(this@MainActivity, Uri.parse(keysUri), keysFile)
+                }
+                require(keysFile.isFile && keysFile.length() > 0L) {
+                    "Prod.keys no existe o está vacío."
+                }
 
                 status("Comprobando el entorno Nx2Arm…")
                 withContext(Dispatchers.IO) {
@@ -159,9 +170,12 @@ class MainActivity : ComponentActivity() {
                 val resourcePrefs = getSharedPreferences("comt_deluxe", MODE_PRIVATE)
                 val driverUri = resourcePrefs.getString("driver_uri", null)
                 val driverPath = if (!driverUri.isNullOrBlank()) {
-                    val driverFile = resolveStorageUri(driverUri, tree = false)
-                        ?: error("No se encontró el archivo de driver seleccionado.")
-                    status("Instalando el driver Vulkan en el almacenamiento privado…")
+                    val driverFile = File(resourcesDir, "selected-driver.bin")
+                    status("Importando el driver Vulkan al almacenamiento privado…")
+                    withContext(Dispatchers.IO) {
+                        copyDocument(this@MainActivity, Uri.parse(driverUri), driverFile)
+                    }
+                    status("Instalando el driver Vulkan…")
                     driverRepository.install(driverFile).getOrThrow().library.absolutePath
                 } else {
                     driverRepository.ensureShipped()
@@ -170,13 +184,21 @@ class MainActivity : ComponentActivity() {
 
                 val firmwareUri = resourcePrefs.getString("firmware_uri", null)
                 val firmwarePath = if (!firmwareUri.isNullOrBlank()) {
-                    val firmwareZip = resolveStorageUri(firmwareUri, tree = false)
-                        ?: error("No se encontró el ZIP de firmware seleccionado.")
+                    val firmwareZip = File(resourcesDir, "firmware.zip")
                     status("Importando firmware al almacenamiento privado…")
-                    withContext(Dispatchers.IO) { firmwareRepository.unpack(firmwareZip) }
+                    withContext(Dispatchers.IO) {
+                        copyDocument(this@MainActivity, Uri.parse(firmwareUri), firmwareZip)
+                        require(firmwareZip.isFile && firmwareZip.length() > 0L) {
+                            "El archivo de firmware está vacío."
+                        }
+                        firmwareRepository.unpack(firmwareZip)
+                    }
                     firmwareRepository.folder ?: error("El ZIP no contiene archivos .nca válidos.")
                 } else {
                     firmwareRepository.folder.orEmpty()
+                }
+                require(firmwarePath.isNotBlank() && File(firmwarePath).isDirectory) {
+                    "Selecciona e importa tu firmware antes de preparar el juego."
                 }
 
                 status("Preparando Mario Kart 8 Deluxe localmente. Este proceso puede tardar bastante…")
@@ -208,37 +230,34 @@ class MainActivity : ComponentActivity() {
                     error("Nx2Arm no pudo preparar el juego ($terminal). $detail")
                 }
                 val packPath = portState.dataPath
-                require(packPath.isNotBlank() && File(packPath).isDirectory) {
-                    "Nx2Arm terminó sin un paquete de juego verificable."
+                require(packPath.isNotBlank() && isValidMarioKartPack(File(packPath))) {
+                    "Nx2Arm terminó, pero el paquete no contiene un manifiesto válido para Mario Kart 8 Deluxe."
                 }
                 getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
-                    .putString("prepared_pack_path", packPath).apply()
-                status("Preparación verificada. Abriendo Mario Kart 8 Deluxe…")
-                startActivity(Intent(this@MainActivity, Nx2MainActivity::class.java)
-                    .setAction(GameShortcuts.ACTION)
-                    .putExtra(GameShortcuts.EXTRA_TITLE_ID, MARIO_KART_TITLE_ID)
-                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                status("Paquete preparado. Se solicitó el inicio del juego.", true)
+                    .putString("prepared_pack_path", File(packPath).canonicalPath).apply()
+                status("Paquete de Mario Kart verificado. Abriendo el runtime…")
+                launchMarioKart()
+                status("Paquete preparado. Se solicitó el inicio de Mario Kart 8 Deluxe.", true)
             } catch (error: Exception) {
                 status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
             }
         }
     }
 
-    private fun resolveStorageUri(value: String, tree: Boolean): File? = runCatching {
-        val uri = Uri.parse(value)
-        val documentId = if (tree) DocumentsContract.getTreeDocumentId(uri)
-                         else DocumentsContract.getDocumentId(uri)
-        val split = documentId.split(":", limit = 2)
-        if (split.size != 2) return@runCatching null
-        val volume = split[0]
-        val root = if (volume.equals("primary", ignoreCase = true)) {
-            Environment.getExternalStorageDirectory()
-        } else {
-            File("/storage/$volume")
-        }
-        File(root, split[1]).canonicalFile.takeIf { it.exists() }
-    }.getOrNull()
+    private fun launchMarioKart() {
+        startActivity(Intent(this, Nx2MainActivity::class.java)
+            .setAction(GameShortcuts.ACTION)
+            .putExtra(GameShortcuts.EXTRA_TITLE_ID, MARIO_KART_TITLE_ID)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+
+    private fun isValidMarioKartPack(pack: File): Boolean = runCatching {
+        if (!pack.isDirectory) return@runCatching false
+        val manifest = File(pack, "nx2a-data.json")
+        if (!manifest.isFile || manifest.length() <= 0L) return@runCatching false
+        JSONObject(manifest.readText()).optString("title_id")
+            .equals(MARIO_KART_TITLE_ID, ignoreCase = true)
+    }.getOrDefault(false)
 
     companion object {
         private const val MARIO_KART_TITLE_ID = "0100152000022000"
@@ -423,6 +442,52 @@ private fun ResourceCard(title: String, description: String, selected: Boolean, 
             }
         }
     }
+}
+
+private fun copyDocument(context: android.content.Context, uri: Uri, destination: File) {
+    destination.parentFile?.mkdirs()
+    val input = context.contentResolver.openInputStream(uri)
+        ?: error("Android no pudo abrir el archivo seleccionado.")
+    val temporary = File(destination.parentFile, destination.name + ".tmp")
+    try {
+        input.use { source -> FileOutputStream(temporary).use { output -> source.copyTo(output, 256 * 1024) } }
+        if (destination.exists() && !destination.delete()) error("No se pudo reemplazar el archivo seleccionado.")
+        check(temporary.renameTo(destination)) { "No se pudo guardar el archivo seleccionado." }
+    } catch (error: Exception) { temporary.delete(); throw error }
+}
+
+private fun copyDocumentTree(context: android.content.Context, treeUri: Uri, destination: File, onFileCopied: (Int) -> Unit) {
+    val root = DocumentFile.fromTreeUri(context, treeUri)
+        ?: error("No se pudo abrir Folder Game. Vuelve a seleccionar la carpeta.")
+    require(root.isDirectory) { "Folder Game no es una carpeta." }
+    destination.mkdirs()
+    var copied = 0
+    fun copyChildren(source: DocumentFile, target: File, depth: Int) {
+        require(depth <= 32) { "La carpeta contiene demasiados niveles anidados." }
+        for (child in source.listFiles()) {
+            val name = child.name?.takeIf { it.isNotBlank() && it != "." && it != ".." }
+                ?: error("Se encontró un archivo sin nombre válido.")
+            val output = File(target, name)
+            if (child.isDirectory) {
+                require(!output.exists() || output.isDirectory) { "Conflicto de nombres en Folder Game." }
+                if (!output.exists()) check(output.mkdirs()) { "No se pudo crear una carpeta del juego." }
+                copyChildren(child, output, depth + 1)
+            } else if (child.isFile) {
+                val input = context.contentResolver.openInputStream(child.uri)
+                    ?: error("No se pudo leer un archivo de Folder Game.")
+                val temp = File(target, "$name.tmp")
+                try {
+                    input.use { sourceStream -> FileOutputStream(temp).use { sink -> sourceStream.copyTo(sink, 256 * 1024) } }
+                    if (output.exists() && !output.delete()) error("No se pudo reemplazar un archivo del juego.")
+                    check(temp.renameTo(output)) { "No se pudo guardar un archivo del juego." }
+                    copied++; if (copied % 25 == 0) onFileCopied(copied)
+                } catch (error: Exception) { temp.delete(); throw error }
+            }
+        }
+    }
+    copyChildren(root, destination, 0)
+    onFileCopied(copied)
+    require(copied > 0) { "Folder Game no contiene archivos." }
 }
 
 private fun inspectGameFolder(context: android.content.Context, treeUri: Uri): String {
