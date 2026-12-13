@@ -14,7 +14,7 @@ The migration is developed on `feature/peanuts-native-mk8d`; do not merge it int
 - Game profile: `dm/games/0100152000022000/game.tsv`
 - WAA mirror: `app/src/main/assets/profiles/mario-kart-8-deluxe/peanuts-game.tsv`
 
-The upstream Android implementation is not just a profile file. Its on-device build path includes the Android `.nup` reader/importer, the foreground `BuildService`, the on-device `Prepare`/ `PackService` pipeline, the ARM64 native host built from `android/host`, and the JNI launcher. The packer rewrites game modules for Android and builds the shader data used by the host.
+The upstream Android implementation is not just a profile file. Its on-device build path includes the Android `.nup` reader/importer, the foreground `BuildService`, the on-device `Prepare`/`PackService` pipeline, the ARM64 native host built from `android/host`, and the JNI launcher. The packer rewrites game modules for Android and builds the shader data used by the host.
 
 ## Artifact validation gate
 
@@ -26,7 +26,7 @@ This is a validation component only. It is not yet connected to the current Nx2A
 
 ## Important compatibility limit
 
-The upstream Android README currently describes the host as booting the game's CPU side and replaying NVN clears, copies and presents on Vulkan; it explicitly says Vulkan draw calls are not implemented yet. The Mario Kart 8 Deluxe profile's demonstrated full-race claim is for iPhone/Mac, while the profile separately records a full local wireless race between Android devices. Neither statement proves that the Android Vulkan renderer is complete or that this WAA build will render the whole game correctly on the POCO F7 Ultra.
+The pinned upstream Mario Kart 8 Deluxe profile records Android progress beyond a CPU-only boot: on a Turnip device it reaches the title screen and menus at about 60 fps, but explicitly says an Android race remains unchecked. Full-race evidence in that profile is reported for iPhone/Mac, while Android local-wireless evidence is a separate feature report. Therefore the Android renderer has meaningful progress, but the profile does not establish that a complete race renders correctly on Android or that this WAA build works on the POCO F7 Ultra.
 
 Therefore:
 - Do not claim the game has been fully ported or that shader stutter is eliminated.
@@ -49,4 +49,4 @@ Game dumps, `.nup` files, Prod.keys, firmware, saves, shader caches and generate
 
 ## Current status
 
-This branch pins the Peanuts Native source and mirrors the upstream Mario Kart 8 Deluxe profile. CI compiles the title-specific `libnxhost_0100152000022000.so`, `libnxlaunch_0100152000022000.so` and `libnximport.so`, and stages them in the APK's `jniLibs/arm64-v8a`. It also downloads the verified on-device packer artifact, embeds the Python runtime and tools under `assets/peanuts-native/`, stages its shared libraries in `jniLibs/arm64-v8a`, and checks those entries inside the final APK. This is a real packaging milestone, not yet a working Peanuts Native launcher: WAA's current `MainActivity` still calls Nx2Arm `PortService`. The upstream Java `Native` bridge, `PackService`, `BuildService`, Android manifest declarations and pack-to-host launch flow are not wired yet. The current APK therefore still uses Nx2Arm for its existing preparation/startup flow. Do not claim Peanuts Native is playable until the bridge and preparation service are integrated and the Android renderer is validated.
+This branch pins the Peanuts Native source and mirrors the upstream Mario Kart 8 Deluxe profile. CI compiles the title-specific `libnxhost_0100152000022000.so`, `libnxlaunch_0100152000022000.so` and `libnximport.so`, and stages them in the APK's `jniLibs/arm64-v8a`. It also downloads the verified on-device packer artifact, embeds the Python runtime and tools under `assets/peanuts-native/`, stages its shared libraries in `jniLibs/arm64-v8a`, and checks those entries inside the final APK. This is a real packaging milestone, not yet a working Peanuts Native launcher: WAA's current `MainActivity` still calls Nx2Arm `PortService`. The upstream Java `Native` bridge, `PackService`, `BuildService`, Android manifest declarations and pack-to-host launch flow are not wired yet. The current APK therefore still uses Nx2Arm for its existing preparation/startup flow; the presence of Peanuts Native native libraries and packer assets does not mean WAA calls them. Do not claim Peanuts Native is playable until the bridge and preparation service are integrated, a real pack is produced on-device, and a complete race is validated on Android.
