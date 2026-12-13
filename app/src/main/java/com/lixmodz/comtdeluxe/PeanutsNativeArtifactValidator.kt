@@ -67,11 +67,14 @@ object PeanutsNativeArtifactValidator {
 
             val hostNames = listOf("libnxhost_$MARIO_KART_TITLE_ID.so", "libnxhost.so")
             val launchNames = listOf("libnxlaunch_$MARIO_KART_TITLE_ID.so", "libnxlaunch.so")
-            if (hostNames.none { File(nativeLibraryDirectory, it).isFile }) {
+            if (hostNames.none { File(nativeLibraryDirectory, it).isFile && File(nativeLibraryDirectory, it).length() > 0L }) {
                 return Result.blocked("Falta el host nativo ARM64 de Peanuts Native.")
             }
-            if (launchNames.none { File(nativeLibraryDirectory, it).isFile }) {
+            if (launchNames.none { File(nativeLibraryDirectory, it).isFile && File(nativeLibraryDirectory, it).length() > 0L }) {
                 return Result.blocked("Falta el puente JNI de lanzamiento de Peanuts Native.")
+            }
+            if (!File(nativeLibraryDirectory, "libnximport.so").let { it.isFile && it.length() > 0L }) {
+                return Result.blocked("Falta el importador JNI de Peanuts Native.")
             }
             Result.ready()
         } catch (e: Exception) {
