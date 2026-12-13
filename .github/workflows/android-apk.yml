@@ -70,13 +70,17 @@ jobs:
           python3 packaging/android-apk/build_nx_extract.py
           python3 packaging/android-apk/build_adrenotools.py --out "$CACHE/assets/tool/tools/adrenotools" --jni-out "$CACHE/jniLibs/arm64-v8a"
           python3 packaging/android-apk/build_assets.py --out "$CACHE/assets" --apk-out "$CACHE/apk-assets" --finalize
+      - name: Configure Nx2Arm settings to build the ComT app module
+        run: |
+          SETTINGS="$GITHUB_WORKSPACE/vendor/nx2arm/android/settings.gradle.kts"
+          printf '\n// Build the dedicated ComT app module while retaining Nx2Arm as the Gradle root.\nproject(":app").projectDir = file("%s/app")\n' "$GITHUB_WORKSPACE" >> "$SETTINGS"
+          grep -n 'project(":app").projectDir' "$SETTINGS"
       - name: Build the dedicated ComT-Deluxe APK with the real runtime
         run: |
           GRADLEW="$GITHUB_WORKSPACE/vendor/nx2arm/android/gradlew"
-          SETTINGS="$GITHUB_WORKSPACE/settings.gradle.kts"
-          cd "$GITHUB_WORKSPACE"
-          "$GRADLEW" --project-dir "$GITHUB_WORKSPACE" projects --console=plain
-          "$GRADLEW" --project-dir "$GITHUB_WORKSPACE" :app:assembleDebug --console=plain
+          PROJECT="$GITHUB_WORKSPACE/vendor/nx2arm/android"
+          "$GRADLEW" --project-dir "$PROJECT" projects --console=plain
+          "$GRADLEW" --project-dir "$PROJECT" :app:assembleDebug --console=plain
       - name: Upload ComT-Deluxe runtime APK
         uses: actions/upload-artifact@v4
         with:
