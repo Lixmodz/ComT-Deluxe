@@ -81,7 +81,7 @@ if (project.hasProperty("noPayload")) {
 
 android {
     namespace = "com.nx.android"
-    compileSdk = 36
+    compileSdk = 37
 
     signingConfigs {
         if (nx2aKeystore.isFile) {
