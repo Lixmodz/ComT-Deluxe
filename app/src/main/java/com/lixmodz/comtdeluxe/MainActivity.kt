@@ -1,11 +1,13 @@
 package com.lixmodz.comtdeluxe
 
 import android.content.Intent
+import android.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import dev.nxnative.android.AppStorage
 import dev.nxnative.android.GameActivity as PeanutsGameActivity
 import dev.nxnative.android.WaaPeanutsResourcesBridge
 import dev.nxnative.android.WaaPeanutsGameBridge
+import dev.nxnative.android.WaaPeanutsExitBridge
 import dev.nxnative.android.WaaPeanutsSettingsBridge
 import dev.peanuts.PeanutsPrefs
 import dev.peanuts.build.BuildListener
@@ -98,7 +100,8 @@ class MainActivity : ComponentActivity() {
                     activity = this@MainActivity,
                     savedFolder = prefs.getString("game_folder", null),
                     onSave = { key, value -> prefs.edit().putString(key, value).apply() },
-                    onPrepare = { gameFolder, keysUri, report -> prepareAndLaunch(gameFolder, keysUri, report) }
+                    onPrepare = { gameFolder, keysUri, report -> prepareAndLaunch(gameFolder, keysUri, report) },
+                    onLaunch = { launchSavedMarioKart() }
                 )
             }
         }
@@ -122,11 +125,11 @@ class MainActivity : ComponentActivity() {
                 else -> prefs.edit().remove("pending_build_id").apply()
             }
         } else {
+            // A prepared pack is never an instruction to relaunch. After a crash, the player must tap Play.
             val preparedPack = prefs.getString("prepared_pack_path", null)
-            if (!preparedPack.isNullOrBlank() && isValidMarioKartPack(File(preparedPack)) && savedGame.exists()) {
-                window.decorView.post { launchMarioKart(File(preparedPack), savedGame) }
-            } else if (!preparedPack.isNullOrBlank()) {
-                prefs.edit().remove("prepared_pack_path").apply()
+            val preparedGame = prefs.getString("prepared_game_path", null)
+            if (!preparedPack.isNullOrBlank() && (!isValidMarioKartPack(File(preparedPack)) || preparedGame.isNullOrBlank() || !File(preparedGame).exists())) {
+                prefs.edit().remove("prepared_pack_path").remove("prepared_game_path").apply()
             }
         }
     }
@@ -134,6 +137,16 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         WaaPeanutsResourcesBridge.onResume(this)
+        val exit = WaaPeanutsExitBridge.pending(this)
+        if (exit != null) {
+            AlertDialog.Builder(this)
+                .setTitle("Mario Kart se cerró")
+                .setMessage("${exit[1]}\n\n${exit[2]}\n\nÚltimas líneas del registro:\n${exit[3]}")
+                .setPositiveButton("Aceptar", null)
+                .setCancelable(false)
+                .show()
+            WaaPeanutsExitBridge.markShown(this)
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -341,6 +354,21 @@ class MainActivity : ComponentActivity() {
         report("Preparación completada. Se solicitó el inicio del juego.", true)
     }
 
+    private fun launchSavedMarioKart() {
+        val prefs = getSharedPreferences("comt_deluxe", MODE_PRIVATE)
+        val packPath = prefs.getString("prepared_pack_path", null)
+        val gamePath = prefs.getString("prepared_game_path", null)
+        val pack = packPath?.let(::File)
+        val game = gamePath?.let(::File)
+        if (pack == null || game == null || !isValidMarioKartPack(pack) || !game.exists()) {
+            android.widget.Toast.makeText(this, "El paquete preparado no está disponible. No se iniciará el juego.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        runCatching { launchMarioKart(pack, game) }.onFailure {
+            android.widget.Toast.makeText(this, "No se pudo abrir Mario Kart: ${it.message ?: it.javaClass.simpleName}", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun launchMarioKart(pack: File, gameFolder: File) {
         startActivity(
             Intent(this, PeanutsGameActivity::class.java)
@@ -366,14 +394,19 @@ private fun ComTDeluxeApp(
     activity: ComponentActivity,
     savedFolder: String?,
     onSave: (String, String) -> Unit,
-    onPrepare: (String, String, (String, Boolean) -> Unit) -> Unit
+    onPrepare: (String, String, (String, Boolean) -> Unit) -> Unit,
+    onLaunch: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val appPrefs = remember(context) { context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE) }
     var pendingBuildId by remember { mutableIntStateOf(appPrefs.getInt("pending_build_id", 0)) }
+    var preparedPackPath by remember { mutableStateOf(appPrefs.getString("prepared_pack_path", null)) }
+    var preparedGamePath by remember { mutableStateOf(appPrefs.getString("prepared_game_path", null)) }
     DisposableEffect(appPrefs) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == "pending_build_id") pendingBuildId = appPrefs.getInt("pending_build_id", 0)
+            if (key == "prepared_pack_path") preparedPackPath = appPrefs.getString("prepared_pack_path", null)
+            if (key == "prepared_game_path") preparedGamePath = appPrefs.getString("prepared_game_path", null)
         }
         appPrefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { appPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -436,6 +469,8 @@ private fun ComTDeluxeApp(
                 .remove("prepared_pack_path")
                 .remove("prepared_game_path")
                 .apply()
+            preparedPackPath = null
+            preparedGamePath = null
             onSave("game_folder", uri.toString())
             preparationFailed = false
             notice = "Carpeta guardada. La preparación de Peanuts Native comenzará automáticamente."
@@ -508,7 +543,15 @@ private fun ComTDeluxeApp(
                             Text("REINTENTAR PREPARACIÓN", fontWeight = FontWeight.Bold)
                         }
                     } else {
-                        Text("Al seleccionar la carpeta, WAA prepara el juego y lo abre automáticamente al terminar.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        if (!preparedPackPath.isNullOrBlank() && !preparedGamePath.isNullOrBlank()) {
+                            Button(onClick = onLaunch, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = RacingLime, contentColor = Color(0xFF17200A))) {
+                                Text("INICIAR JUEGO", fontWeight = FontWeight.ExtraBold)
+                            }
+                            Text("Paquete preparado. Después de un cierre, el juego no se reinicia solo.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            Text("Al seleccionar la carpeta, WAA prepara el paquete y realiza el primer inicio. Los siguientes inicios son manuales.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
@@ -521,9 +564,9 @@ private fun ComTDeluxeApp(
                 Text("INICIO DIRECTO", style = MaterialTheme.typography.labelMedium, color = RacingLime, fontWeight = FontWeight.Bold)
                 Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Comprobación automática al abrir ComT-Deluxe", fontWeight = FontWeight.Bold)
-                        Text("Cuando exista un paquete preparado y validado, ComT-Deluxe solicitará su apertura directa al iniciar.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
-                        Text(if (folder == null) "Estado: falta seleccionar Folder Game." else "Estado: carpeta seleccionada; falta preparar el paquete local.",
+                        Text("Inicio controlado de Mario Kart", fontWeight = FontWeight.Bold)
+                        Text("Un paquete preparado no provoca un reinicio automático. Después de un cierre, el botón INICIAR JUEGO requiere una acción manual.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(if (folder == null) "Estado: falta seleccionar Folder Game." else if (!preparedPackPath.isNullOrBlank()) "Estado: paquete preparado; espera el inicio manual." else "Estado: carpeta seleccionada; falta preparar el paquete local.",
                             color = RacingMuted, style = MaterialTheme.typography.labelSmall)
                         Text(folderSummary, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                         Text(
