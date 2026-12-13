@@ -1,10 +1,10 @@
 # Mario Kart 8 Deluxe Android profile
 # Source: shirai91/nx2android PR #146, commit b4f797d
 # Target: title 0100152000022000, update 4.0.1 / v1507328
-# Tested upstream on Galaxy S24 Ultra (Snapdragon 8 Gen 3 / Adreno 750).
+# Device target requested for WAA: POCO F7 Ultra (Snapdragon 8 Elite / Adreno 830). Device validation is pending.
 # This is a candidate profile from a separate fork. It is not present in the pinned Nx2Arm tree and has not been validated on the POCO F7 Ultra.
 status	experimental
-tested	v1507328 Samsung Galaxy S24 Ultra SM-S928B (Snapdragon 8 Gen 3, Adreno 750, Android 16)
+tested	POCO F7 Ultra (Snapdragon 8 Elite, Adreno 830; target profile, validation pending)
 package	org.nx2a.t0100152000022000
 orientation	landscape
 requires	bcn
