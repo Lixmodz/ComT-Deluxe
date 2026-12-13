@@ -167,11 +167,8 @@ jobs:
       - name: Package Peanuts Native Python tools and native packer into WAA
         run: |
           STAGE="$GITHUB_WORKSPACE/build/peanuts-ondevice/stage"
-          ASSETS="$GITHUB_WORKSPACE/app/src/main/assets/peanuts-native"
           JNI="$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a"
           bash scripts/verify-peanuts-ondevice-stage.sh "$STAGE"
-          mkdir -p "$ASSETS" "$JNI"
-          rsync -a --exclude='/lib/' "$STAGE/" "$ASSETS/"
           mkdir -p "$JNI"
           cp -av "$STAGE"/lib/*.so "$JNI/"
           for rel in \
@@ -182,7 +179,7 @@ jobs:
             "jni/libdmsh_xlate.so" \
             "jni/libSPIRV-Tools-shared.so"; do
             case "$rel" in
-              assets/*) target="$ASSETS/${rel#assets/}" ;;
+              assets/*) target="$STAGE/${rel#assets/}" ;;
               jni/*) target="$JNI/${rel#jni/}" ;;
             esac
             if [[ ! -s "$target" ]]; then
