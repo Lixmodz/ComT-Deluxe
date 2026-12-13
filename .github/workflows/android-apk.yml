@@ -47,11 +47,23 @@ jobs:
       - name: Set up Android SDK and NDK r27c
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-37 build-tools;37.0.0 ndk;27.2.12479018'
-      - name: Build Nx2Arm runtime payload and native Vulkan loader
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018'
+      - name: Download Nx2Arm runtime root filesystem
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash vendor/nx2arm/packaging/android-apk/build_apk.sh debug --payload-ref HEAD --edge-ref HEAD
+        run: |
+          mkdir -p vendor/nx2arm/packaging/android-apk/.cache
+          gh release download payload-latest -R NixPort/nixport-rootfs -p payload-arm64.tar.gz -D vendor/nx2arm/packaging/android-apk/.cache
+      - name: Build Nx2Arm Android toolchain and stage runtime payload
+        working-directory: vendor/nx2arm
+        run: |
+          CACHE=packaging/android-apk/.cache
+          python3 packaging/android-apk/fetch_debs.py --out "$CACHE/debs" --cache "$CACHE/.deb-cache" glslc
+          python3 packaging/android-apk/build_toolchain.py --out "$CACHE/toolchain" --cache "$CACHE" --debs "$CACHE/debs"
+          python3 packaging/android-apk/build_assets.py --out "$CACHE/assets" --apk-out "$CACHE/apk-assets" --payload "$CACHE/payload-arm64.tar.gz" --toolchain "$CACHE/toolchain" --payload-ref HEAD --edge-ref HEAD
+          python3 packaging/android-apk/build_nx_extract.py
+          python3 packaging/android-apk/build_adrenotools.py --out "$CACHE/assets/tool/tools/adrenotools" --jni-out "$CACHE/jniLibs/arm64-v8a"
+          python3 packaging/android-apk/build_assets.py --out "$CACHE/assets" --apk-out "$CACHE/apk-assets" --finalize
       - name: Build the dedicated ComT-Deluxe APK with the real runtime
         run: vendor/nx2arm/android/gradlew -p "$GITHUB_WORKSPACE" :app:assembleDebug --console=plain
       - name: Upload ComT-Deluxe runtime APK
