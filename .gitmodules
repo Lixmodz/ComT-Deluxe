@@ -1,0 +1,3 @@
+[submodule "vendor/droidplay-core"]
+	path = vendor/droidplay-core
+	url = https://github.com/enjoyerofslop/droidplay-core.git

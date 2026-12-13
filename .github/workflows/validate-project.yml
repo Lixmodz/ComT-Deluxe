@@ -1,0 +1,53 @@
+name: Validate ComT-Deluxe
+
+on:
+  push:
+    paths:
+      - "README.md"
+      - "BUILDING.md"
+      - "config/**"
+      - "scripts/**"
+      - ".gitmodules"
+      - ".github/workflows/validate-project.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout including pinned DroidPlay Core
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Validate profile and upstream revision
+        run: |
+          python3 - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          cfg = json.loads(Path("config/game.json").read_text())
+          assert cfg["project"] == "ComT-Deluxe"
+          assert cfg["game"]["title_id"] == "0100152000022000"
+          assert cfg["game"]["target_update"] == "4.0.1"
+          assert [x["version"] for x in cfg["game"]["registered_profile_required_updates"]] == ["4.0.0", "4.0.1"]
+
+          upstream = Path("vendor/droidplay-core")
+          assert (upstream / "scripts/build_android_from_nsp.py").is_file()
+          profile = upstream / cfg["game"]["upstream_profile"]
+          assert (profile / "README.md").is_file()
+          assert (profile / "game.tsv").is_file()
+          assert (profile / "shader_map.tsv").is_file()
+
+          actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
+          assert actual == cfg["upstream"]["commit"], (actual, cfg["upstream"]["commit"])
+          print("ComT-Deluxe metadata and pinned DroidPlay Core source are valid.")
+          PY
+
+      - name: Check build wrapper syntax
+        run: bash -n scripts/build-game-apk.sh

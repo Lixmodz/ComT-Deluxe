@@ -5,24 +5,36 @@
     "title_id": "0100152000022000",
     "target_update": "4.0.1",
     "target_update_version": 1507328,
-    "required_updates": ["4.0.0", "4.0.1"],
-    "upstream_profile": "dm/games/0100152000022000"
+    "registered_profile_required_updates": [
+      { "version": "4.0.0", "build": 1441792 },
+      { "version": "4.0.1", "build": 1507328 }
+    ],
+    "upstream_profile": "dm/games/0100152000022000",
+    "android_test_report_note": "The upstream Android report used a derived profile from base + 4.0.1; it does not establish that the registered profile works with only that update."
   },
   "android": {
     "abi": "arm64-v8a",
-    "minimum_os": 29,
     "graphics_api": "Vulkan",
+    "test_device": "POCO F7 Ultra",
     "test_gpu": "Qualcomm Adreno 830"
   },
+  "upstream": {
+    "repository": "https://github.com/enjoyerofslop/droidplay-core",
+    "tag": "v0.8.14",
+    "commit": "f9c4792d9a86ba67381562739c069f40d037943f",
+    "source_archive": "droidnative-0.8.14.zip",
+    "source_archive_sha256": "b233b64c37dbe6582ed45ac1bd5d448dc8f463acef2b56d845705b664078fff8",
+    "integration": "git submodule at vendor/droidplay-core"
+  },
   "build": {
-    "upstream": "https://github.com/enjoyerofslop/droidplay-core",
-    "upstream_version": "0.8.14",
     "entrypoint": "scripts/build_android_from_nsp.py",
-    "game_apk_flag": "--game-apk"
+    "single_game_apk_flag": "--game-apk",
+    "wrapper": "scripts/build-game-apk.sh",
+    "host_platform": "Linux x86_64"
   },
   "legal": {
     "bring_your_own_game": true,
-    "bring_your_own_keys": true,
-    "do_not_commit_game_dumps_or_keys": true
+    "bring_your_own_keys_for_nsp_xci": true,
+    "never_commit_game_dumps_or_keys": true
   }
 }

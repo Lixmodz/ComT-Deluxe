@@ -1,0 +1,19 @@
+# Local game dumps and keys
+*.nsp
+*.xci
+*.nup
+prod.keys
+*.keys
+firmware/
+RomFS/
+romfs/
+*.romfs
+*.xapk
+
+# Local build outputs and secrets
+/build/
+/out/
+/*_build/
+*.jks
+*.keystore
+local.properties

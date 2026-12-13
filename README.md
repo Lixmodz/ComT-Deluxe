@@ -1,37 +1,55 @@
 # ComT-Deluxe
 
-Proyecto experimental para preparar una compilación Android individual de **Mario Kart 8 Deluxe** usando DroidPlay Core como motor upstream.
+Port experimental de **Mario Kart 8 Deluxe** para Android, basado en DroidPlay Core 0.8.14.
+
+> Este repositorio prepara una compilación individual del motor para el juego. No contiene el juego, firmware, claves ni archivos protegidos.
 
 ## Objetivo
 
-Generar una aplicación Android instalable para uso personal a partir de una copia del juego que el usuario haya extraído de su propia consola Nintendo Switch.
+Crear una aplicación Android independiente para Mario Kart 8 Deluxe usando el sistema oficial `--game-apk` del motor upstream.
 
-## Perfil objetivo
+| Dato | Valor |
+|---|---|
+| Juego | Mario Kart 8 Deluxe |
+| Title ID | `0100152000022000` |
+| Actualización objetivo | 4.0.1 / v1507328 |
+| Perfil | `vendor/droidplay-core/dm/games/0100152000022000` |
+| ABI | `arm64-v8a` |
+| API gráfica | Vulkan |
+| Dispositivo de prueba | POCO F7 Ultra / Adreno 830 |
 
-- Juego: Mario Kart 8 Deluxe
-- Title ID: `0100152000022000`
-- Actualización objetivo: 4.0.1 (v1507328)
-- Perfil upstream: `dm/games/0100152000022000`
-- GPU de prueba objetivo: Qualcomm Adreno 830
+## Fuente integrada
 
-## Requisitos importantes
+DroidPlay Core está fijado como submódulo Git en el tag `v0.8.14`, commit `f9c4792d9a86ba67381562739c069f40d037943f`. La carpeta del submódulo contiene el código completo y el perfil original; así evitamos duplicar miles de archivos o alterar el código del motor.
 
-- Una copia propia del juego extraída de una consola que poseas.
-- Los archivos de actualización requeridos por el perfil (el README upstream indica 4.0.0 y 4.0.1).
-- Tu propio archivo `prod.keys`.
-- Un entorno de compilación x86_64 compatible con los requisitos de DroidPlay Core.
+- [DroidPlay Core v0.8.14](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14)
+- [Perfil original de Mario Kart 8 Deluxe](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14/dm/games/0100152000022000)
 
-**No subas al repositorio, a GitHub Actions ni a artefactos compartidos archivos NSP/XCI, claves, firmware, RomFS ni APK empaquetados con contenido del juego.** Este repositorio solo contendrá código, configuración y documentación.
+## Requisitos del juego
 
-## Estado actual
+El README del perfil registrado indica que necesita el juego base y las actualizaciones **4.0.0 (v1441792) y 4.0.1 (v1507328)**. No se debe confundir con una prueba Android documentada que utilizó un perfil derivado de 4.0.1.
 
-- [x] Repositorio creado.
-- [x] Perfil inicial de Mario Kart 8 Deluxe registrado.
-- [ ] Integrar el código fuente upstream de forma reproducible.
-- [ ] Preparar el entorno de compilación.
-- [ ] Validar el perfil con los archivos locales del propietario.
-- [ ] Compilar y probar el APK en el dispositivo.
+Necesitas extraer tus propios archivos de una copia que poseas y usar tus propias claves. Consulta [BUILDING.md](BUILDING.md).
 
-## Upstream y licencia
+## Compilar localmente
 
-Este proyecto se apoya en [DroidPlay Core](https://github.com/enjoyerofslop/droidplay-core). Revisa su licencia y conserva sus avisos de copyright al integrar o modificar su código. ComT-Deluxe no está afiliado a Nintendo ni a los desarrolladores del juego.
+En Linux x86_64 con las dependencias de DroidPlay instaladas:
+
+```bash
+export PROD_KEYS="$HOME/keys/prod.keys"
+./scripts/build-game-apk.sh "/ruta/a/tu/carpeta NSP" "./build"
+```
+
+La carpeta de entrada debe contener los archivos del juego y las actualizaciones requeridas. El script también admite un contenedor NUP compatible; en ese caso no se pasa `prod.keys`.
+
+El resultado puede incluir archivos auxiliares además del APK si el tamaño de RomFS/DLC supera los límites que el empaquetador puede incluir dentro del APK.
+
+## GitHub Actions
+
+El workflow valida la configuración y que el submódulo/perfil estén presentes. **No compila el juego ni recibe dumps o claves personales**: la compilación del juego se hace localmente para mantener esos archivos privados.
+
+## Seguridad y licencias
+
+No subas a GitHub, Actions ni artefactos públicos archivos NSP/XCI/NUP, `prod.keys`, firmware, RomFS, DLC, saves privados ni APK que contengan datos del juego.
+
+DroidPlay Core declara licencia MIT; los componentes de terceros conservan sus propias licencias y avisos. ComT-Deluxe no está afiliado a Nintendo.
