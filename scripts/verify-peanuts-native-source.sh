@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PN="$ROOT/vendor/peanuts-native"
+TITLE_ID="0100152000022000"
+PROFILE="$PN/dm/games/$TITLE_ID/game.tsv"
+ANDROID_APP="$PN/android/app"
+fail() { echo "ERROR: $*" >&2; exit 1; }
+
+echo "[1/5] Checking the pinned Peanuts Native source..."
+[[ -d "$PN/.git" || -f "$PN/.git" ]] || fail "Peanuts Native submodule is not initialized."
+EXPECTED="1dcca1655e777e1a9b49eac05f1b83c46c879e5e"
+ACTUAL="$(git -C "$PN" rev-parse HEAD)"
+[[ "$ACTUAL" == "$EXPECTED" ]] || fail "Unexpected Peanuts Native revision: $ACTUAL"
+
+echo "[2/5] Checking the Mario Kart 8 Deluxe profile..."
+[[ -s "$PROFILE" ]] || fail "Missing Peanuts Native game profile."
+grep -q $'^title_id\t'$TITLE_ID "$PROFILE" || fail "Profile title ID mismatch."
+grep -q $'^package\tv1507328$' "$PROFILE" || fail "Expected profile package version v1507328 (4.0.1)."
+grep -q $'^shader_versions\tv1441792 v1507328$' "$PROFILE" || fail "Expected both supported shader versions."
+
+echo "[3/5] Checking the Android build pipeline sources..."
+for path in \
+  "$ANDROID_APP/src/main/java/dev/nxnative/android/Nup.java" \
+  "$ANDROID_APP/src/main/java/dev/peanuts/build/BuildService.java" \
+  "$ANDROID_APP/src/main/java/dev/peanuts/build/Prepare.java" \
+  "$ANDROID_APP/src/ondevice/java/dev/nxnative/android/PackService.java" \
+  "$PN/android/host/CMakeLists.txt" \
+  "$PN/android/ondevice/build.sh" \
+  "$PN/scripts/pack_android.py"; do
+  [[ -s "$path" ]] || fail "Missing Peanuts Native pipeline component: ${path#"$PN/"}"
+done
+
+echo "[4/5] Checking the dedicated Android native host and on-device packer..."
+grep -q 'add_subdirectory(.*android/host\|add_subdirectory(.*host' "$ANDROID_APP/src/main/cpp/CMakeLists.txt" || fail "Android JNI build does not include the native host."
+grep -q 'libnxpack.so' "$PN/android/ondevice/build.sh" || fail "On-device packer stage does not build libnxpack.so."
+grep -q 'pack_android.py' "$PN/android/README.md" || fail "Upstream Android packer instructions are missing."
+
+echo "[5/5] Checking the mirrored WAA profile..."
+WAA_PROFILE="$ROOT/app/src/main/assets/profiles/mario-kart-8-deluxe/peanuts-game.tsv"
+[[ -s "$WAA_PROFILE" ]] || fail "WAA's pinned Peanuts profile asset is missing."
+cmp -s "$PROFILE" "$WAA_PROFILE" || fail "WAA profile asset differs from the pinned upstream profile."
+
+echo "OK: Peanuts Native source and the Mario Kart 8 Deluxe profile are pinned and structurally complete."
+echo "NOTE: this is a source-integration check only; WAA still needs its Android adapter and end-to-end native runtime build before it can switch engines."
