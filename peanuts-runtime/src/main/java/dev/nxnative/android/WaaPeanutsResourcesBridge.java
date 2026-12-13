@@ -1,7 +1,10 @@
-package dev.peanuts.ui;
+package dev.nxnative.android;
 
 import android.app.Activity;
-import android.content.Intent;\n\nimport dev.peanuts.ui.DriverActivity;\nimport dev.peanuts.ui.LibrarySettings;
+import android.content.Intent;
+
+import dev.peanuts.ui.DriverActivity;
+import dev.peanuts.ui.LibrarySettings;
 
 /** Narrow WAA entry points into Peanuts Native's own resource-management screens and import flow. */
 public final class WaaPeanutsResourcesBridge {
@@ -12,7 +15,14 @@ public final class WaaPeanutsResourcesBridge {
     }
 
     public static void openFirmware(Activity activity) {
-        try {\n            Class<?> settings = Class.forName("dev.peanuts.ui.LibrarySettings");\n            java.lang.reflect.Method picker = settings.getDeclaredMethod("pickFirmwareSource", Activity.class);\n            picker.setAccessible(true);\n            picker.invoke(null, activity);\n        } catch (ReflectiveOperationException e) {\n            throw new IllegalStateException("Peanuts Native firmware picker is unavailable.", e);\n        }
+        try {
+            Class<?> settings = Class.forName("dev.peanuts.ui.LibrarySettings");
+            java.lang.reflect.Method picker = settings.getDeclaredMethod("pickFirmwareSource", Activity.class);
+            picker.setAccessible(true);
+            picker.invoke(null, activity);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Peanuts Native firmware picker is unavailable.", e);
+        }
     }
 
     public static void openDriver(Activity activity, String titleId, String gameName) {
