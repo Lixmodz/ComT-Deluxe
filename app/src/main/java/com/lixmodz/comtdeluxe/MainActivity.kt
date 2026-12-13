@@ -120,13 +120,30 @@ class MainActivity : ComponentActivity() {
             }
         }
         BuildPipeline.resume(this)
-        val preparedPack = prefs.getString("prepared_pack_path", null)
         val appFiles = File(getExternalFilesDir(null) ?: filesDir, "comt-deluxe")
         val savedGame = File(appFiles, "game-source")
-        if (!preparedPack.isNullOrBlank() && isValidMarioKartPack(File(preparedPack)) && savedGame.isDirectory) {
-            window.decorView.post { launchMarioKart(File(preparedPack), savedGame) }
-        } else if (!preparedPack.isNullOrBlank()) {
-            prefs.edit().remove("prepared_pack_path").apply()
+        val pendingBuildId = prefs.getInt("pending_build_id", 0)
+        if (pendingBuildId > 0) {
+            val item = BuildPipeline.queue(this).get(pendingBuildId)
+            when {
+                item?.ready() == true && savedGame.isDirectory -> finishPeanutsBuild(savedGame) { message, done ->
+                    if (done) android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show()
+                }
+                item != null && !item.stopped() && savedGame.isDirectory -> BuildPipeline.attach(
+                    pendingBuildId,
+                    buildListener(savedGame) { message, done ->
+                        if (done) android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                )
+                else -> prefs.edit().remove("pending_build_id").apply()
+            }
+        } else {
+            val preparedPack = prefs.getString("prepared_pack_path", null)
+            if (!preparedPack.isNullOrBlank() && isValidMarioKartPack(File(preparedPack)) && savedGame.isDirectory) {
+                window.decorView.post { launchMarioKart(File(preparedPack), savedGame) }
+            } else if (!preparedPack.isNullOrBlank()) {
+                prefs.edit().remove("prepared_pack_path").apply()
+            }
         }
     }
 
@@ -173,33 +190,14 @@ class MainActivity : ComponentActivity() {
                 val buildId = BuildPipeline.start(
                     this@MainActivity,
                     request,
-                    object : BuildListener {
-                        override fun progress(step: String, percent: Int, detail: String) {
-                            status("Peanuts Native · $percent% · $detail")
-                        }
-
-                        override fun done(ok: Boolean, message: String, code: String) {
-                            if (!ok) {
-                                status("Peanuts Native no pudo preparar el juego: $message", true)
-                                return
-                            }
-                            val pack = AppStorage.pack(this@MainActivity, MARIO_KART_TITLE_ID)
-                            val validation = PeanutsNativeArtifactValidator.validate(
-                                pack,
-                                File(applicationInfo.nativeLibraryDir)
-                            )
-                            if (!validation.ready) {
-                                status("El preparador terminó, pero el pack no pasó la validación: ${validation.reason}", true)
-                                return
-                            }
-                            getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
-                                .putString("prepared_pack_path", pack.absolutePath).apply()
-                            status("Pack ARM64 de Peanuts Native validado. Iniciando Mario Kart…")
-                            launchMarioKart(pack, gameFolder)
-                            status("Preparación completada. Se solicitó el inicio del juego.", true)
-                        }
-                    }
+                    buildListener(gameFolder, ::status)
                 )
+                if (buildId > 0) {
+                    getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
+                        .putInt("pending_build_id", buildId)
+                        .remove("prepared_pack_path")
+                        .apply()
+                }
                 check(buildId > 0) {
                     "Peanuts Native rechazó los archivos seleccionados. Comprueba que sea un dump compatible y completo de Mario Kart 8 Deluxe."
                 }
@@ -208,6 +206,43 @@ class MainActivity : ComponentActivity() {
                 status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
             }
         }
+    }
+
+    private fun buildListener(
+        gameFolder: File,
+        report: (String, Boolean) -> Unit
+    ): BuildListener = object : BuildListener {
+        override fun progress(step: String, percent: Int, detail: String) {
+            report("Peanuts Native · $percent% · $detail", false)
+        }
+
+        override fun done(ok: Boolean, message: String, code: String) {
+            if (!ok) {
+                getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
+                    .remove("pending_build_id").apply()
+                report("Peanuts Native no pudo preparar el juego: $message", true)
+                return
+            }
+            finishPeanutsBuild(gameFolder, report)
+        }
+    }
+
+    private fun finishPeanutsBuild(gameFolder: File, report: (String, Boolean) -> Unit) {
+        val pack = AppStorage.pack(this, MARIO_KART_TITLE_ID)
+        val validation = PeanutsNativeArtifactValidator.validate(pack, File(applicationInfo.nativeLibraryDir))
+        if (!validation.ready) {
+            getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
+                .remove("pending_build_id").remove("prepared_pack_path").apply()
+            report("El pack no pasó la validación: ${validation.reason}", true)
+            return
+        }
+        getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
+            .putString("prepared_pack_path", pack.absolutePath)
+            .remove("pending_build_id")
+            .apply()
+        report("Pack ARM64 de Peanuts Native validado. Iniciando Mario Kart…", false)
+        launchMarioKart(pack, gameFolder)
+        report("Preparación completada. Se solicitó el inicio del juego.", true)
     }
 
     private fun launchMarioKart(pack: File, gameFolder: File) {
