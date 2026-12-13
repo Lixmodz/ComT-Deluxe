@@ -1,40 +1,73 @@
 {
   "project": "ComT-Deluxe",
+  "product": {
+    "type": "single_game_android_launcher",
+    "display_name": "WAA / ComT-Deluxe",
+    "only_game_title_id": "0100152000022000",
+    "one_game_filter_required": true,
+    "standalone_game_apk_export": true
+  },
   "game": {
     "name": "Mario Kart 8 Deluxe",
     "title_id": "0100152000022000",
     "target_update": "4.0.1",
     "target_update_version": 1507328,
     "registered_profile_required_updates": [
-      { "version": "4.0.0", "build": 1441792 },
-      { "version": "4.0.1", "build": 1507328 }
+      {
+        "version": "4.0.0",
+        "build": 1441792
+      },
+      {
+        "version": "4.0.1",
+        "build": 1507328
+      }
     ],
-    "upstream_profile": "dm/games/0100152000022000",
-    "android_test_report_note": "The upstream Android report used a derived profile from base + 4.0.1; it does not establish that the registered profile works with only that update."
+    "upstream_profile": "nxnative/dm/games/0100152000022000",
+    "profile_status": "experimental",
+    "profile_has_android_tsv": false,
+    "android_playability_confirmed": false,
+    "candidate_android_profile": "app/src/main/assets/profiles/mario-kart-8-deluxe/android.tsv",
+    "note": "The candidate Android profile comes from a separate upstream report and has not been validated on the POCO F7 Ultra. Keep the game experimental until it reaches the main menu on-device."
   },
   "android": {
     "abi": "arm64-v8a",
     "graphics_api": "Vulkan",
-    "test_device": "POCO F7 Ultra",
-    "test_gpu": "Qualcomm Adreno 830"
+    "target_device": "POCO F7 Ultra",
+    "target_gpu": "Qualcomm Adreno 830",
+    "driver_manager": true,
+    "turnip_support_from_upstream": true,
+    "launcher_orientation": "portrait",
+    "game_orientation": "landscape"
   },
-  "upstream": {
-    "repository": "https://github.com/enjoyerofslop/droidplay-core",
-    "tag": "v0.8.14",
-    "commit": "f9c4792d9a86ba67381562739c069f40d037943f",
-    "source_archive": "droidnative-0.8.14.zip",
-    "source_archive_sha256": "b233b64c37dbe6582ed45ac1bd5d448dc8f463acef2b56d845705b664078fff8",
-    "integration": "git submodule at vendor/droidplay-core"
+  "phone_workflow": [
+    "select_owned_game_folder",
+    "import_local_prod_keys",
+    "import_local_firmware",
+    "import_vulkan_driver",
+    "port_on_device_with_nx2arm",
+    "validate_prepared_mario_kart_pack",
+    "show_only_mario_kart_8_deluxe",
+    "launch_prepared_game",
+    "export_standalone_game_apk_when_supported"
+  ],
+  "engine": {
+    "name": "nx2ARM",
+    "repository": "https://github.com/zFitness/nx2arm",
+    "integration": "git submodule at vendor/nx2arm",
+    "pinned_commit": "ac679f3aa1a3d6b41d590e409c692a04e8734bf5",
+    "android_runtime_included_in_comt_apk": true,
+    "driver_bridge": "scripts/patch-nx2arm-runtime.sh",
+    "waa_branding_patch": "scripts/patch-waa-runtime.py"
   },
   "build": {
-    "entrypoint": "scripts/build_android_from_nsp.py",
-    "single_game_apk_flag": "--game-apk",
-    "wrapper": "scripts/build-game-apk.sh",
-    "host_platform": "Linux x86_64"
+    "workflow": ".github/workflows/android-apk.yml",
+    "artifact": "ComT-Deluxe-mario-kart-runtime-debug",
+    "requires_full_nx2arm_payload": true,
+    "gradle_only_build_is_not_playable": true
   },
   "legal": {
     "bring_your_own_game": true,
-    "bring_your_own_keys_for_nsp_xci": true,
+    "bring_your_own_keys": true,
     "never_commit_game_dumps_or_keys": true
   }
 }
