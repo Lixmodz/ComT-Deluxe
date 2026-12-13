@@ -110,6 +110,7 @@ private fun ComTDeluxeApp(
     var firmware by remember { mutableStateOf(savedFirmware) }
     var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu copia del juego.") }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
+    val profile = remember { runCatching { MarioKartProfile.load(context) }.getOrNull() }
 
     LaunchedEffect(folder) {
         folderSummary = if (folder == null) {
@@ -182,6 +183,24 @@ private fun ComTDeluxeApp(
                         Text(if (folder == null) "Estado: falta seleccionar Folder Game." else "Estado: carpeta seleccionada; revisión local completada.",
                             color = RacingMuted, style = MaterialTheme.typography.labelSmall)
                         Text(folderSummary, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            profile?.let {
+                                "Perfil \${it.status.uppercase()} · \${it.orientation} · requisitos: \${it.requirements.joinToString().ifBlank { "ninguno" }}"
+                            } ?: "No se pudo cargar el perfil Android del juego.",
+                            color = RacingMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            profile?.tested?.let { "Dispositivo de referencia del perfil: $it" }
+                                ?: "Perfil sin datos de prueba.",
+                            color = RacingMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            "Perfil cargado no significa juego preparado: el preparador y el runtime aún deben integrarse.",
+                            color = MaterialTheme.colorScheme.secondary,
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     }
                 }
             }
