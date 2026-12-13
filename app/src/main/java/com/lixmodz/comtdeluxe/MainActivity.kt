@@ -7,6 +7,8 @@ import com.nx.android.PortService
 import dev.nxnative.android.AppStorage
 import dev.nxnative.android.GameActivity as PeanutsGameActivity
 import dev.nxnative.android.WaaPeanutsDriverBridge
+import dev.nxnative.android.WaaPeanutsGameBridge
+import dev.peanuts.PeanutsPrefs
 import dev.peanuts.build.BuildListener
 import dev.peanuts.build.BuildPipeline
 import dev.peanuts.build.BuildRequest
@@ -177,11 +179,21 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                status("Validando la copia de Mario Kart 8 Deluxe…")
+                status("Localizando el dump compatible de Mario Kart 8 Deluxe…")
+                val baseInput = findPeanutsInput(gameFolder)
+                val extension = baseInput.extension.lowercase()
+                if (baseInput.isFile && extension in setOf("nsp", "xci", "nsz", "xcz")) {
+                    require(keysUri.isNotBlank()) {
+                        "Para importar NSP/XCI necesitas seleccionar tu archivo Prod.keys en RECURSOS."
+                    }
+                    withContext(Dispatchers.IO) {
+                        copyDocument(this@MainActivity, Uri.parse(keysUri), PeanutsPrefs.keysFile(this@MainActivity))
+                    }
+                }
                 val request = BuildRequest(
                     MARIO_KART_TITLE_ID,
                     "Mario Kart 8 Deluxe",
-                    gameFolder,
+                    baseInput,
                     null,
                     emptyList(),
                     appFiles,
@@ -206,6 +218,17 @@ class MainActivity : ComponentActivity() {
                 status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
             }
         }
+    }
+
+    private fun findPeanutsInput(gameFolder: File): File {
+        val extensions = setOf("nup", "nsp", "xci", "nsz", "xcz")
+        val containers = gameFolder.walkTopDown()
+            .filter { it.isFile && it.extension.lowercase() in extensions }
+            .toList()
+        require(containers.size <= 1) {
+            "Se encontraron varios contenedores. Selecciona la carpeta del dump principal de Mario Kart 8 Deluxe, sin mezclar otros juegos."
+        }
+        return containers.singleOrNull() ?: gameFolder
     }
 
     private fun buildListener(
@@ -240,8 +263,18 @@ class MainActivity : ComponentActivity() {
             .putString("prepared_pack_path", pack.absolutePath)
             .remove("pending_build_id")
             .apply()
+        val resolvedGamePath = WaaPeanutsGameBridge.gamePath(this, MARIO_KART_TITLE_ID)
+            ?: run {
+                report("El pack está listo, pero Peanuts Native no registró la ruta del dump para abrirlo.", true)
+                return
+            }
+        val resolvedGame = File(resolvedGamePath)
+        if (!resolvedGame.exists()) {
+            report("El dump preparado ya no está disponible en su ruta registrada.", true)
+            return
+        }
         report("Pack ARM64 de Peanuts Native validado. Iniciando Mario Kart…", false)
-        launchMarioKart(pack, gameFolder)
+        launchMarioKart(pack, resolvedGame)
         report("Preparación completada. Se solicitó el inicio del juego.", true)
     }
 
