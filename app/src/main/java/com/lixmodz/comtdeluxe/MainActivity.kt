@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-private const val PREPARED_GAME_PACKAGE = "org.nxnative.game.t0100152000022000"
 private val RacingBg = Color(0xFF090D12)
 private val RacingPanel = Color(0xFF151D26)
 private val RacingLime = Color(0xFFB8F34A)
@@ -60,16 +59,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Si el paquete nativo dedicado ya está instalado, abrirlo directamente.
-        // El paquete se crea con el builder de DroidPlay Core usando los archivos locales del usuario.
-        if (savedInstanceState == null) {
-            val gameIntent = packageManager.getLaunchIntentForPackage(PREPARED_GAME_PACKAGE)
-            if (gameIntent != null) {
-                startActivity(gameIntent)
-                finish()
-                return
-            }
-        }
+        // No se lanza un paquete externo: el runtime Nx2Arm aún no está integrado en este proceso.
 
         val prefs = getSharedPreferences("comt_deluxe", MODE_PRIVATE)
         setContent {
@@ -179,8 +169,8 @@ private fun ComTDeluxeApp(
                 Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Comprobación automática al abrir ComT-Deluxe", fontWeight = FontWeight.Bold)
-                        Text("Si está instalado el paquete nativo dedicado de Mario Kart 8 Deluxe, ComT-Deluxe lo abre directamente. Si no está instalado, permanece aquí.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
-                        Text(if (folder == null) "Estado: falta seleccionar Folder Game." else "Estado: carpeta seleccionada; revisión local completada.",
+                        Text("El inicio directo se activará cuando el runtime Nx2Arm esté integrado y valide un paquete de Mario Kart 8 Deluxe preparado. No se lanza otra app ni se confunde un paquete externo con una preparación válida.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(if (folder == null) "Estado: falta seleccionar Folder Game." else "Estado: carpeta seleccionada; falta ejecutar el preparador Nx2Arm.",
                             color = RacingMuted, style = MaterialTheme.typography.labelSmall)
                         Text(folderSummary, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                         Text(
