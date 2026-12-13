@@ -46,7 +46,11 @@ jobs:
         run: sdkmanager "ndk;27.2.12479018"
 
       - name: Install GitHub CLI
-        uses: cli/cli-action@v2
+        run: |
+          if ! command -v gh >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y gh
+          fi
 
       - name: Apply single-game customization
         run: python3 scripts/apply-comt-patch.py
@@ -57,10 +61,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash packaging/android-apk/build_apk.sh debug
 
-      - name: Upload test APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ComT-Deluxe-debug-full-runtime
           path: vendor/nx2arm/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Mario Kart 8 Deluxe profile package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ComT-Deluxe-Mario-Kart-profile
+          path: vendor/nx2arm/packaging/android-apk/.cache/profiles/*.zip
           if-no-files-found: error
           retention-days: 14
