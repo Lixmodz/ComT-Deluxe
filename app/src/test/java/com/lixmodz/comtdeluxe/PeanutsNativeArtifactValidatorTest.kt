@@ -25,7 +25,8 @@ class PeanutsNativeArtifactValidatorTest {
             }
         )
         File(libs, "libnxhost_0100152000022000.so").writeText("host")
-        File(libs, "libnxlaunch_0100152000022000.so").writeText("jni")\n        File(libs, "libnximport.so").writeText("importer")
+        File(libs, "libnxlaunch_0100152000022000.so").writeText("jni")
+        File(libs, "libnximport.so").writeText("importer")
         return pack to libs
     }
 
@@ -43,6 +44,12 @@ class PeanutsNativeArtifactValidatorTest {
         val (pack, libs) = fixture()
         File(libs, "libnxhost_0100152000022000.so").delete()
         File(libs, "libnxhost.so").delete()
+        assertFalse(PeanutsNativeArtifactValidator.validate(pack, libs).ready)
+    }
+
+    @Test fun rejectsPackWithoutImporterLibrary() {
+        val (pack, libs) = fixture()
+        File(libs, "libnximport.so").delete()
         assertFalse(PeanutsNativeArtifactValidator.validate(pack, libs).ready)
     }
 }
