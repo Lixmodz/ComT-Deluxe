@@ -105,3 +105,171 @@ if "@drawable/waa_hat" not in a:
     a = a.replace("@drawable/ic_launcher_foreground", "@drawable/waa_hat")
 adaptive.write_text(a, encoding="utf-8")
 print("WAA 1.1 runtime branding and in-game assistant removal applied.")
+
+
+# Add a Vulkan-driver picker to the existing in-game pause/settings menu.
+nxroot = root / "vendor/nx2arm"
+layout = nxroot / "nxnative/dm/android/overlay_layout.h"
+front = nxroot / "nxnative/dm/android/front_android.c"
+present = nxroot / "nxnative/dm/android/gfx_vk_present.c"
+activity = game
+tests = [
+    nxroot / "tests/test_overlay_layout.py",
+    nxroot / "tests/test_fps_counter_options.py",
+]
+
+def replace_once(source: str, old: str, new: str, label: str) -> str:
+    if old not in source:
+        raise SystemExit(f"WAA driver patch anchor missing ({label}): {old!r}")
+    return source.replace(old, new, 1)
+
+h = layout.read_text(encoding="utf-8")
+h = replace_once(h, "OVM_MENU_BTN, OVM_AUDIO, OVM_TOUCH,", "OVM_MENU_BTN, OVM_AUDIO, OVM_DRIVER, OVM_TOUCH,", "menu enum")
+h = replace_once(h, "OVM_PAD, OVM_AUDIO, -1, -1, -1, -1, -1},",
+                 "OVM_PAD, OVM_AUDIO, OVM_DRIVER, -1, -1, -1, -1},", "Android menu row")
+h = replace_once(h, "int dm_menu_audio_available(void);\n",
+                 "int dm_menu_audio_available(void);\nint dm_menu_driver_available(void);\n", "availability declaration")
+h = replace_once(h, "    if (item == OVM_AUDIO && !dm_menu_audio_available()) return -1;\n",
+                 "    if (item == OVM_AUDIO && !dm_menu_audio_available()) return -1;\n    if (item == OVM_DRIVER && !dm_menu_driver_available()) return -1;\n", "availability gate")
+layout.write_text(h, encoding="utf-8")
+
+f = front.read_text(encoding="utf-8")
+f = replace_once(f, "static jmethodID g_audio_menu_method;\n",
+                 "static jmethodID g_audio_menu_method;\nstatic jmethodID g_driver_menu_method;\n", "JNI method field")
+f = replace_once(f, "int dm_menu_audio_available(void) { return g_audio_menu_method != NULL; }\n",
+                 "int dm_menu_audio_available(void) { return g_audio_menu_method != NULL; }\nint dm_menu_driver_available(void) { return g_driver_menu_method != NULL; }\n", "availability function")
+audio_fn = """static void menu_audio(void) {
+    if (!g_host.vm || !g_host.activity || !g_audio_menu_method) return;   JNIEnv *e = NULL; int attached = 0;
+    if ((*g_host.vm)->GetEnv(g_host.vm, (void **)&e, JNI_VERSION_1_6) != JNI_OK) {
+        if ((*g_host.vm)->AttachCurrentThread(g_host.vm, &e, NULL) != JNI_OK) return;
+        attached = 1;
+    }
+    (*e)->CallVoidMethod(e, g_host.activity, g_audio_menu_method);
+    if ((*e)->ExceptionCheck(e)) { (*e)->ExceptionClear(e); LOG("[menu] audio selection is unavailable"); }
+    if (attached) (*g_host.vm)->DetachCurrentThread(g_host.vm);
+}
+"""
+driver_fn = audio_fn.replace("menu_audio", "menu_driver").replace("g_audio_menu_method", "g_driver_menu_method").replace("openAudioMenu", "openDriverMenu").replace("audio selection", "driver selection")
+f = replace_once(f, audio_fn, audio_fn + driver_fn, "menu callback")
+f = replace_once(f, "    else if (item == OVM_AUDIO) { menu_audio(); }\n",
+                 "    else if (item == OVM_AUDIO) { menu_audio(); }\n    else if (item == OVM_DRIVER) { menu_driver(); }\n", "menu action")
+lookup = 'if (activity_class) g_audio_menu_method = (*env)->GetMethodID(env, activity_class, "openAudioMenu", "()V");'
+replacement = lookup + '\n    if (activity_class) g_driver_menu_method = (*env)->GetMethodID(env, activity_class, "openDriverMenu", "()V");'
+f = f.replace(lookup, replacement)
+front.write_text(f, encoding="utf-8")
+
+v = present.read_text(encoding="utf-8")
+v = replace_once(v, "__attribute__((weak)) int dm_menu_audio_available(void) { return 0; }\n",
+                 "__attribute__((weak)) int dm_menu_audio_available(void) { return 0; }\n__attribute__((weak)) int dm_menu_driver_available(void) { return 0; }\n", "weak availability")
+v = replace_once(v, '    case OVM_AUDIO: return TR("Audio output", "音频输出");\n',
+                 '    case OVM_AUDIO: return TR("Audio output", "音频输出");\n    case OVM_DRIVER: return TR("Vulkan driver", "Vulkan 驱动");\n', "menu label")
+v = replace_once(v, '    case OVM_EXTERNAL_SIZE:\n    case OVM_AUDIO: return TR("Select", "选择");\n',
+                 '    case OVM_EXTERNAL_SIZE:\n    case OVM_AUDIO:\n    case OVM_DRIVER: return TR("Select", "选择");\n', "menu button")
+present.write_text(v, encoding="utf-8")
+
+# Kotlin side: show the installed driver list and save the selected path to this game's env.txt.
+g = activity.read_text(encoding="utf-8")
+g = replace_once(g, "import com.nx.android.data.playback.PackEnvStore\n" if "import com.nx.android.data.playback.PackEnvStore\n" in g else "import com.nx.android.data.PrefsStore\n",
+                 "import com.nx.android.data.PrefsStore\nimport com.nx.android.data.playback.PackEnvStore\n" if "import com.nx.android.data.playback.PackEnvStore\n" not in g else "import com.nx.android.data.playback.PackEnvStore\n",
+                 "PackEnvStore import") if "import com.nx.android.data.playback.PackEnvStore\n" not in g else g
+if "import com.nx.android.domain.drivers.DriverRepository\n" not in g:
+    g = replace_once(g, "import com.nx.android.data.playback.PackEnvStore\n",
+                     "import com.nx.android.data.playback.PackEnvStore\nimport com.nx.android.domain.drivers.DriverRepository\n",
+                     "DriverRepository import")
+g = replace_once(g, "    @Inject lateinit var compiler: RuntimeCompiler\n",
+                 "    @Inject lateinit var compiler: RuntimeCompiler\n    @Inject lateinit var driverRepository: DriverRepository\n",
+                 "driver repository injection")
+g = replace_once(g, "    private var audioMenuOpen by mutableStateOf(false)\n",
+                 "    private var audioMenuOpen by mutableStateOf(false)\n    private var driverMenuOpen by mutableStateOf(false)\n    private var driverSavedNotice by mutableStateOf(false)\n",
+                 "driver dialog state")
+# Draw the driver picker and the restart/shader notice beside the existing in-game overlay.
+needle = """            // 宿主菜单的「声音输出」叫出来的对话框：列系统给的设备，选了经 JNI 送回宿主（立刻切换）
+            if (audioMenuOpen) {
+"""
+dialog = """            if (driverMenuOpen) {
+                val installed = driverRepository.drivers.value
+                AlertDialog(
+                    onDismissRequest = { driverMenuOpen = false },
+                    title = { Text("Controlador Vulkan") },
+                    text = {
+                        Column {
+                            Text("Elige el driver para Mario Kart. El cambio se guarda para el siguiente inicio.")
+                            Button(onClick = { saveGameDriver("") }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Driver del sistema")
+                            }
+                            installed.forEach { driver ->
+                                Button(onClick = { saveGameDriver(driver.library.absolutePath) },
+                                    modifier = Modifier.fillMaxWidth()) {
+                                    Text(driver.label)
+                                }
+                            }
+                            if (installed.isEmpty()) Text("No hay drivers adicionales instalados.")
+                        }
+                    },
+                    confirmButton = {
+                        Button(onClick = { driverMenuOpen = false }) { Text("Cerrar") }
+                    },
+                )
+            }
+            if (driverSavedNotice) {
+                AlertDialog(
+                    onDismissRequest = { driverSavedNotice = false },
+                    title = { Text("Driver guardado") },
+                    text = { Text("Sal del juego y vuelve a iniciarlo para aplicar el driver. El motor podrá reconstruir los shaders y mostrar su progreso durante el arranque.") },
+                    confirmButton = {
+                        Button(onClick = { driverSavedNotice = false }) { Text("Entendido") }
+                    },
+                )
+            }
+            // 宿主菜单的「声音输出」叫出来的对话框：列系统给的设备，选了经 JNI 送回宿主（立刻切换）
+            if (audioMenuOpen) {
+"""
+g = replace_once(g, needle, dialog, "driver picker dialog")
+# Native pause menu calls this method on the UI thread.
+needle = """    /** 宿主菜单的「声音输出」：宿主经 JNI 找到游戏页的这个方法（上游前端的约定），App 弹自己的选设备对话框 */
+    fun openAudioMenu() {
+        runOnUiThread { audioMenuOpen = true }
+    }
+"""
+addition = needle + """
+    /** The in-game pause menu's Vulkan-driver row opens this per-game selector. */
+    fun openDriverMenu() {
+        runOnUiThread {
+            lifecycleScope.launch {
+                driverRepository.refresh()
+                driverMenuOpen = true
+            }
+        }
+    }
+
+    private fun saveGameDriver(driverPath: String) {
+        val pack = packPath?.let(::File)
+        if (pack == null || !pack.isDirectory) {
+            driverMenuOpen = false
+            Toast.makeText(this, "No se encontró el paquete del juego.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val (language, _) = PackEnvStore.current(pack)
+        PackEnvStore.set(pack, language, driverPath)
+        driverMenuOpen = false
+        driverSavedNotice = true
+    }
+"""
+g = replace_once(g, needle, addition, "driver callback methods")
+activity.write_text(g, encoding="utf-8")
+
+# Keep source-level menu layout tests in step with the new row.
+for test in tests:
+    if test.is_file():
+        t = test.read_text(encoding="utf-8")
+        t = t.replace(
+            "ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == -1",
+            "ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == OVM_DRIVER && ov_menu_item(0, 11) == -1",
+        )
+        t = t.replace(
+            "ov_menu_item(0, 8) == OVM_PAD && ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == -1",
+            "ov_menu_item(0, 8) == OVM_PAD && ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == OVM_DRIVER && ov_menu_item(0, 11) == -1",
+        )
+        test.write_text(t, encoding="utf-8")
+
+print("WAA in-game Vulkan-driver picker applied.")
