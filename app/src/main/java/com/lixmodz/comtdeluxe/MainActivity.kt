@@ -318,7 +318,7 @@ private fun ComTDeluxeApp(
     }
     var folder by remember { mutableStateOf(savedFolder) }
     var selectedResolution by remember { mutableStateOf(WaaPeanutsSettingsBridge.resolution(context)) }
-    var selectedFps by remember { mutableIntStateOf(WaaPeanutsSettingsBridge.fpsCap(context)) }
+    var selectedFps by remember { mutableIntStateOf(WaaPeanutsSettingsBridge.fpsCap(context).let { if (it == 30 || it == 60) it else 60 }) }
     var keysReady by remember { mutableStateOf(PeanutsPrefs.hasKeys(context)) }
     var firmwareReady by remember { mutableStateOf(PeanutsPrefs.hasFonts(context)) }
     var buildPercent by remember { mutableIntStateOf(appPrefs.getInt("build_percent", 0)) }
