@@ -110,8 +110,6 @@ android {
     sourceSets {
         getByName("main") {
             // Compile Nx2Arm's real Android runtime, services and resources into this single ComT APK.
-            java.srcDir(rootProject.file("app/src/main/java"))
-            res.srcDir(rootProject.file("app/src/main/res"))
             assets.srcDir(rootProject.file("app/src/main/assets"))
             jniLibs.srcDir(rootProject.file("app/src/main/jniLibs"))
             // The list of the games the porter knows: copied into the assets by the task above
@@ -197,6 +195,7 @@ android {
         implementation("dev.chrisbanes.haze:haze:2.1.0")
         implementation("dev.chrisbanes.haze:haze-blur:2.1.0")
         implementation("androidx.activity:activity-compose:1.13.0")
+        implementation("androidx.documentfile:documentfile:1.0.1")
         // keep these at the version the runtime graph resolves anyway: androidx.core 1.19 brings
         // lifecycle 2.11 in through the family's atomic group constraint, and the compile classpath
         // has to follow. It has to: 2.11 turned ViewModelStore.put's key from String into Object, so
