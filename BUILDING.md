@@ -1,48 +1,47 @@
-# Compilar ComT-Deluxe con Nx2Arm
+# Compilar WAA / ComT-Deluxe con nx2ARM
 
-## Requisitos locales
+## Requisitos
 
 - JDK 17.
-- Python 3.11 o superior.
+- Python 3.12.
 - .NET SDK 10.
-- Android SDK: plataforma 36, Build Tools 36.0.0 y NDK r27c (27.2.12479018).
-- GitHub CLI autenticado para descargar el rootfs público de Nx2Arm.
+- Android SDK: plataforma 36 y 37 Canary, Build Tools 36.0.0, NDK r27c.
+- GitHub CLI autenticado para descargar el payload público de nx2ARM.
 
-Clona con submódulos:
+Clona la rama consolidada con submódulos:
 
 ```bash
-git clone --recurse-submodules https://github.com/Lixmodz/ComT-Deluxe.git
+git clone --branch restore/waa-nx2arm-no-peanuts --recurse-submodules https://github.com/Lixmodz/ComT-Deluxe.git
 cd ComT-Deluxe
-git checkout feature/mario-kart-android-app
 git submodule update --init --recursive
 ```
 
-## Build completo
+## Workflow completo
 
-El workflow `.github/workflows/android-apk.yml` realiza el build completo. En orden:
+Ejecuta **ComT-Deluxe Android runtime APK** desde GitHub Actions. El workflow:
 
-1. Aplica `scripts/patch-nx2arm-runtime.sh` al checkout local del submódulo fijado. El puente agrega el argumento `--vulkan-driver` a `PortService` y `PortRunner`; no modifica ni publica el repositorio upstream.
-2. Descarga el rootfs ARM64 público de Nx2Arm.
-3. Prepara el toolchain, Python, .NET, los módulos y los assets de la app.
-4. Compila `nx_extract` y el cargador Vulkan AdrenoTools.
-5. Finaliza el payload y compila el módulo ComT con las fuentes Android de Nx2Arm incluidas.
-6. Publica `ComT-Deluxe-mario-kart-runtime-debug` como artefacto.
+1. Inicializa el submódulo nx2ARM fijado.
+2. Aplica el puente de driver Vulkan con `scripts/patch-nx2arm-runtime.sh`.
+3. Aplica la marca WAA y los ajustes de interfaz con `scripts/patch-waa-runtime.py`.
+4. Valida integración con `scripts/verify-engine-integration.sh`.
+5. Descarga el rootfs ARM64 público, prepara toolchain, Python, .NET y recursos.
+6. Compila herramientas nativas y payload de nx2ARM.
+7. Copia fuentes Android/recursos de nx2ARM al módulo ComT y compila el APK dedicado.
+8. Publica `ComT-Deluxe-mario-kart-runtime-debug`.
 
-Para ejecutar la verificación de integración desde un checkout con submódulos:
+El build Gradle aislado sin payload no es suficiente. La aplicación necesita el payload completo y las bibliotecas nativas de nx2ARM.
 
-```bash
-bash scripts/patch-nx2arm-runtime.sh
-bash scripts/verify-engine-integration.sh
-```
+## Validación real
 
-El build Gradle aislado sin el payload no genera una app funcional: la app necesita `payload.pkg`, `manifest.json`, `payload-stamp` y `libadrenotools.so` en las ubicaciones de staging de Nx2Arm.
+La validación de integración no demuestra que el juego arranque. Después de instalar el APK en el POCO F7 Ultra:
 
-## Uso y límites
+- Importa tus propios archivos locales de juego, Prod.keys, firmware y driver Vulkan.
+- Ejecuta la preparación y revisa el log completo.
+- Comprueba que se genere un paquete válido con el Title ID `0100152000022000`.
+- Inicia el juego y verifica que supere el logotipo y llegue al menú principal.
 
-- La carpeta y los archivos deben estar accesibles como rutas locales de almacenamiento Android. ComT solicita permiso de acceso a todos los archivos para el flujo de portabilidad.
-- Prod.keys se entrega a Nx2Arm; el firmware ZIP se importa al directorio privado de la app; el driver `.zip` o `.so` se instala en el almacenamiento privado y se pasa por `--vulkan-driver`.
-- Mario Kart 8 Deluxe se intenta con `--experimental` porque el commit fijado no tiene un perfil Android propio. La preparación puede fallar.
-- ComT guarda la ruta del paquete solo después de que Nx2Arm indique `DONE` y el directorio de salida exista. En aperturas posteriores vuelve a pasar el Title ID al lanzador de Nx2Arm.
-- El inicio del juego y la compatibilidad real deben probarse en el POCO F7 Ultra. La compilación del APK por sí sola no demuestra que el juego arranque.
+Si falla, conserva el log y diagnostica la causa; no marques el juego como funcional por una compilación correcta.
 
-No subas dumps, Prod.keys, firmware, RomFS, shaders, partidas ni paquetes generados a GitHub Actions. Conserva los avisos GPL-3.0-or-later y las licencias de terceros de Nx2Arm.
+## Privacidad
+
+No subas dumps, Prod.keys, firmware, RomFS, shaders, partidas ni paquetes generados a GitHub o Actions. Conserva avisos GPL-3.0-or-later y las licencias de terceros de nx2ARM.
