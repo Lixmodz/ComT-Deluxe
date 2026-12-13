@@ -635,6 +635,18 @@ private fun deleteCopiedSourceFiles(context: android.content.Context, treeUri: U
     val root = DocumentFile.fromTreeUri(context, treeUri)
         ?: error("La copia está segura, pero no se pudo abrir la carpeta original para limpiarla.")
     var deleted = 0
+    fun sha256(input: java.io.InputStream): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        input.use { stream ->
+            val buffer = ByteArray(256 * 1024)
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
     fun remove(source: DocumentFile, target: File, depth: Int) {
         require(depth <= 32) { "La carpeta contiene demasiados niveles anidados." }
         for (child in source.listFiles()) {
@@ -646,7 +658,13 @@ private fun deleteCopiedSourceFiles(context: android.content.Context, treeUri: U
                     error("La copia está verificada, pero Android no permitió eliminar una carpeta vacía.")
                 }
             } else if (child.isFile) {
-                require(copied.isFile && copied.length() == child.length()) {
+                require(copied.isFile) {
+                    "Se canceló la limpieza: falta el archivo correspondiente en la copia."
+                }
+                val originalHash = context.contentResolver.openInputStream(child.uri)?.let { sha256(it) }
+                    ?: error("Se canceló la limpieza: no se pudo releer el original.")
+                val copiedHash = sha256(copied.inputStream())
+                require(originalHash == copiedHash) {
                     "Se canceló la limpieza: el original cambió después de verificar la copia."
                 }
                 if (!child.delete()) {
@@ -698,5 +716,9 @@ private fun keepPermission(resolver: android.content.ContentResolver, uri: Uri) 
             uri,
             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         )
-    } catch (_: SecurityException) { }
+    } catch (_: SecurityException) {
+        try {
+            resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: SecurityException) { }
+    }
 }
