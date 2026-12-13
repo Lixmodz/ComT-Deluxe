@@ -151,10 +151,13 @@ class MainActivity : ComponentActivity() {
                     require(stagingFolder.listFiles()?.isNotEmpty() == true) {
                         "La carpeta seleccionada está vacía o no se pudo leer."
                     }
+                    verifyDocumentTreeCopy(this@MainActivity, Uri.parse(gameFolderUri), stagingFolder)
                     gameFolder.deleteRecursively()
                     check(stagingFolder.renameTo(gameFolder)) {
                         "No se pudo finalizar la copia local de la carpeta del juego."
                     }
+                    status("Copia verificada. Eliminando originales de la carpeta seleccionada…")
+                    deleteCopiedSourceFiles(this@MainActivity, Uri.parse(gameFolderUri), gameFolder)
                 }
                 val resourcesDir = File(appFiles, "resources").apply { mkdirs() }
                 val keysFile = File(resourcesDir, "Prod.keys")
@@ -585,6 +588,78 @@ private fun copyDocumentTree(context: android.content.Context, treeUri: Uri, des
     require(copied > 0) { "Folder Game no contiene archivos." }
 }
 
+
+private fun verifyDocumentTreeCopy(context: android.content.Context, treeUri: Uri, destination: File) {
+    val root = DocumentFile.fromTreeUri(context, treeUri)
+        ?: error("No se pudo volver a abrir la carpeta original para verificar la copia.")
+    var checkedFiles = 0
+    fun sha256(input: java.io.InputStream): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        input.use { stream ->
+            val buffer = ByteArray(256 * 1024)
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+    fun verify(source: DocumentFile, target: File, depth: Int) {
+        require(depth <= 32) { "La carpeta contiene demasiados niveles anidados." }
+        val children = source.listFiles()
+        for (child in children) {
+            val name = child.name?.takeIf { it.isNotBlank() && it != "." && it != ".." }
+                ?: error("No se pudo verificar un nombre de archivo.")
+            val copied = File(target, name)
+            if (child.isDirectory) {
+                require(copied.isDirectory) { "Falta una carpeta en la copia: $name" }
+                verify(child, copied, depth + 1)
+            } else if (child.isFile) {
+                require(copied.isFile && copied.length() == child.length()) {
+                    "La copia no coincide en tamaño: $name"
+                }
+                val sourceHash = context.contentResolver.openInputStream(child.uri)?.let { sha256(it) }
+                    ?: error("No se pudo leer el original para verificar: $name")
+                val copiedHash = sha256(copied.inputStream())
+                require(sourceHash == copiedHash) { "La verificación SHA-256 falló: $name" }
+                checkedFiles++
+            }
+        }
+    }
+    verify(root, destination, 0)
+    require(checkedFiles > 0) { "No se encontraron archivos para verificar." }
+}
+
+private fun deleteCopiedSourceFiles(context: android.content.Context, treeUri: Uri, verifiedCopy: File) {
+    val root = DocumentFile.fromTreeUri(context, treeUri)
+        ?: error("La copia está segura, pero no se pudo abrir la carpeta original para limpiarla.")
+    var deleted = 0
+    fun remove(source: DocumentFile, target: File, depth: Int) {
+        require(depth <= 32) { "La carpeta contiene demasiados niveles anidados." }
+        for (child in source.listFiles()) {
+            val name = child.name ?: error("Se encontró un archivo original sin nombre.")
+            val copied = File(target, name)
+            if (child.isDirectory) {
+                remove(child, copied, depth + 1)
+                if (child.listFiles().isEmpty() && !child.delete()) {
+                    error("La copia está verificada, pero Android no permitió eliminar una carpeta vacía.")
+                }
+            } else if (child.isFile) {
+                require(copied.isFile && copied.length() == child.length()) {
+                    "Se canceló la limpieza: el original cambió después de verificar la copia."
+                }
+                if (!child.delete()) {
+                    error("La copia está verificada, pero Android no permitió eliminar el original: $name")
+                }
+                deleted++
+            }
+        }
+    }
+    remove(root, verifiedCopy, 0)
+    require(deleted > 0) { "No se eliminaron originales; se conservaron por seguridad." }
+}
+
 private fun inspectGameFolder(context: android.content.Context, treeUri: Uri): String {
     val root = DocumentFile.fromTreeUri(context, treeUri)
         ?: return "No se pudo abrir la carpeta seleccionada. Vuelve a elegirla."
@@ -619,6 +694,9 @@ private fun inspectGameFolder(context: android.content.Context, treeUri: Uri): S
 
 private fun keepPermission(resolver: android.content.ContentResolver, uri: Uri) {
     try {
-        resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        resolver.takePersistableUriPermission(
+            uri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        )
     } catch (_: SecurityException) { }
 }
