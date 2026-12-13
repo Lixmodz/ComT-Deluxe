@@ -1,13 +1,14 @@
 package com.lixmodz.comtdeluxe
 
 import java.io.File
+import java.nio.file.Files
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PeanutsNativeArtifactValidatorTest {
     private fun fixture(simulated: Boolean = false): Pair<File, File> {
-        val root = createTempDir(prefix = "waa-peanuts-test-")
+        val root = Files.createTempDirectory("waa-peanuts-test-").toFile()
         val pack = File(root, "pack").apply { mkdirs() }
         val libs = File(root, "lib").apply { mkdirs() }
         File(pack, "main.patched.bin").writeText("rewritten")
