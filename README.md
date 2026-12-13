@@ -1,55 +1,46 @@
 # ComT-Deluxe
 
-Port experimental de **Mario Kart 8 Deluxe** para Android, basado en DroidPlay Core 0.8.14.
+**ComT-Deluxe** is a single-game Android launcher project for **Mario Kart 8 Deluxe**. Its technical base is [nx2Arm](https://github.com/zFitness/nx2arm), which already provides the on-device porting pipeline, game library, Vulkan-driver management and game export.
 
-> Este repositorio prepara una compilación individual del motor para el juego. No contiene el juego, firmware, claves ni archivos protegidos.
+This repository is intended to become a focused edition: the ComT-Deluxe home screen should guide the user through Mario Kart 8 Deluxe only, rather than presenting a general multi-game catalogue.
 
-## Objetivo
+> This repository contains source code and compatibility metadata only. It does not contain the game, firmware, keys, saves or extracted copyrighted assets.
 
-Crear una aplicación Android independiente para Mario Kart 8 Deluxe usando el sistema oficial `--game-apk` del motor upstream.
+## Intended phone flow
 
-| Dato | Valor |
+1. **Folder Games** — choose the user's own game dump and any matching updates/DLC.
+2. **Port Game** — run nx2Arm's porter on the Android device and show progress.
+3. **Library** — show the processed Mario Kart 8 Deluxe entry only.
+4. **Vulkan Drivers** — manage available Vulkan drivers and select a compatible driver such as Turnip on Adreno.
+5. **Play / Export APK** — launch the port, and where supported export it as a separately installable game APK.
+
+The upstream phone app already supports the core on-device flow. The dedicated ComT-Deluxe screen, one-game filtering and branding still need implementation; this repository is not yet a finished APK.
+
+## Mario Kart 8 Deluxe profile
+
+| Field | Current source data |
 |---|---|
-| Juego | Mario Kart 8 Deluxe |
 | Title ID | `0100152000022000` |
-| Actualización objetivo | 4.0.1 / v1507328 |
-| Perfil | `vendor/droidplay-core/dm/games/0100152000022000` |
-| ABI | `arm64-v8a` |
-| API gráfica | Vulkan |
-| Dispositivo de prueba | POCO F7 Ultra / Adreno 830 |
+| Profile version | 4.0.0 |
+| Android profile status | Experimental / not yet adapted in the pinned profile |
+| Target device for testing | POCO F7 Ultra, Snapdragon 8 Elite, Adreno 830 |
 
-## Fuente integrada
+The pinned nx2Arm profile contains `game.tsv` and shader metadata, but does **not** contain `android.tsv`. The upstream checklist therefore lists Mario Kart 8 Deluxe as a profile, not as an Android port confirmed playable. ComT-Deluxe must keep it marked experimental until an actual Android build and gameplay test pass.
 
-DroidPlay Core está fijado como submódulo Git en el tag `v0.8.14`, commit `f9c4792d9a86ba67381562739c069f40d037943f`. La carpeta del submódulo contiene el código completo y el perfil original; así evitamos duplicar miles de archivos o alterar el código del motor.
+## Engine source
 
-- [DroidPlay Core v0.8.14](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14)
-- [Perfil original de Mario Kart 8 Deluxe](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14/dm/games/0100152000022000)
+- Repository: [zFitness/nx2arm](https://github.com/zFitness/nx2arm)
+- Pinned release: `v0.4.1-alpha04`
+- Pinned commit: `bc662db87ce50b71b6ba3347a7d7e277a032fc60`
+- Submodule path: `vendor/nx2arm`
+- License: GPL-3.0-or-later for the nx2Arm codebase, with third-party components retaining their own licenses.
 
-## Requisitos del juego
+The release includes standalone game-APK export after a game has been ported. That export is distinct from the ComT-Deluxe launcher APK.
 
-El README del perfil registrado indica que necesita el juego base y las actualizaciones **4.0.0 (v1441792) y 4.0.1 (v1507328)**. No se debe confundir con una prueba Android documentada que utilizó un perfil derivado de 4.0.1.
+## Build and test
 
-Necesitas extraer tus propios archivos de una copia que poseas y usar tus propias claves. Consulta [BUILDING.md](BUILDING.md).
+See [BUILDING.md](BUILDING.md). GitHub Actions validates source integration and metadata only. It must never receive personal game dumps, `prod.keys`, firmware or generated game data packs.
 
-## Compilar localmente
+## Legal and privacy boundaries
 
-En Linux x86_64 con las dependencias de DroidPlay instaladas:
-
-```bash
-export PROD_KEYS="$HOME/keys/prod.keys"
-./scripts/build-game-apk.sh "/ruta/a/tu/carpeta NSP" "./build"
-```
-
-La carpeta de entrada debe contener los archivos del juego y las actualizaciones requeridas. El script también admite un contenedor NUP compatible; en ese caso no se pasa `prod.keys`.
-
-El resultado incluye el APK y un archivo RomFS externo: el perfil documenta un RomFS de unos 12.1 GB, por lo que el wrapper usa `--romfs-beside` para mantener pequeño el APK. El usuario debe seleccionar ese archivo RomFS en el dispositivo.
-
-## GitHub Actions
-
-El workflow valida la configuración y que el submódulo/perfil estén presentes. **No compila el juego ni recibe dumps o claves personales**: la compilación del juego se hace localmente para mantener esos archivos privados.
-
-## Seguridad y licencias
-
-No subas a GitHub, Actions ni artefactos públicos archivos NSP/XCI/NUP, `prod.keys`, firmware, RomFS, DLC, saves privados ni APK que contengan datos del juego.
-
-DroidPlay Core declara licencia MIT; los componentes de terceros conservan sus propias licencias y avisos. ComT-Deluxe no está afiliado a Nintendo.
+Use only game files and keys obtained from your own console and keep them on your own device. Never commit or upload NSP/XCI/NSZ/XCZ files, `prod.keys`, firmware, RomFS, DLC, private saves or generated packs. ComT-Deluxe is not affiliated with Nintendo.
