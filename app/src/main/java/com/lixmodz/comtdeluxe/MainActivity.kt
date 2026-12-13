@@ -156,8 +156,6 @@ class MainActivity : ComponentActivity() {
                     check(stagingFolder.renameTo(gameFolder)) {
                         "No se pudo finalizar la copia local de la carpeta del juego."
                     }
-                    status("Copia verificada. Eliminando originales de la carpeta seleccionada…")
-                    deleteCopiedSourceFiles(this@MainActivity, Uri.parse(gameFolderUri), gameFolder)
                 }
                 val resourcesDir = File(appFiles, "resources").apply { mkdirs() }
                 val keysFile = File(resourcesDir, "Prod.keys")
@@ -250,6 +248,11 @@ class MainActivity : ComponentActivity() {
                 val packPath = portState.dataPath
                 require(packPath.isNotBlank() && isValidMarioKartPack(File(packPath))) {
                     "Nx2Arm terminó, pero el paquete no contiene un manifiesto válido para Mario Kart 8 Deluxe."
+                }
+                status("Recopilación completada y paquete verificado. Comprobando la copia antes de limpiar los originales…")
+                withContext(Dispatchers.IO) {
+                    verifyDocumentTreeCopy(this@MainActivity, Uri.parse(gameFolderUri), gameFolder)
+                    deleteCopiedSourceFiles(this@MainActivity, Uri.parse(gameFolderUri), gameFolder)
                 }
                 getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
                     .putString("prepared_pack_path", File(packPath).canonicalPath).apply()
