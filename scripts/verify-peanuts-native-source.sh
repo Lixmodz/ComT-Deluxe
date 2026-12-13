@@ -55,7 +55,10 @@ grep -q "build-peanuts-native-ondevice-packer:" "$ROOT/.github/workflows/android
 grep -q "ondevice-stage.sh" "$ROOT/.github/workflows/android-apk.yml" || fail "CI does not use the pinned Linux on-device-stage wrapper."
 grep -q "verify-peanuts-ondevice-stage.sh" "$ROOT/.github/workflows/android-apk.yml" || fail "CI does not verify the on-device packer stage."
 grep -q "Download verified Peanuts Native on-device packer stage" "$ROOT/.github/workflows/android-apk.yml" || fail "The APK job does not download the verified on-device packer."
-grep -q "assets/peanuts-native" "$ROOT/.github/workflows/android-apk.yml" || fail "The APK job does not embed the on-device Python/tools payload."
+grep -q 'STAGE="$GITHUB_WORKSPACE/build/peanuts-ondevice/stage"' "$ROOT/.github/workflows/android-apk.yml" || fail "The APK job does not stage the verified on-device Python/tools payload outside source assets."
+grep -q 'build/peanuts-ondevice/stage' "$ROOT/peanuts-runtime/build.gradle.kts" || fail "The Peanuts runtime module does not package the verified on-device stage."
+grep -q 'packPython' "$ROOT/peanuts-runtime/build.gradle.kts" || fail "The Peanuts runtime module does not create python.zip."
+grep -q 'packTools' "$ROOT/peanuts-runtime/build.gradle.kts" || fail "The Peanuts runtime module does not create tools.zip."
 grep -q "libpython3.14.so" "$ROOT/.github/workflows/android-apk.yml" || fail "The APK job does not stage the on-device Python shared library."
 grep -q "unzip -l \"\$APK\"" "$ROOT/.github/workflows/android-apk.yml" || fail "The APK workflow does not verify packaged Peanuts Native entries."
 
