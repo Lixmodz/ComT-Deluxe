@@ -8,7 +8,6 @@ RUNNER="$NX/data/PortRunner.kt"
 
 python3 - "$SERVICE" "$RUNNER" <<'PY'
 from pathlib import Path
-import re
 import sys
 
 service = Path(sys.argv[1])
@@ -37,7 +36,7 @@ if 'const val DRIVER = "driver"' not in s:
             break
     else:
         raise SystemExit("PortService patch anchor missing: BUILD_CORE extra")
-    s = "\\n".join(lines) + "\\n"
+    s = "\n".join(lines) + "\n"
     service.write_text(s)
 
 if 'vulkanDriver: String = ""' not in r:
