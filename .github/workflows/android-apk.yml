@@ -69,7 +69,7 @@ jobs:
         run: |
           cmake --build build/peanuts-mk8d-native --target nxhost_0100152000022000 nxlaunch_0100152000022000 nximport --parallel 2
           mkdir -p build/peanuts-mk8d-libs/arm64-v8a
-          find build/peanuts-mk8d-native -type f \( -name 'libnxhost_0100152000022000.so' -o -name 'libnxlaunch_0100152000022000.so' -o -name 'libnximport.so' \\) -exec cp -v {} build/peanuts-mk8d-libs/arm64-v8a/ \;
+          find build/peanuts-mk8d-native -type f \( -name 'libnxhost_0100152000022000.so' -o -name 'libnxlaunch_0100152000022000.so' -o -name 'libnximport.so' \) -exec cp -v {} build/peanuts-mk8d-libs/arm64-v8a/ \;
           test -s build/peanuts-mk8d-libs/arm64-v8a/libnxhost_0100152000022000.so
           test -s build/peanuts-mk8d-libs/arm64-v8a/libnxlaunch_0100152000022000.so
           test -s build/peanuts-mk8d-libs/arm64-v8a/libnximport.so
