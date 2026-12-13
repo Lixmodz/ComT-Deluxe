@@ -171,7 +171,9 @@ class MainActivity : ComponentActivity() {
                 }
 
                 status("Localizando el dump compatible de Mario Kart 8 Deluxe…")
-                val baseInput = withContext(Dispatchers.IO) { findPeanutsInput(gameFolder) }
+                val inputs = withContext(Dispatchers.IO) { findPeanutsInputs(gameFolder) }
+                val baseInput = inputs.first
+                val updateInput = inputs.second
                 val extension = baseInput.extension.lowercase()
                 if (baseInput.isFile && extension in setOf("nsp", "xci", "nsz", "xcz")) {
                     require(PeanutsPrefs.hasKeys(this@MainActivity)) {
@@ -182,7 +184,7 @@ class MainActivity : ComponentActivity() {
                     MARIO_KART_TITLE_ID,
                     "Mario Kart 8 Deluxe",
                     baseInput,
-                    null,
+                    updateInput,
                     emptyList(),
                     appFiles,
                     null
@@ -209,15 +211,39 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun findPeanutsInput(gameFolder: File): File {
+    /**
+     * Accepts the dedicated Mario Kart base plus its matching update.
+     * The update title ID is the base application ID + 0x800.
+     */
+    private fun findPeanutsInputs(gameFolder: File): Pair<File, File?> {
         val extensions = setOf("nup", "nsp", "xci", "nsz", "xcz")
         val containers = gameFolder.walkTopDown()
             .filter { it.isFile && it.extension.lowercase() in extensions }
             .toList()
-        require(containers.size <= 1) {
-            "Se encontraron varios contenedores. Selecciona la carpeta del dump principal de Mario Kart 8 Deluxe, sin mezclar otros juegos."
+        if (containers.isEmpty()) return gameFolder to null
+
+        val nups = containers.filter { it.extension.equals("nup", ignoreCase = true) }
+        require(nups.isEmpty() || containers.size == 1) {
+            "No mezcles un .nup ya preparado con NSP/NSZ/XCI. Selecciona solo el paquete .nup."
         }
-        return containers.singleOrNull() ?: gameFolder
+        if (nups.size == 1) return nups.single() to null
+
+        fun titleId(file: File): String? =
+            Regex("\\[([0-9A-Fa-f]{16})\\]").find(file.name)?.groupValues?.get(1)?.uppercase()
+
+        val baseFiles = containers.filter {
+            titleId(it) == MARIO_KART_TITLE_ID && it.extension.lowercase() in setOf("nsp", "xci", "nsz", "xcz")
+        }
+        val updateFiles = containers.filter {
+            titleId(it) == MARIO_KART_UPDATE_TITLE_ID && it.extension.lowercase() in setOf("nsp", "nsz", "xci", "xcz")
+        }
+        require(baseFiles.size == 1) {
+            "No se encontró exactamente un juego base de Mario Kart 8 Deluxe (0100152000022000). Revisa el nombre del archivo."
+        }
+        require(updateFiles.size <= 1 && containers.size == baseFiles.size + updateFiles.size) {
+            "Se encontraron archivos adicionales o actualizaciones duplicadas. Deja únicamente la base y su actualización de Mario Kart 8 Deluxe."
+        }
+        return baseFiles.single() to updateFiles.singleOrNull()
     }
 
     private fun buildListener(
