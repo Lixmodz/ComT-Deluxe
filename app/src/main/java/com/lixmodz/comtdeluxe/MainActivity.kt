@@ -531,6 +531,18 @@ private fun ComTDeluxeApp(
                             }
                         }
                     }
+                    OutlinedButton(
+                        onClick = { driverPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(if (driver != null) "CAMBIAR DRIVER VULKAN" else "IMPORTAR DRIVER VULKAN")
+                    }
+                    Text(
+                        if (driver != null) "Driver personalizado instalado y seleccionado para Mario Kart 8 Deluxe." else "Se usará el driver Vulkan del sistema hasta importar uno compatible.",
+                        color = RacingMuted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, tint = RacingMuted)
                         Text("  Perfil exclusivo de Mario Kart 8 Deluxe", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
