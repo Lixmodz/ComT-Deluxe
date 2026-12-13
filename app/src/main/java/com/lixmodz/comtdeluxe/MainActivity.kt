@@ -317,6 +317,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val MARIO_KART_TITLE_ID = "0100152000022000"
+        private const val MARIO_KART_UPDATE_TITLE_ID = "0100152000022800"
     }
 }
 
