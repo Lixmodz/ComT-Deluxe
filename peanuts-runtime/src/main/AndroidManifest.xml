@@ -12,6 +12,18 @@
             android:authorities="${applicationId}.peanuts-bootstrap"
             android:exported="false"
             android:initOrder="100" />
+        <provider
+            android:name=".WaaPeanutsPackBootstrapProvider"
+            android:authorities="${applicationId}.peanuts-pack-bootstrap"
+            android:exported="false"
+            android:process=":pack"
+            android:initOrder="100" />
+        <provider
+            android:name=".WaaPeanutsGameBootstrapProvider"
+            android:authorities="${applicationId}.peanuts-game-bootstrap"
+            android:exported="false"
+            android:process=":peanuts_game"
+            android:initOrder="100" />
         <service
             android:name=".PackService"
             android:exported="false"
