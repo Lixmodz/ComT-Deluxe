@@ -27,8 +27,7 @@ fun define(path: String, key: String): String {
 val buildRows = tsvRows("build").mapNotNull { row ->
     if (row.size < 4) return@mapNotNull null
     val version = Regex("\\d+").find(row[1])?.value ?: row[1]
-    val display = row.getOrNull(2)?.takeIf { it.matches(Regex("\\d+(\\.\\d+)+")) }?.let { " @$it" } ?: ""
-    "$version$display ${row.drop(3).joinToString(" ")}"
+    "$version ${row.drop(3).joinToString(" ")}"
 }
 val shaderInputs = runCatching {
     providers.exec {
