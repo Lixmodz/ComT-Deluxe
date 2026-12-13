@@ -110,6 +110,19 @@ elif 'applicationId = "com.lixmodz.comtdeluxe"' not in g:
     raise SystemExit("Could not locate Android applicationId")
 gradle.write_text(g, encoding="utf-8")
 
-print("ComT-Deluxe single-game patch applied.")
+# The launcher shell is portrait; the separate game activity remains landscape.
+replace_once(
+    "android/app/src/main/AndroidManifest.xml",
+    'android:name=".MainActivity"\\n            android:launchMode="singleTop"\\n            android:screenOrientation="sensorLandscape"',
+    'android:name=".MainActivity"\\n            android:launchMode="singleTop"\\n            android:screenOrientation="portrait"',
+)
+replace_once(
+    "android/app/src/main/java/com/nx/android/MainActivity.kt",
+    "                    if (open) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT\\n"
+    "                    else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE",
+    "                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT",
+)
+
+print("ComT-Deluxe single-game portrait patch applied.")
 print(f"Allowed Title ID: {TITLE_ID}")
 print("Library filter, build validation, app label and package ID are customized.")
