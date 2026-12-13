@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+private const val PREPARED_GAME_PACKAGE = "org.nxnative.game.t0100152000022000"
 private val RacingBg = Color(0xFF090D12)
 private val RacingPanel = Color(0xFF151D26)
 private val RacingLime = Color(0xFFB8F34A)
@@ -55,6 +56,18 @@ private val RacingMuted = Color(0xFF9AA7B5)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Si el paquete nativo dedicado ya está instalado, abrirlo directamente.
+        // El paquete se crea con el builder de DroidPlay Core usando los archivos locales del usuario.
+        if (savedInstanceState == null) {
+            val gameIntent = packageManager.getLaunchIntentForPackage(PREPARED_GAME_PACKAGE)
+            if (gameIntent != null) {
+                startActivity(gameIntent)
+                finish()
+                return
+            }
+        }
+
         val prefs = getSharedPreferences("comt_deluxe", MODE_PRIVATE)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
@@ -99,7 +112,7 @@ private fun ComTDeluxeApp(
             keepPermission(context.contentResolver, uri)
             folder = uri.toString()
             onSave("game_folder", uri.toString())
-            notice = "Carpeta guardada. La preparación automática se habilitará al integrar el motor."
+            notice = "Carpeta guardada. Falta generar e instalar el paquete nativo del juego."
         }
     }
     val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -128,11 +141,7 @@ private fun ComTDeluxeApp(
                 }
             }
 
-            Card(
-                colors = CardDefaults.cardColors(containerColor = RacingPanel),
-                shape = RoundedCornerShape(26.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Rounded.Gamepad, contentDescription = null, tint = RacingLime)
@@ -140,12 +149,8 @@ private fun ComTDeluxeApp(
                     }
                     Text("Mario Kart 8\nDeluxe", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineMedium.lineHeight)
                     Text("Una experiencia dedicada. Un solo juego. Tu biblioteca siempre lista.", color = RacingMuted, style = MaterialTheme.typography.bodyMedium)
-                    Button(
-                        onClick = { folderPicker.launch(null) },
-                        modifier = Modifier.fillMaxWidth().height(54.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = RacingLime, contentColor = Color(0xFF17200A))
-                    ) {
+                    Button(onClick = { folderPicker.launch(null) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = RacingLime, contentColor = Color(0xFF17200A))) {
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                         Text("   FOLDER GAME", fontWeight = FontWeight.ExtraBold)
                     }
@@ -157,16 +162,13 @@ private fun ComTDeluxeApp(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("ESTADO DE LA BIBLIOTECA", style = MaterialTheme.typography.labelMedium, color = RacingLime, fontWeight = FontWeight.Bold)
+                Text("INICIO DIRECTO", style = MaterialTheme.typography.labelMedium, color = RacingLime, fontWeight = FontWeight.Bold)
                 Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(if (folder == null) "Esperando Folder Game" else "Carpeta guardada · Preparación pendiente", fontWeight = FontWeight.Bold)
-                        Text(
-                            if (folder == null) "Selecciona la carpeta del juego para asociarla a ComT-Deluxe."
-                            else "La app conserva el acceso a la carpeta. El análisis, recopilación y arranque real requieren integrar el runtime de DroidPlay Core.",
-                            color = RacingMuted, style = MaterialTheme.typography.bodySmall
-                        )
-                        Text("No se mostrará como listo ni se iniciará el juego hasta que el motor esté conectado y valide los archivos.", color = RacingMuted, style = MaterialTheme.typography.labelSmall)
+                        Text("Comprobación automática al abrir ComT-Deluxe", fontWeight = FontWeight.Bold)
+                        Text("Si está instalado el paquete nativo dedicado de Mario Kart 8 Deluxe, ComT-Deluxe lo abre directamente. Si no está instalado, permanece aquí.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(if (folder == null) "Estado: falta seleccionar Folder Game." else "Estado: carpeta guardada; falta crear e instalar el paquete nativo del juego.",
+                            color = RacingMuted, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -184,7 +186,7 @@ private fun ComTDeluxeApp(
                         Icon(Icons.Rounded.Settings, contentDescription = null, tint = RacingLime)
                         Text("AJUSTES", fontWeight = FontWeight.Bold)
                     }
-                    Text("Configuración de pantalla, rendimiento, controles y opciones gráficas. Los controles funcionales se conectarán con el motor en la siguiente fase.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                    Text("Configuración de pantalla, rendimiento, controles y opciones gráficas. Los controles funcionales se conectarán con el motor.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, tint = RacingMuted)
                         Text("  Perfil exclusivo de Mario Kart 8 Deluxe", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
@@ -194,7 +196,7 @@ private fun ComTDeluxeApp(
 
             Text(notice, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(8.dp))
-            Text("COMT-DELUXE  •  BUILD DE INTERFAZ 0.2", color = RacingMuted, style = MaterialTheme.typography.labelSmall)
+            Text("COMT-DELUXE  •  BUILD DE INTERFAZ 0.3", color = RacingMuted, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
