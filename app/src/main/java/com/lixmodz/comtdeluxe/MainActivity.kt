@@ -110,9 +110,10 @@ class MainActivity : ComponentActivity() {
                     savedDriver = prefs.getString("driver_uri", null),
                     savedKeys = prefs.getString("keys_uri", null),
                     savedFirmware = prefs.getString("firmware_uri", null),
+                    savedResolution = prefs.getString("resolution_mode", "720p") ?: "720p",
                     portState = portState,
                     onSave = { key, value -> prefs.edit().putString(key, value).apply() },
-                    onPrepare = { gameFolder, keysUri, report -> prepareAndLaunch(gameFolder, keysUri, report) }
+                    onPrepare = { gameFolder, keysUri, resolutionMode, report -> prepareAndLaunch(gameFolder, keysUri, resolutionMode, report) }
                 )
             }
         }
@@ -127,6 +128,7 @@ class MainActivity : ComponentActivity() {
     private fun prepareAndLaunch(
         gameFolderUri: String,
         keysUri: String,
+        resolutionMode: String,
         report: (String, Boolean) -> Unit
     ) {
         lifecycleScope.launch {
@@ -248,13 +250,24 @@ class MainActivity : ComponentActivity() {
                 }
                 getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
                     .putString("prepared_pack_path", File(packPath).canonicalPath).apply()
-                status("Paquete de Mario Kart verificado. Abriendo el runtime…")
+                applyDisplayMode(resolutionMode)
+                status("Paquete de Mario Kart verificado. Modo ${resolutionMode.uppercase()} aplicado. Abriendo el runtime…")
                 launchMarioKart()
                 status("Paquete preparado. Se solicitó el inicio de Mario Kart 8 Deluxe.", true)
             } catch (error: Exception) {
                 status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
             }
         }
+    }
+
+    private fun applyDisplayMode(mode: String) {
+        // Nx2Arm reads DM_OPMODE at game startup: 0 = handheld (720p), 1 = docked (1080p).
+        val envFile = File(getExternalFilesDir(null) ?: filesDir, "env.txt")
+        val existing = if (envFile.isFile) envFile.readLines() else emptyList()
+        val updated = existing.filterNot { it.substringBefore('=').trim() == "DM_OPMODE" }.toMutableList()
+        updated.add("DM_OPMODE=" + if (mode == "1080p") "1" else "0")
+        envFile.parentFile?.mkdirs()
+        envFile.writeText(updated.joinToString("\\n", postfix = "\\n"))
     }
 
     private fun launchMarioKart() {
@@ -283,15 +296,17 @@ private fun ComTDeluxeApp(
     savedDriver: String?,
     savedKeys: String?,
     savedFirmware: String?,
+    savedResolution: String,
     portState: PortState,
     onSave: (String, String) -> Unit,
-    onPrepare: (String, String, (String, Boolean) -> Unit) -> Unit
+    onPrepare: (String, String, String, (String, Boolean) -> Unit) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var folder by remember { mutableStateOf(savedFolder) }
     var driver by remember { mutableStateOf(savedDriver) }
     var keys by remember { mutableStateOf(savedKeys) }
     var firmware by remember { mutableStateOf(savedFirmware) }
+    var resolutionMode by remember { mutableStateOf(savedResolution) }
     var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu copia del juego.") }
     var preparing by remember { mutableStateOf(false) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
@@ -403,7 +418,7 @@ private fun ComTDeluxeApp(
                             val keyFile = keys
                             if (gameFolder != null && keyFile != null && !preparing) {
                                 preparing = true
-                                onPrepare(gameFolder, keyFile) { message, done ->
+                                onPrepare(gameFolder, keyFile, resolutionMode) { message, done ->
                                     notice = message
                                     if (done) preparing = false
                                 }
@@ -468,7 +483,14 @@ private fun ComTDeluxeApp(
                         Icon(Icons.Rounded.Settings, contentDescription = null, tint = RacingLime)
                         Text("AJUSTES", fontWeight = FontWeight.Bold)
                     }
-                    Text("Configuración de pantalla, rendimiento, controles y opciones gráficas. Los controles funcionales se conectarán con el motor.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                    Text("Resolución de salida del modo de juego. 720p usa modo portátil; 1080p usa modo acoplado.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (resolutionMode == "720p") Button(onClick = { resolutionMode = "720p"; onSave("resolution_mode", "720p") }, modifier = Modifier.weight(1f)) { Text("720p · 1280×720") }
+                        else OutlinedButton(onClick = { resolutionMode = "720p"; onSave("resolution_mode", "720p") }, modifier = Modifier.weight(1f)) { Text("720p · 1280×720") }
+                        if (resolutionMode == "1080p") Button(onClick = { resolutionMode = "1080p"; onSave("resolution_mode", "1080p") }, modifier = Modifier.weight(1f)) { Text("1080p · 1920×1080") }
+                        else OutlinedButton(onClick = { resolutionMode = "1080p"; onSave("resolution_mode", "1080p") }, modifier = Modifier.weight(1f)) { Text("1080p · 1920×1080") }
+                    }
+                    Text("Seleccionado: $resolutionMode. Se aplicará en el próximo proceso de preparación/inicio.", color = RacingMuted, style = MaterialTheme.typography.labelSmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, tint = RacingMuted)
                         Text("  Perfil exclusivo de Mario Kart 8 Deluxe", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
