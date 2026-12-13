@@ -79,6 +79,13 @@ jobs:
           python3 packaging/android-apk/build_nx_extract.py
           python3 packaging/android-apk/build_adrenotools.py --out "$CACHE/assets/tool/tools/adrenotools" --jni-out "$CACHE/jniLibs/arm64-v8a"
           python3 packaging/android-apk/build_assets.py --out "$CACHE/assets" --apk-out "$CACHE/apk-assets" --finalize
+      - name: Stage Nx2Arm Android source and resources in ComT app
+        run: |
+          mkdir -p app/src/main/java app/src/main/res
+          cp -a vendor/nx2arm/android/app/src/main/java/. app/src/main/java/
+          cp -a vendor/nx2arm/android/app/src/main/res/. app/src/main/res/
+          test -f app/src/main/java/com/nx/android/PortService.kt
+          test -f app/src/main/java/com/nx/android/domain/environment/EnvironmentSetup.kt
       - name: Configure Nx2Arm settings to build the ComT app module
         run: |
           SETTINGS="$GITHUB_WORKSPACE/vendor/nx2arm/android/settings.gradle.kts"
