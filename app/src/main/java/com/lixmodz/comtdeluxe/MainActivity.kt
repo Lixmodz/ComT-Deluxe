@@ -309,6 +309,15 @@ private fun ComTDeluxeApp(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
+    val appPrefs = remember(context) { context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE) }
+    var pendingBuildId by remember { mutableIntStateOf(appPrefs.getInt("pending_build_id", 0)) }
+    DisposableEffect(appPrefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "pending_build_id") pendingBuildId = appPrefs.getInt("pending_build_id", 0)
+        }
+        appPrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { appPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     var folder by remember { mutableStateOf(savedFolder) }
     var selectedResolution by remember { mutableStateOf(WaaPeanutsSettingsBridge.resolution(context)) }
     var selectedFps by remember { mutableIntStateOf(WaaPeanutsSettingsBridge.fpsCap(context)) }
@@ -318,9 +327,26 @@ private fun ComTDeluxeApp(
     var keys by remember { mutableStateOf(savedKeys) }
     var firmware by remember { mutableStateOf(savedFirmware) }
     var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu copia del juego.") }
-    var preparing by remember { mutableStateOf(false) }
+    var startingPreparation by remember { mutableStateOf(false) }
+    val preparing = startingPreparation || pendingBuildId > 0
+    var preparationFailed by remember { mutableStateOf(false) }
+    var lastAttempt by remember { mutableStateOf<String?>(null) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
     val profile = remember { runCatching { MarioKartProfile.load(context) }.getOrNull() }
+
+    fun beginPreparation(gameFolderUri: String, keyUri: String?) {
+        if (preparing) return
+        startingPreparation = true
+        preparationFailed = false
+        notice = "Iniciando la preparación automática de Mario Kart 8 Deluxe…"
+        onPrepare(gameFolderUri, keyUri.orEmpty()) { message, done ->
+            notice = message
+            if (done) {
+                startingPreparation = false
+                preparationFailed = !message.startsWith("Preparación completada")
+            }
+        }
+    }
 
     LaunchedEffect(folder) {
         folderSummary = if (folder == null) {
@@ -337,9 +363,19 @@ private fun ComTDeluxeApp(
             context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).edit()
                 .remove("prepared_pack_path").apply()
             onSave("game_folder", uri.toString())
-            notice = "Carpeta guardada. Lista para Peanuts Native."
+            preparationFailed = false
+            notice = "Carpeta guardada. La preparación de Peanuts Native comenzará automáticamente."
         }
     }
+    LaunchedEffect(folder, keys, pendingBuildId) {
+        val attempt = if (folder == null) null else "$folder|$keys"
+        val prepared = appPrefs.getString("prepared_pack_path", null)
+        if (attempt != null && attempt != lastAttempt && pendingBuildId == 0 && !preparing && prepared.isNullOrBlank()) {
+            lastAttempt = attempt
+            beginPreparation(folder!!, keys)
+        }
+    }
+
     val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
@@ -386,28 +422,24 @@ private fun ComTDeluxeApp(
                     }
                     Text("Mario Kart 8\nDeluxe", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineMedium.lineHeight)
                     Text("Una experiencia dedicada. Un solo juego. Tu biblioteca siempre lista.", color = RacingMuted, style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = { folderPicker.launch(null) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
+                    Button(onClick = { folderPicker.launch(null) }, enabled = !preparing, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = RacingLime, contentColor = Color(0xFF17200A))) {
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                         Text("   FOLDER GAME", fontWeight = FontWeight.ExtraBold)
                     }
-                    Button(
-                        onClick = {
-                            val gameFolder = folder
-                            if (gameFolder != null && !preparing) {
-                                preparing = true
-                                onPrepare(gameFolder, keys.orEmpty()) { message, done ->
-                                    notice = message
-                                    if (done) preparing = false
-                                }
-                            }
-                        },
-                        enabled = folder != null && !preparing,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
-                    ) {
-                        Text(if (preparing) "PREPARANDO MARIO KART 8 DELUXE…" else "PREPARAR Y JUGAR", fontWeight = FontWeight.Bold)
+                    if (preparing) {
+                        Text("PREPARANDO MARIO KART 8 DELUXE AUTOMÁTICAMENTE…", color = RacingLime, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                    } else if (preparationFailed && folder != null) {
+                        Button(
+                            onClick = { beginPreparation(folder!!, keys) },
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
+                        ) {
+                            Text("REINTENTAR PREPARACIÓN", fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        Text("Al seleccionar la carpeta, WAA prepara el juego y lo abre automáticamente al terminar.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
