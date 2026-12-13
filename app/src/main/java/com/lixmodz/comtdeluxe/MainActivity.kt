@@ -262,12 +262,13 @@ class MainActivity : ComponentActivity() {
 
     private fun applyDisplayMode(mode: String) {
         // Nx2Arm reads DM_OPMODE at game startup: 0 = handheld (720p), 1 = docked (1080p).
-        val envFile = File(getExternalFilesDir(null) ?: filesDir, "env.txt")
+        // Nx2Arm exports HOME as filesDir/home; its Android override is HOME/Documents/env.txt.
+        val envFile = File(File(filesDir, "home/Documents"), "env.txt")
         val existing = if (envFile.isFile) envFile.readLines() else emptyList()
         val updated = existing.filterNot { it.substringBefore('=').trim() == "DM_OPMODE" }.toMutableList()
         updated.add("DM_OPMODE=" + if (mode == "1080p") "1" else "0")
         envFile.parentFile?.mkdirs()
-        envFile.writeText(updated.joinToString("\\n", postfix = "\\n"))
+        envFile.writeText(updated.joinToString("\n", postfix = "\n"))
     }
 
     private fun launchMarioKart() {
