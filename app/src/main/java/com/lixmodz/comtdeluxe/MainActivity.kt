@@ -351,7 +351,7 @@ private fun ComTDeluxeApp(
             notice = "Carpeta guardada. La preparación de Peanuts Native comenzará automáticamente."
         }
     }
-    LaunchedEffect(folder, keys, pendingBuildId) {
+    LaunchedEffect(folder, keys, pendingBuildId, lastAttempt) {
         val attempt = if (folder == null) null else "$folder|$keys"
         val prepared = appPrefs.getString("prepared_pack_path", null)
         if (attempt != null && attempt != lastAttempt && pendingBuildId == 0 && !preparing && prepared.isNullOrBlank()) {
