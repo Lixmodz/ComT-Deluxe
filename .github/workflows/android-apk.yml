@@ -71,7 +71,11 @@ jobs:
           python3 packaging/android-apk/build_adrenotools.py --out "$CACHE/assets/tool/tools/adrenotools" --jni-out "$CACHE/jniLibs/arm64-v8a"
           python3 packaging/android-apk/build_assets.py --out "$CACHE/assets" --apk-out "$CACHE/apk-assets" --finalize
       - name: Build the dedicated ComT-Deluxe APK with the real runtime
-        run: vendor/nx2arm/android/gradlew -p "$GITHUB_WORKSPACE" :app:assembleDebug --console=plain
+        run: |
+          GRADLEW="$GITHUB_WORKSPACE/vendor/nx2arm/android/gradlew"
+          SETTINGS="$GITHUB_WORKSPACE/settings.gradle.kts"
+          "$GRADLEW" --project-dir "$GITHUB_WORKSPACE" --settings-file "$SETTINGS" projects --console=plain
+          "$GRADLEW" --project-dir "$GITHUB_WORKSPACE" --settings-file "$SETTINGS" :app:assembleDebug --console=plain
       - name: Upload ComT-Deluxe runtime APK
         uses: actions/upload-artifact@v4
         with:
