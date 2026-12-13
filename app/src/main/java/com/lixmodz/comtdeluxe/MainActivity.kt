@@ -41,6 +41,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
+import androidx.documentfile.provider.DocumentFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -106,13 +109,22 @@ private fun ComTDeluxeApp(
     var keys by remember { mutableStateOf(savedKeys) }
     var firmware by remember { mutableStateOf(savedFirmware) }
     var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu copia del juego.") }
+    var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
+
+    LaunchedEffect(folder) {
+        folderSummary = if (folder == null) {
+            "Aún no se ha analizado ninguna carpeta."
+        } else {
+            withContext(Dispatchers.IO) { inspectGameFolder(context, Uri.parse(folder)) }
+        }
+    }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             keepPermission(context.contentResolver, uri)
             folder = uri.toString()
             onSave("game_folder", uri.toString())
-            notice = "Carpeta guardada. Falta generar e instalar el paquete nativo del juego."
+            notice = "Carpeta guardada. Comprobando archivos; la preparación del motor aún no está integrada."
         }
     }
     val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -167,8 +179,9 @@ private fun ComTDeluxeApp(
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Comprobación automática al abrir ComT-Deluxe", fontWeight = FontWeight.Bold)
                         Text("Si está instalado el paquete nativo dedicado de Mario Kart 8 Deluxe, ComT-Deluxe lo abre directamente. Si no está instalado, permanece aquí.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
-                        Text(if (folder == null) "Estado: falta seleccionar Folder Game." else "Estado: carpeta guardada; falta crear e instalar el paquete nativo del juego.",
+                        Text(if (folder == null) "Estado: falta seleccionar Folder Game." else "Estado: carpeta seleccionada; revisión local completada.",
                             color = RacingMuted, style = MaterialTheme.typography.labelSmall)
+                        Text(folderSummary, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -216,6 +229,38 @@ private fun ResourceCard(title: String, description: String, selected: Boolean, 
                 Text(if (selected) "Cambiar" else "Añadir")
             }
         }
+    }
+}
+
+private fun inspectGameFolder(context: android.content.Context, treeUri: Uri): String {
+    val root = DocumentFile.fromTreeUri(context, treeUri)
+        ?: return "No se pudo abrir la carpeta seleccionada. Vuelve a elegirla."
+    var files = 0
+    var containers = 0
+    var extractedFiles = 0
+    val stack = ArrayDeque<Pair<DocumentFile, Int>>()
+    stack.add(root to 0)
+    while (stack.isNotEmpty() && files < 20000) {
+        val (directory, depth) = stack.removeLast()
+        if (depth > 12) continue
+        val children = try { directory.listFiles() } catch (_: Exception) { emptyArray() }
+        for (child in children) {
+            if (child.isDirectory) {
+                stack.add(child to depth + 1)
+            } else if (child.isFile) {
+                files++
+                val name = child.name?.lowercase().orEmpty()
+                if (name.endsWith(".nsp") || name.endsWith(".xci") || name.endsWith(".nsz") || name.endsWith(".xcz") || name.endsWith(".nup")) containers++
+                if (name.endsWith(".nca")) extractedFiles++
+            }
+            if (files >= 20000) break
+        }
+    }
+    val limitNote = if (files >= 20000) " (revisión limitada a 20 000 archivos)" else ""
+    return when {
+        containers > 0 -> "Revisión: $files archivos; $containers contenedor(es) de juego detectado(s)$limitNote. Esto solo verifica nombres: todavía no prepara ni inicia el juego."
+        extractedFiles > 0 -> "Revisión: $files archivos; $extractedFiles archivo(s) NCA detectado(s)$limitNote. Esto solo verifica nombres: todavía no prepara ni inicia el juego."
+        else -> "Revisión: $files archivos; no se reconoció un contenedor compatible ni archivos NCA$limitNote. Comprueba que elegiste la carpeta correcta."
     }
 }
 
