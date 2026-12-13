@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x402000" android:required="false" />
 
     <!-- The game files, the ports it makes and the .NET SDK it downloads are on the shared storage. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
@@ -28,6 +29,8 @@
     <application
         android:name=".NxApp"
         android:allowBackup="false"
+        android:allowNativeHeapPointerTagging="false"
+        android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="ComT-Deluxe"
