@@ -43,7 +43,7 @@ val rewriter = runCatching {
     Regex("'([^']+)'").findAll(tuple).joinToString(" ") { it.groupValues[1] }
 }.getOrDefault("unknown")
 val xlateSource = upstream.resolve("dm/gfx/tools/dmsh_chain.lock").takeIf { it.isFile }
-    ?.readLines()?.firstOrNull { it.startsWith("xlate_source\\t") }?.substringAfter('\\t') ?: "unknown"
+    ?.readLines()?.firstOrNull { it.startsWith("xlate_source\t") }?.substringAfter('\t') ?: "unknown"
 val abiCompatFor = define("dm/gfx/vk_android/vka_abi_compat.h", "VKA_ABI_COMPAT_FOR")
 val abiCompat = if (abiCompatFor == define("dm/gfx/nvn/dmsh_chain_vk.h", "DMSH_VK_ABI")) {
     define("dm/gfx/vk_android/vka_abi_compat.h", "DMSH_VK_ABI_COMPAT")
@@ -54,7 +54,7 @@ val profileRow = listOf(
     "29650",
     shaderInputs,
     buildRows.joinToString(";")
-).joinToString("\\t")
+).joinToString("\t")
 
 val generatedAssets = layout.buildDirectory.dir("generated/peanuts-assets")
 val packAssets = generatedAssets.map { it.dir("pack") }
