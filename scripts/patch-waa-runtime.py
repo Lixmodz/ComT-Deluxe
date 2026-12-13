@@ -318,4 +318,20 @@ for test in tests:
                       "ov_menu_item(1, 14) == OVM_EXTERNAL_SIZE && ov_menu_item(1, 15) == OVM_DRIVER")
         test.write_text(t, encoding="utf-8")
 
+
+
+# Route the foreground build notification back to the ComT/WAA launcher, never Nx2Arm's UI.
+# The launcher observes the same application-scoped PortState and renders live stage/progress/time.
+service = nxroot / "android/app/src/main/java/com/nx/android/PortService.kt"
+service_text = service.read_text(encoding="utf-8")
+old_tap = """            Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, 1)
+                .putExtra(MainActivity.EXTRA_BUILD_ID, port.buildId)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),"""
+new_tap = """            Intent(this, com.lixmodz.comtdeluxe.MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),"""
+if old_tap not in service_text:
+    raise SystemExit("WAA notification routing anchor missing in Nx2Arm PortService.kt")
+service_text = service_text.replace(old_tap, new_tap, 1)
+service.write_text(service_text, encoding="utf-8")
+
 print("WAA in-game Vulkan-driver picker applied.")
