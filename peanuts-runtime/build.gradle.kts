@@ -61,9 +61,13 @@ val packAssets = generatedAssets.map { it.dir("pack") }
 val stage = waaRoot.resolve("app/src/main/assets/peanuts-native")
 
 val packPython by tasks.registering(Zip::class) {
-    from(stage.resolve("python"))
+    from(stage.resolve("python")) {
+        exclude("**/__pycache__/**", "**/site-packages/zbic.*", "**/site-packages/zbic-*/**")
+    }
     archiveFileName.set("python.zip")
     destinationDirectory.set(packAssets)
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
     doFirst {
         check(stage.resolve("python/lib/python3.14").isDirectory) {
             "Peanuts Native on-device Python stage is missing. Build/download WAA-peanuts-native-mk8d-ondevice-packer first."
@@ -72,23 +76,46 @@ val packPython by tasks.registering(Zip::class) {
 }
 val packTools by tasks.registering(Zip::class) {
     from(upstream) {
-        include("scripts/**", "dm/**", "peanuts/**", "peanuts-docs/**", "android/**", "pyproject.toml")
+        include("scripts/*.py", "dm/tools/*.py", "dm/games/*.py", "dm/gfx/nvn/*.h")
+        include("dm/peanuts/profile/mod_memory.tsv", "dm/peanuts/profile/gen_runtime_profile.py")
+        include("dm/peanuts/nsp_romfs.py", "dm/peanuts/reuse/*.py", "dm/peanuts/mods/*.py")
+        include("dm/tools/rewriter_equiv/*", "dm/tools/sdk_patches.tsv")
+        include("dm/games/$gameId/**", "dm/games/*/patches.py", "dm/games/*/patches.tsv")
+        exclude("dm/games/$gameId/README.md", "dm/games/$gameId/vk_prewarm.bin", "dm/games/$gameId/vk_programs.bin", "dm/games/$gameId/pc_build.tsv")
+        exclude("dm/games/*/mod_ports/**", "dm/games/*/thread_cuts.py")
+        include("dm/gfx/tools/*.py", "dm/gfx/tools/*.lock", "dm/gfx/tools/*.metal", "dm/gfx/tools/*.tsv")
+        include("dm/gfx/tools/dmsh_xlate/Program.cs", "dm/gfx/tools/dmsh_xlate/*.csproj")
+        include("dm/ios/tools/ios_metal.py", "dm/third_party/ryujinx/src/**/*.cs", "dm/third_party/ryujinx/src/**/*.csproj")
+        include("dm/gfx/tools/dmsh_xlate_android/*.cs", "dm/gfx/tools/dmsh_xlate_android/*.csproj")
+        include("dm/gfx/tools/vk_android_spv_native/spvn.c", "dm/tools/rwspin_native/rwspin.c")
+        exclude("**/bin/**", "**/obj/**", "**/__pycache__/**", "**/.DS_Store")
     }
     archiveFileName.set("tools.zip")
     destinationDirectory.set(packAssets)
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
     doFirst {
         check(upstream.resolve("scripts/pack_android.py").isFile) {
             "Pinned Peanuts Native source is missing from vendor/peanuts-native."
         }
+        check(gameTsv.isFile) { "The pinned Mario Kart 8 Deluxe profile is missing." }
     }
 }
 val writePackerVersion by tasks.registering {
     val versionFile = packAssets.get().file("version.txt")
     outputs.file(versionFile)
+    dependsOn(packPython, packTools)
     doLast {
+        val dir = packAssets.get().asFile
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        listOf("python.zip", "tools.zip").forEach { name ->
+            digest.update(name.toByteArray(Charsets.UTF_8))
+            digest.update(dir.resolve(name).readBytes())
+        }
+        val version = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
         val f = versionFile.get().asFile
         f.parentFile.mkdirs()
-        f.writeText("1dcca1655e777e1a\n")
+        f.writeText("$version\n")
     }
 }
 
