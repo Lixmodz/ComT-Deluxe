@@ -8,6 +8,7 @@ import dev.nxnative.android.AppStorage
 import dev.nxnative.android.GameActivity as PeanutsGameActivity
 import dev.nxnative.android.WaaPeanutsDriverBridge
 import dev.nxnative.android.WaaPeanutsGameBridge
+import dev.nxnative.android.WaaPeanutsSettingsBridge
 import dev.peanuts.PeanutsPrefs
 import dev.peanuts.build.BuildListener
 import dev.peanuts.build.BuildPipeline
@@ -309,6 +310,10 @@ private fun ComTDeluxeApp(
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var folder by remember { mutableStateOf(savedFolder) }
+    var selectedResolution by remember { mutableStateOf(WaaPeanutsSettingsBridge.resolution(context)) }
+    var selectedFps by remember { mutableIntStateOf(WaaPeanutsSettingsBridge.fpsCap(context)) }
+    var selectedGraphics by remember { mutableIntStateOf(WaaPeanutsSettingsBridge.graphicsMode(context)) }
+    val graphicsModes = remember { WaaPeanutsSettingsBridge.graphicsModes().toList() }
     var driver by remember { mutableStateOf(savedDriver) }
     var keys by remember { mutableStateOf(savedKeys) }
     var firmware by remember { mutableStateOf(savedFirmware) }
@@ -456,7 +461,43 @@ private fun ComTDeluxeApp(
                         Icon(Icons.Rounded.Settings, contentDescription = null, tint = RacingLime)
                         Text("AJUSTES", fontWeight = FontWeight.Bold)
                     }
-                    Text("Configuración de pantalla, rendimiento, controles y opciones gráficas. Los controles funcionales se conectarán con el motor.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                    Text("Estos ajustes se guardan en el motor Peanuts Native y también se comparten con su panel dentro del juego.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                    Text("RESOLUCIÓN", color = RacingLime, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf("720p" to "1280x720", "1080p" to "1920x1080", "1440p" to "2560x1440").forEach { (label, value) ->
+                            OutlinedButton(onClick = {
+                                selectedResolution = value
+                                WaaPeanutsSettingsBridge.resolution(context, value)
+                                notice = "Resolución $label guardada. Se aplica al siguiente inicio."
+                            }, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
+                                Text(label)
+                            }
+                        }
+                    }
+                    Text("LÍMITE DE FPS", color = RacingLime, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(60, 30, 20, 15, 0).forEach { fps ->
+                            OutlinedButton(onClick = {
+                                selectedFps = fps
+                                WaaPeanutsSettingsBridge.fpsCap(context, fps)
+                                notice = if (fps == 0) "Límite de FPS: perfil del juego." else "Límite de FPS: $fps."
+                            }, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
+                                Text(if (fps == 0) "Auto" else "$fps")
+                            }
+                        }
+                    }
+                    Text("ESCALADO GRÁFICO", color = RacingLime, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        graphicsModes.forEachIndexed { index, mode ->
+                            OutlinedButton(onClick = {
+                                selectedGraphics = index
+                                WaaPeanutsSettingsBridge.graphicsMode(context, index)
+                                notice = "Escalado gráfico guardado: $mode."
+                            }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
+                                Text(if (selectedGraphics == index) "✓  $mode" else mode)
+                            }
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, tint = RacingMuted)
                         Text("  Perfil exclusivo de Mario Kart 8 Deluxe", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
