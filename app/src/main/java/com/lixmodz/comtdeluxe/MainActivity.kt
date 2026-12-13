@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
         }
         val preparedPack = prefs.getString("prepared_pack_path", null)
         if (!preparedPack.isNullOrBlank() && isValidMarioKartPack(File(preparedPack))) {
-            window.decorView.post { launchMarioKart() }
+            window.decorView.post { applyDisplayMode(prefs.getString("resolution_mode", "720p") ?: "720p"); launchMarioKart() }
         } else if (!preparedPack.isNullOrBlank()) {
             prefs.edit().remove("prepared_pack_path").apply()
         }
