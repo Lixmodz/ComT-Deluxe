@@ -24,42 +24,16 @@ if 'const val DRIVER = "driver"' not in s:
          '            buildCore: String = "",\n            vulkanDriver: String = "",\n'),
         ('            if (buildCore.isNotBlank()) i.putExtra(BUILD_CORE, buildCore)\n',
          '            if (buildCore.isNotBlank()) i.putExtra(BUILD_CORE, buildCore)\n            if (vulkanDriver.isNotBlank()) i.putExtra(DRIVER, vulkanDriver)\n'),
-    import re
-    pattern = r'(?m)^(\\s*)intent\\.getStringExtra\\(BUILD_CORE\\) \\?: "",    ]
+    ]
     for old, new in pairs:
         if old not in s:
             raise SystemExit(f"PortService patch anchor missing: {old!r}")
         s = s.replace(old, new, 1)
-    service.write_text(s)
-
-if 'vulkanDriver: String = ""' not in r:
-    pairs = [
-        ('        buildCore: String = "",\n        onEnd: () -> Unit,\n',
-         '        buildCore: String = "",\n        vulkanDriver: String = "",\n        onEnd: () -> Unit,\n'),
-        ('            sharedFont, firmware, mtReplay, lowMem, buildCore)\n',
-         '            sharedFont, firmware, mtReplay, lowMem, buildCore, vulkanDriver)\n'),
-        ('                     lowMem: Boolean = false, buildCore: String = ""): List<String> {\n',
-         '                     lowMem: Boolean = false, buildCore: String = "", vulkanDriver: String = ""): List<String> {\n'),
-        ('            if (buildCore.isNotBlank()) args += listOf("--config", buildCore.trim())\n',
-         '            if (buildCore.isNotBlank()) args += listOf("--config", buildCore.trim())\n            if (vulkanDriver.isNotBlank()) args += listOf("--vulkan-driver", vulkanDriver.trim())\n'),
-    ]
-    for old, new in pairs:
-        if old not in r:
-            raise SystemExit(f"PortRunner patch anchor missing: {old!r}")
-        r = r.replace(old, new, 1)
-    runner.write_text(r)
-
-print("Nx2Arm bridge patch applied (firmware already supported; Vulkan driver argument added).")
-PY
-
-    s, count = re.subn(pattern, lambda m: m.group(0) + "\\n" + m.group(1) + 'intent.getStringExtra(DRIVER) ?: "",', s, count=1)
-    if count != 1:
+    pattern = re.compile(r'(?m)^(\\s*)intent\\.getStringExtra\\(BUILD_CORE\\) \\?: "",$')
+    match = pattern.search(s)
+    if not match:
         raise SystemExit("PortService patch anchor missing: BUILD_CORE extra")
-    ]
-    for old, new in pairs:
-        if old not in s:
-            raise SystemExit(f"PortService patch anchor missing: {old!r}")
-        s = s.replace(old, new, 1)
+    s = s[:match.end()] + "\\n" + match.group(1) + 'intent.getStringExtra(DRIVER) ?: "",' + s[match.end():]
     service.write_text(s)
 
 if 'vulkanDriver: String = ""' not in r:
@@ -79,5 +53,5 @@ if 'vulkanDriver: String = ""' not in r:
         r = r.replace(old, new, 1)
     runner.write_text(r)
 
-print("Nx2Arm bridge patch applied (firmware already supported; Vulkan driver argument added).")
+print("Nx2Arm bridge patch applied.")
 PY
