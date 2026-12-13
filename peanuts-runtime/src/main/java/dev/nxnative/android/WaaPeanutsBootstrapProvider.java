@@ -6,7 +6,7 @@ import android.database.Cursor;
 import android.net.Uri;
 
 /** Initializes the upstream runtime in every Android process without replacing WAA's Hilt Application. */
-public final class WaaPeanutsBootstrapProvider extends ContentProvider {
+public class WaaPeanutsBootstrapProvider extends ContentProvider {
     @Override public boolean onCreate() {
         if (getContext() != null) {
             PathUtil.app = getContext().getApplicationContext();
