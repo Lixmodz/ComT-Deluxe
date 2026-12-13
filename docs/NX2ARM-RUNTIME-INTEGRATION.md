@@ -1,61 +1,52 @@
 # Nx2Arm runtime integration — ComT-Deluxe
 
-## Pinned source
-
-ComT-Deluxe pins the upstream Nx2Arm repository as a Git submodule:
+## Source and license
 
 - Repository: https://github.com/zFitness/nx2arm
-- Ref: `arm-quick`
+- Pinned ref: `arm-quick`
 - Commit: `ac679f3aa1a3d6b41d590e409c692a04e8734bf5`
-- Local path: `vendor/nx2arm`
+- Submodule: `vendor/nx2arm`
 - License: GPL-3.0-or-later for the phone app; retain upstream notices and third-party licenses.
 
-The submodule is a source dependency, not yet a linked Android library. The current ComT APK does not execute Nx2Arm code merely because the submodule is present.
+The ComT Android module compiles Nx2Arm's Java/Kotlin sources, resources and assets into the same application ID (`com.lixmodz.comtdeluxe`). The manifest uses Nx2Arm's `NxApp` application class and foreground services while keeping ComT's portrait activity as the only launcher entry.
 
-## Why Nx2Arm is the on-device backend
+## Connected on-device flow
 
-The upstream Android app already has the mechanism this project needs:
+ComT's activity is a Hilt entry point and uses the actual Nx2Arm application graph:
 
-1. It unpacks its Linux root filesystem, Python runtime, ARM64 toolchain and porter into app-private storage.
-2. The Android foreground service runs `python -m porter.phone_cli port ... --app` on the phone.
-3. The phone porter extracts the player's own game files, rewrites the title, translates shaders, builds the Android host and writes a data pack.
-4. The app launches the game from that data pack; it does not build a separate game APK.
+1. `EnvironmentSetup` unpacks/validates the staged Linux rootfs, Python, ARM64 toolchain and .NET environment in app-private storage.
+2. ComT resolves the selected local game folder and Prod.keys path. The app asks for Android all-files access because Nx2Arm's porter consumes real filesystem paths.
+3. The selected Vulkan driver (`.zip` or `.so`) is installed through `DriverRepository`; the selected firmware ZIP is unpacked through `FirmwareRepository`.
+4. ComT starts `PortService`. Nx2Arm runs `python -m porter.phone_cli port ... --app` on the phone. A small, reproducible patch adds a `vulkanDriver` intent extra and forwards `--vulkan-driver` through `PortRunner`; firmware forwarding already exists upstream.
+5. ComT waits for the terminal `PortState`, requires `DONE`, and checks that the reported data-pack directory exists before saving it.
+6. ComT launches Nx2Arm's `MainActivity` with `GameShortcuts.ACTION` and the Mario Kart 8 Deluxe title ID. Nx2Arm's own library/launch gate resolves the pack and starts its game activity. Later ComT launches use the saved pack path to request the same route directly.
 
-Relevant upstream files:
+The app does not use an unrelated external package or mark a folder URI as a prepared game. A successful APK build is not proof of successful game preparation or gameplay.
 
-- `android/app/build.gradle.kts` — Android application and staged runtime assets.
-- `android/app/src/main/java/com/nx/android/PortService.kt` — foreground port service.
-- `android/app/src/main/java/com/nx/android/data/PortRunner.kt` — launches the phone porter.
-- `porter/phone_port.py` and `porter/phone_cli.py` — on-device porting pipeline.
-- `packaging/android-apk/build_apk.sh` and `build_assets.py` — build the APK and its large runtime payload.
+## Build payload
 
-The payload is not a small Gradle dependency. It includes a Linux rootfs, a compiler toolchain, Python modules, .NET components and native Vulkan/runtime pieces. A real integration must carry and initialize this payload, not merely copy Kotlin classes.
+The payload is not a small Gradle dependency. The workflow downloads the public Nx2Arm rootfs release, builds/stages the toolchain and Python modules, builds `nx_extract` with the .NET SDK, builds the AdrenoTools Vulkan loader, finalizes the assets and compiles ComT with those assets.
 
-## Mario Kart 8 Deluxe profile status
+The bridge script modifies only the checked-out submodule working tree in CI. The pinned upstream gitlink remains unchanged.
+
+## Mario Kart 8 Deluxe compatibility
 
 Title ID: `0100152000022000`.
 
-The pinned Nx2Arm tree has the game's `game.tsv` and shader/profile data, but **does not contain** `nxnative/dm/games/0100152000022000/android.tsv`. Upstream's `docs/PORT_CHECKLIST.md` says a game without `android.tsv` is not yet ported to Android; the porter can try it with `--experimental`, but it may fail.
+The pinned Nx2Arm tree has `game.tsv` and shader/profile data but no `android.tsv`. The upstream checklist says a game without `android.tsv` is not yet ported to Android; the porter may attempt it with `--experimental`, but it may fail.
 
-A separate Android profile candidate was found in shirai91/nx2android PR #146 (commit `b4f797d`). That profile reports testing on a Galaxy S24 Ultra / Snapdragon 8 Gen 3, not on this POCO. It is not part of the pinned Nx2Arm source and must not be represented as an already validated Nx2Arm port.
+A separate candidate profile from shirai91/nx2android PR #146 (commit `b4f797d`) reports testing on a Galaxy S24 Ultra / Snapdragon 8 Gen 3 / Adreno 750. It is not in the pinned Nx2Arm tree and is not validated on the POCO F7 Ultra. ComT therefore keeps the game status experimental and does not claim confirmed compatibility.
 
-## Integration sequence
+## Current validation
 
-1. Build the Nx2Arm phone app and payload from the pinned source, with all upstream licenses/notices.
-2. Bring its on-device porter and runtime into the ComT app process/task; do not rely on an unrelated installed app or a fake package-launch shortcut.
-3. Restrict the library and build flow to title ID `0100152000022000`, while retaining the portrait ComT home and landscape game activity.
-4. Import a matching profile package locally and run the game's port through the on-device pipeline. Game dumps, keys, firmware, shader caches, saves and generated packs must stay on the user's device.
-5. Only mark the game prepared after the upstream porter exits successfully and the expected data-pack manifest validates.
-6. On later launches, validate the local pack and launch the game directly; if validation fails, return to preparation.
+- [x] Nx2Arm source pinned and compiled as part of the ComT app source set.
+- [x] ComT calls the real `PortService` and observes `PortState`.
+- [x] Prod.keys path is passed to the phone porter.
+- [x] Firmware ZIP import is connected to `FirmwareRepository`.
+- [x] Vulkan driver import is connected to `DriverRepository`; the bridge forwards `--vulkan-driver`.
+- [x] Successful port state and an existing data-pack directory are required before direct launch is recorded.
+- [ ] Full ComT APK build with the staged payload must pass in Actions.
+- [ ] Mario Kart 8 Deluxe experimental port must complete successfully on the POCO F7 Ultra.
+- [ ] The game must launch and be tested on the device.
 
-## Current state
-
-- [x] Nx2Arm source pinned as `vendor/nx2arm`.
-- [x] Candidate Android profile metadata is available in ComT assets.
-- [x] The ComT Kotlin app can parse that metadata.
-- [ ] Nx2Arm runtime/payload is not yet linked to ComT.
-- [ ] Mario Kart 8 Deluxe has no Android profile in the pinned Nx2Arm branch.
-- [ ] No on-device port has been run from ComT.
-- [ ] No playable ComT APK has been produced or device-tested.
-
-Do not call the app playable until the final two device-side steps pass on the target POCO.
+Game dumps, keys, firmware, saves, shaders and generated data packs remain on the player's device and are never uploaded to CI.
