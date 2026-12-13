@@ -288,10 +288,17 @@ jobs:
           unzip -l "$APK" > build/waa-apk-contents.txt
           grep -q 'assets/peanuts-native/python/lib/python3.14/os.py' build/waa-apk-contents.txt
           grep -q 'assets/peanuts-native/bin/dm_pack_cli' build/waa-apk-contents.txt
+          grep -q 'assets/pack/python.zip' build/waa-apk-contents.txt
+          grep -q 'assets/pack/tools.zip' build/waa-apk-contents.txt
+          grep -q 'assets/pack/version.txt' build/waa-apk-contents.txt
           grep -q 'lib/arm64-v8a/libpython3.14.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnxpack.so' build/waa-apk-contents.txt
           grep -q 'lib/arm64-v8a/libnxhost_0100152000022000.so' build/waa-apk-contents.txt
           grep -q 'lib/arm64-v8a/libnxlaunch_0100152000022000.so' build/waa-apk-contents.txt
           grep -q 'lib/arm64-v8a/libnximport.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnxadreno.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libhook_impl.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libmain_hook.so' build/waa-apk-contents.txt
       - name: Upload ComT-Deluxe runtime APK
         uses: actions/upload-artifact@v4
         with:
