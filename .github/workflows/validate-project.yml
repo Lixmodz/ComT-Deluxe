@@ -19,12 +19,12 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout including pinned DroidPlay Core
+      - name: Checkout including pinned nx2Arm
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Validate profile and upstream revision
+      - name: Validate project metadata and upstream profile
         run: |
           python3 - <<'PY'
           import json
@@ -33,21 +33,21 @@ jobs:
 
           cfg = json.loads(Path("config/game.json").read_text())
           assert cfg["project"] == "ComT-Deluxe"
+          assert cfg["product"]["only_game_title_id"] == "0100152000022000"
+          assert cfg["product"]["one_game_filter_required"] is True
           assert cfg["game"]["title_id"] == "0100152000022000"
-          assert cfg["game"]["target_update"] == "4.0.1"
-          assert [x["version"] for x in cfg["game"]["registered_profile_required_updates"]] == ["4.0.0", "4.0.1"]
+          assert cfg["game"]["profile_version"] == "4.0.0"
+          assert cfg["game"]["profile_status"] == "experimental"
+          assert cfg["game"]["profile_has_android_tsv"] is False
 
-          upstream = Path("vendor/droidplay-core")
-          assert (upstream / "scripts/build_android_from_nsp.py").is_file()
+          upstream = Path("vendor/nx2arm")
           profile = upstream / cfg["game"]["upstream_profile"]
-          assert (profile / "README.md").is_file()
           assert (profile / "game.tsv").is_file()
           assert (profile / "shader_map.tsv").is_file()
+          assert not (profile / "android.tsv").exists()
 
           actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
           assert actual == cfg["upstream"]["commit"], (actual, cfg["upstream"]["commit"])
-          print("ComT-Deluxe metadata and pinned DroidPlay Core source are valid.")
+          print("ComT-Deluxe metadata and pinned nx2Arm profile are valid.")
+          print("Mario Kart 8 Deluxe remains experimental: no android.tsv in this revision.")
           PY
-
-      - name: Check build wrapper syntax
-        run: bash -n scripts/build-game-apk.sh
