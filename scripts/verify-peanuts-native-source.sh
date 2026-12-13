@@ -45,6 +45,10 @@ grep -q 'pack.tsv' "$VALIDATOR" || fail "Validator does not inspect the upstream
 grep -q 'simulated' "$VALIDATOR" || fail "Validator does not reject simulated packs."
 grep -q 'libnxhost_' "$VALIDATOR" || fail "Validator does not require the ARM64 host."
 grep -q 'libnxlaunch_' "$VALIDATOR" || fail "Validator does not require the JNI launcher."
+grep -q 'libnximport.so' "$VALIDATOR" || fail "Validator does not require the JNI importer."
+grep -q 'NX_GAMES=0100152000022000' "$ROOT/.github/workflows/android-apk.yml" || fail "The Android native build is not pinned to Mario Kart 8 Deluxe."
+grep -q 'WAA-peanuts-native-mk8d-arm64-runtime' "$ROOT/.github/workflows/android-apk.yml" || fail "The ARM64 runtime artifact is not staged for APK packaging."
+grep -q 'libnximport.so' "$ROOT/.github/workflows/android-apk.yml" || fail "The APK workflow does not stage the importer library."
 
 echo "[6/6] Checking the mirrored WAA profile..."
 WAA_PROFILE="$ROOT/app/src/main/assets/profiles/mario-kart-8-deluxe/peanuts-game.tsv"
