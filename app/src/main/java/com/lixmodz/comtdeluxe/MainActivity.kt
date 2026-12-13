@@ -387,7 +387,16 @@ private fun ComTDeluxeApp(
                         )
                         val elapsed = if (portState.startedAt > 0L) ((clockNow - portState.startedAt).coerceAtLeast(0L) / 1000L) else 0L
                         val elapsedText = "%02d:%02d:%02d".format(elapsed / 3600, (elapsed % 3600) / 60, elapsed % 60)
-                        Text("Progreso: ${(portState.progress.coerceIn(0f, 1f) * 100).toInt()}%  ·  Tiempo transcurrido: $elapsedText",
+                        val progressNow = portState.progress.coerceIn(0f, 1f)
+                        val remainingSeconds = if (progressNow > 0.01f && progressNow < 1f) {
+                            (elapsed * (1f - progressNow) / progressNow).toLong()
+                        } else null
+                        val remainingText = remainingSeconds?.let {
+                            "%02d:%02d:%02d".format(it / 3600, (it % 3600) / 60, it % 60)
+                        } ?: "calculando…"
+                        Text("Progreso: ${(progressNow * 100).toInt()}%  ·  Tiempo transcurrido: $elapsedText",
+                            color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        Text("Tiempo restante estimado: $remainingText (aproximado según el progreso actual)",
                             color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                         if (portState.stageStep.isNotBlank()) Text(portState.stageStep, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                         if (portState.log.isNotEmpty()) {
