@@ -16,10 +16,8 @@ import com.nx.android.domain.environment.EnvironmentSetup
 import com.nx.android.domain.porting.PortPhase
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.io.File
 import android.net.Uri
@@ -85,7 +83,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // No se lanza un paquete externo: el runtime Nx2Arm aún no está integrado en este proceso.
+        // ComT uses the pinned Nx2Arm application runtime in this same APK.
 
         val prefs = getSharedPreferences("comt_deluxe", MODE_PRIVATE)
         setContent {
