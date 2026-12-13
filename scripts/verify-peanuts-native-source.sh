@@ -7,6 +7,7 @@ PROFILE="$PN/dm/games/$TITLE_ID/game.tsv"
 ANDROID_APP="$PN/android/app"
 VALIDATOR="$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/PeanutsNativeArtifactValidator.kt"
 TEST="$ROOT/app/src/test/java/com/lixmodz/comtdeluxe/PeanutsNativeArtifactValidatorTest.kt"
+STAGE_CHECK="$ROOT/scripts/verify-peanuts-ondevice-stage.sh"
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
 echo "[1/6] Checking the pinned Peanuts Native source..."
@@ -41,6 +42,7 @@ grep -q 'pack_android.py' "$PN/android/README.md" || fail "Upstream Android pack
 echo "[5/6] Checking WAA's real-artifact readiness gate..."
 [[ -s "$VALIDATOR" ]] || fail "WAA Peanuts Native artifact validator is missing."
 [[ -s "$TEST" ]] || fail "WAA Peanuts Native artifact validator tests are missing."
+[[ -s "$STAGE_CHECK" ]] || fail "The on-device packer stage verifier is missing."
 grep -q 'pack.tsv' "$VALIDATOR" || fail "Validator does not inspect the upstream pack manifest."
 grep -q 'simulated' "$VALIDATOR" || fail "Validator does not reject simulated packs."
 grep -q 'libnxhost_' "$VALIDATOR" || fail "Validator does not require the ARM64 host."
@@ -49,6 +51,9 @@ grep -q 'libnximport.so' "$VALIDATOR" || fail "Validator does not require the JN
 grep -q 'NX_GAMES=0100152000022000' "$ROOT/.github/workflows/android-apk.yml" || fail "The Android native build is not pinned to Mario Kart 8 Deluxe."
 grep -q 'WAA-peanuts-native-mk8d-arm64-runtime' "$ROOT/.github/workflows/android-apk.yml" || fail "The ARM64 runtime artifact is not staged for APK packaging."
 grep -q 'libnximport.so' "$ROOT/.github/workflows/android-apk.yml" || fail "The APK workflow does not stage the importer library."
+grep -q "build-peanuts-native-ondevice-packer:" "$ROOT/.github/workflows/android-apk.yml" || fail "CI does not build the on-device packer."
+grep -q "ondevice-stage.sh" "$ROOT/.github/workflows/android-apk.yml" || fail "CI does not use the pinned Linux on-device-stage wrapper."
+grep -q "verify-peanuts-ondevice-stage.sh" "$ROOT/.github/workflows/android-apk.yml" || fail "CI does not verify the on-device packer stage."
 
 echo "[6/6] Checking the mirrored WAA profile..."
 WAA_PROFILE="$ROOT/app/src/main/assets/profiles/mario-kart-8-deluxe/peanuts-game.tsv"
