@@ -35,6 +35,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -68,6 +69,7 @@ private fun ComTDeluxeApp(
     savedFirmware: String?,
     onSave: (String, String) -> Unit
 ) {
+    val context = LocalContext.current
     var folder by remember { mutableStateOf(savedFolder) }
     var driver by remember { mutableStateOf(savedDriver) }
     var keys by remember { mutableStateOf(savedKeys) }
@@ -76,20 +78,20 @@ private fun ComTDeluxeApp(
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            keepPermission(uri)
+            keepPermission(context.contentResolver, uri)
             folder = uri.toString()
             onSave("game_folder", uri.toString())
             notice = "Folder Game guardada. La integración del proceso de recopilación todavía está pendiente."
         }
     }
     val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) { keepPermission(uri); driver = uri.toString(); onSave("driver_uri", uri.toString()) }
+        if (uri != null) { keepPermission(context.contentResolver, uri); driver = uri.toString(); onSave("driver_uri", uri.toString()) }
     }
     val keysPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) { keepPermission(uri); keys = uri.toString(); onSave("keys_uri", uri.toString()) }
+        if (uri != null) { keepPermission(context.contentResolver, uri); keys = uri.toString(); onSave("keys_uri", uri.toString()) }
     }
     val firmwarePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) { keepPermission(uri); firmware = uri.toString(); onSave("firmware_uri", uri.toString()) }
+        if (uri != null) { keepPermission(context.contentResolver, uri); firmware = uri.toString(); onSave("firmware_uri", uri.toString()) }
     }
 
     Scaffold(
@@ -184,10 +186,8 @@ private fun ResourceCard(title: String, description: String, selected: Boolean, 
     }
 }
 
-private fun keepPermission(uri: Uri) {
+private fun keepPermission(resolver: android.content.ContentResolver, uri: Uri) {
     try {
-        // SAF provider may grant only the read flag for this URI.
-        // Persisting it lets the app reuse the selected resource after restart.
-        // The calling Activity's resolver is used by the launcher callback owner.
+        resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     } catch (_: SecurityException) { }
 }
