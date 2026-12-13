@@ -6,6 +6,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.nx.android.PortService
 import dev.nxnative.android.AppStorage
 import dev.nxnative.android.GameActivity as PeanutsGameActivity
+import dev.nxnative.android.WaaPeanutsDriverBridge
 import dev.peanuts.build.BuildListener
 import dev.peanuts.build.BuildPipeline
 import dev.peanuts.build.BuildRequest
@@ -238,6 +239,7 @@ private fun ComTDeluxeApp(
     onPrepare: (String, String, (String, Boolean) -> Unit) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
     var folder by remember { mutableStateOf(savedFolder) }
     var driver by remember { mutableStateOf(savedDriver) }
     var keys by remember { mutableStateOf(savedKeys) }
@@ -266,7 +268,21 @@ private fun ComTDeluxeApp(
         }
     }
     val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) { keepPermission(context.contentResolver, uri); driver = uri.toString(); onSave("driver_uri", uri.toString()); notice = "Referencia del driver guardada." }
+        if (uri != null) {
+            scope.launch {
+                notice = "Instalando y comprobando el driver Vulkan…"
+                try {
+                    val label = withContext(Dispatchers.IO) {
+                        WaaPeanutsDriverBridge.installAndSelect(context, uri, "0100152000022000")
+                    }
+                    driver = uri.toString()
+                    onSave("driver_uri", uri.toString())
+                    notice = "Driver instalado y seleccionado: $label. Se aplicará al próximo inicio del juego."
+                } catch (error: Exception) {
+                    notice = "No se pudo instalar el driver: ${error.message ?: error.javaClass.simpleName}"
+                }
+            }
+        }
     }
     val keysPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) { keepPermission(context.contentResolver, uri); keys = uri.toString(); onSave("keys_uri", uri.toString()); notice = "Referencia de Prod.keys guardada." }
