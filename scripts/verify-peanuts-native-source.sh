@@ -65,4 +65,4 @@ WAA_PROFILE="$ROOT/app/src/main/assets/profiles/mario-kart-8-deluxe/peanuts-game
 cmp -s "$PROFILE" "$WAA_PROFILE" || fail "WAA profile asset differs from the pinned upstream profile."
 
 echo "OK: source, profile, and strict artifact-readiness gate are present."
-echo "NOTE: WAA still needs the upstream Android adapter/host wiring and on-device end-to-end validation before switching engines."
+echo "NOTE: WAA's upstream Android adapter is wired in source; the final APK build and on-device end-to-end validation are still required."
