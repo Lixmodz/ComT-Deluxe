@@ -123,6 +123,25 @@ replace_once(
     "                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT",
 )
 
+# Limit the separately imported profile archive to Mario Kart 8 Deluxe only.
+# nx2Arm normally packages every supported title; ComT-Deluxe must ship a one-title profile.
+assets_builder = ENGINE / "packaging/android-apk/build_assets.py"
+builder_source = assets_builder.read_text(encoding="utf-8")
+old_profiles = "    profiles_manifest, profiles_zip = cut_profiles(REPO / 'nxnative/dm/games', profiles_out(cache))"
+new_profiles = (
+    "    selected_profiles = cache / 'comt-selected-profiles'\n"
+    "    if selected_profiles.exists():\n"
+    "        shutil.rmtree(selected_profiles)\n"
+    "    selected_profiles.mkdir(parents=True, exist_ok=True)\n"
+    "    shutil.copytree(REPO / 'nxnative/dm/games' / '0100152000022000', "
+    "selected_profiles / '0100152000022000')\n"
+    "    profiles_manifest, profiles_zip = cut_profiles(selected_profiles, profiles_out(cache))"
+)
+if old_profiles not in builder_source:
+    raise SystemExit("Could not locate the upstream game-profile packaging step")
+builder_source = builder_source.replace(old_profiles, new_profiles, 1)
+assets_builder.write_text(builder_source, encoding="utf-8")
+
 print("ComT-Deluxe single-game portrait patch applied.")
 print(f"Allowed Title ID: {TITLE_ID}")
 print("Library filter, build validation, app label and package ID are customized.")
