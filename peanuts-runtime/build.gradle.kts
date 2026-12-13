@@ -126,8 +126,8 @@ android {
     defaultConfig {
         minSdk = 28
         // Peanuts Native Java sources consume these generated BuildConfig fields.
-        versionCode = 1
-        versionName = "1.1"
+        buildConfigField("String", "VERSION_NAME", quoted("1.1"))
+        buildConfigField("int", "VERSION_CODE", "1")
         buildConfigField("String", "NX_PROFILES", quoted(profileRow))
         buildConfigField("String", "NX_COMMIT", quoted("1dcca1655e777e1a9b49eac05f1b83c46c879e5e"))
         buildConfigField("String", "NX_BRANCH", quoted("waa-peanuts-native"))
