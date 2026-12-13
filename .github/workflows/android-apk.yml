@@ -51,7 +51,7 @@ jobs:
       - name: Set up Android SDK and NDK r27c
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018'
+          packages: 'platform-tools platforms;android-37 build-tools;36.0.0 ndk;27.2.12479018'
       - name: Download Nx2Arm runtime root filesystem
         env:
           GH_TOKEN: ${{ github.token }}
