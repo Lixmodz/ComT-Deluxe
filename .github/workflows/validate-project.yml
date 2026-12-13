@@ -24,6 +24,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Apply ComT-Deluxe single-game Android customization
+        run: python3 scripts/apply-comt-patch.py
+
       - name: Validate project metadata and upstream profile
         run: |
           python3 - <<'PY'
@@ -50,4 +53,14 @@ jobs:
           assert actual == cfg["upstream"]["commit"], (actual, cfg["upstream"]["commit"])
           print("ComT-Deluxe metadata and pinned nx2Arm profile are valid.")
           print("Mario Kart 8 Deluxe remains experimental: no android.tsv in this revision.")
+          app = upstream / "android/app/src/main"
+          library = (app / "java/com/nx/android/feature/library/LibraryScreen.kt").read_text()
+          builds = (app / "java/com/nx/android/feature/builds/BuildsScreen.kt").read_text()
+          strings = (app / "res/values/strings.xml").read_text()
+          gradle = (upstream / "android/app/build.gradle.kts").read_text()
+          assert "ComTGame.TITLE_ID" in library
+          assert "isComTGame" in builds
+          assert "comt_wrong_game" in strings
+          assert 'applicationId = "com.lixmodz.comtdeluxe"' in gradle
+          print("ComT-Deluxe single-game UI patch applied and verified.")
           PY
