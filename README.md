@@ -53,3 +53,16 @@ El workflow valida la configuración y que el submódulo/perfil estén presentes
 No subas a GitHub, Actions ni artefactos públicos archivos NSP/XCI/NUP, `prod.keys`, firmware, RomFS, DLC, saves privados ni APK que contengan datos del juego.
 
 DroidPlay Core declara licencia MIT; los componentes de terceros conservan sus propias licencias y avisos. ComT-Deluxe no está afiliado a Nintendo.
+
+
+## Flujo de inicio solicitado
+
+La aplicación está diseñada para un solo título y debe seguir esta secuencia:
+
+1. En el primer inicio, el usuario elige **Folder Game** mediante el selector de carpetas de Android.
+2. El runtime analiza y prepara los archivos localmente, conservando el progreso y los datos preparados en el almacenamiento privado de la app.
+3. Solo cuando el runtime confirma que la preparación terminó correctamente, ComT-Deluxe inicia Mario Kart 8 Deluxe automáticamente.
+4. En aperturas posteriores, ComT-Deluxe consulta al runtime si los datos preparados siguen válidos. Si lo están, solicita el inicio directo sin repetir la preparación.
+5. Si faltan datos o la validación falla, vuelve al estado de preparación y explica qué debe corregirse.
+
+La interfaz Android conserva las referencias SAF a la carpeta y a los recursos seleccionados. También se añadió `MarioKartStartupCoordinator`, que define la secuencia y el contrato entre la app y el motor. **Este contrato todavía no es un runtime funcional**: la implementación Android de DroidPlay Core, la preparación real y el lanzamiento del proceso siguen pendientes. La app no debe marcar el juego como preparado ni simular un arranque hasta que esa integración responda correctamente.
