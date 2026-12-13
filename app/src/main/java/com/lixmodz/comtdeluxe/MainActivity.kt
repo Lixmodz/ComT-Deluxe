@@ -328,6 +328,13 @@ private fun ComTDeluxeApp(
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
     val profile = remember { runCatching { MarioKartProfile.load(context) }.getOrNull() }
 
+    LaunchedEffect(Unit) {
+        if (WaaPeanutsSettingsBridge.fpsCap(context) != 30 && WaaPeanutsSettingsBridge.fpsCap(context) != 60) {
+            WaaPeanutsSettingsBridge.fpsCap(context, 60)
+            selectedFps = 60
+        }
+    }
+
     fun beginPreparation(gameFolderUri: String, keyUri: String?) {
         if (preparing) return
         startingPreparation = true
