@@ -7,6 +7,7 @@ on:
       - 'app/**'
       - 'scripts/**'
       - 'vendor/droidplay-core'
+      - 'vendor/nx2arm'
       - '.gitmodules'
       - '*.gradle.kts'
       - 'gradle.properties'
@@ -16,7 +17,7 @@ jobs:
   validate-engine:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout with DroidPlay Core
+      - name: Checkout with Nx2Arm and reference sources
         uses: actions/checkout@v4
         with:
           submodules: recursive
