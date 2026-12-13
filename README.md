@@ -44,3 +44,8 @@ See [BUILDING.md](BUILDING.md). GitHub Actions validates source integration and 
 ## Legal and privacy boundaries
 
 Use only game files and keys obtained from your own console and keep them on your own device. Never commit or upload NSP/XCI/NSZ/XCZ files, `prod.keys`, firmware, RomFS, DLC, private saves or generated packs. ComT-Deluxe is not affiliated with Nintendo.
+
+
+## Current implementation branch
+
+The `nx2arm-single-game` branch replaces the previous DroidPlay Core experiment with the pinned nx2Arm phone-side porter. The first milestone is source integration and profile validation; the ComT-branded, single-game Android UI and a tested APK are still pending.
