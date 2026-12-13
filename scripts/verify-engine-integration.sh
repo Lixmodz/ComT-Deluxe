@@ -1,38 +1,39 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
 ENGINE="$ROOT/vendor/droidplay-core"
 TITLE_ID="0100152000022000"
-
-fail() {
-  echo "ERROR: $*" >&2
-  exit 1
-}
-
-echo "[1/5] Comprobando submódulo DroidPlay Core..."
-[[ -f "$ENGINE/.git" || -d "$ENGINE/.git" ]] || fail "Submódulo no inicializado. Ejecuta: git submodule update --init --recursive"
+fail() { echo "ERROR: $*" >&2; exit 1; }
+echo "[1/6] Comprobando submódulo DroidPlay Core..."
+[[ -f "$ENGINE/.git" || -d "$ENGINE/.git" ]] || fail "Submódulo no inicializado."
 [[ -f "$ENGINE/scripts/build_android_from_nsp.py" ]] || fail "Falta el constructor Android upstream."
-[[ -f "$ENGINE/dm/android/tools/build_apk.py" ]] || fail "Falta el empaquetador APK upstream."
-
-echo "[2/5] Comprobando perfil dedicado de Mario Kart 8 Deluxe..."
+[[ -f "$ENGINE/dm/android/tools/build_apk.py" ]] || fail "Falta el empaquetador Android upstream."
+echo "[2/6] Comprobando perfil dedicado..."
 PROFILE="$ENGINE/dm/games/$TITLE_ID"
-[[ -d "$PROFILE" ]] || fail "No existe el perfil $TITLE_ID."
-[[ -f "$PROFILE/README.md" ]] || fail "El perfil no contiene README.md."
-grep -Rqs "$TITLE_ID" "$PROFILE" || fail "El perfil no parece corresponder al Title ID esperado."
-
-echo "[3/5] Comprobando contrato de aplicación individual..."
-grep -q -- "--game-apk" "$ENGINE/dm/android/tools/build_apk.py" || fail "El empaquetador no declara --game-apk."
-grep -q -- "--romfs-beside" "$ENGINE/scripts/build_android_from_nsp.py" || fail "El constructor no declara --romfs-beside."
-
-echo "[4/5] Comprobando wrapper local..."
-bash -n "$ROOT/scripts/build-game-apk.sh" || fail "El wrapper tiene errores de sintaxis."
-grep -q 'build_android_from_nsp.py' "$ROOT/scripts/build-game-apk.sh" || fail "El wrapper no llama al constructor upstream."
-
-echo "[5/5] Comprobando que los datos privados no se incluyan por accidente..."
-if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\\.keys|.*\\.(nsp|xci|nup|romfs))$' >/dev/null; then
-  fail "Se detectaron claves o archivos del juego versionados. Retíralos del repositorio."
+[[ -d "$PROFILE" && -f "$PROFILE/README.md" ]] || fail "Falta el perfil $TITLE_ID."
+grep -Rqs "$TITLE_ID" "$PROFILE" || fail "Title ID incorrecto."
+echo "[3/6] Comprobando opciones del motor..."
+grep -q -- "--game-apk" "$ENGINE/dm/android/tools/build_apk.py" || fail "Falta --game-apk."
+grep -q -- "--romfs-beside" "$ENGINE/scripts/build_android_from_nsp.py" || fail "Falta --romfs-beside."
+echo "[4/6] Comprobando scripts ComT..."
+bash -n "$ROOT/scripts/build-comt-deluxe.sh" || fail "Error de sintaxis en wrapper."
+python3 -m py_compile "$ROOT/scripts/apply-comt-branding.py" || fail "Error de sintaxis en parche."
+grep -q 'build_android_from_nsp.py' "$ROOT/scripts/build-comt-deluxe.sh" || fail "El wrapper no llama al constructor."
+echo "[5/6] Probando parche en copia temporal..."
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$TMP/dm/android/java/org/nxnative/android" "$TMP/dm/android/apk" "$TMP/dm/android/tools"
+cp "$ENGINE/dm/android/java/org/nxnative/android/GameStart.java" "$TMP/dm/android/java/org/nxnative/android/"
+cp "$ENGINE/dm/android/apk/AndroidManifest.game.xml" "$TMP/dm/android/apk/"
+cp "$ENGINE/dm/android/tools/build_apk.py" "$TMP/dm/android/tools/"
+python3 "$ROOT/scripts/apply-comt-branding.py" "$TMP"
+grep -q 'COMT-DELUXE' "$TMP/dm/android/java/org/nxnative/android/GameStart.java" || fail "No se aplicó pantalla ComT."
+grep -q 'android:screenOrientation="portrait"' "$TMP/dm/android/apk/AndroidManifest.game.xml" || fail "La pantalla inicial no es vertical."
+grep -q 'android:screenOrientation="sensorLandscape"' "$TMP/dm/android/apk/AndroidManifest.game.xml" || fail "Se alteró orientación del juego."
+grep -q '"ComT-Deluxe"' "$TMP/dm/android/tools/build_apk.py" || fail "No se aplicó nombre ComT."
+echo "[6/6] Comprobando que no haya datos privados versionados..."
+if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nup|romfs))$' >/dev/null; then
+  fail "Se detectaron archivos privados versionados."
 fi
-
-echo "OK: submódulo, perfil, empaquetador y wrapper verificados."
-echo "NOTA: esta verificación no compila el juego ni demuestra que el APK funcione en un dispositivo."
+echo "OK: motor, perfil, empaquetador, scripts y parche ComT verificados."
+echo "NOTA: esta prueba no compila el juego ni certifica ejecución en dispositivo."
