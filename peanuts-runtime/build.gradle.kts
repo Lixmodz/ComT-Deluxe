@@ -60,7 +60,7 @@ val generatedAssets = layout.buildDirectory.dir("generated/peanuts-assets")
 val packAssets = layout.buildDirectory.dir("generated/peanuts-assets/pack")
 val stage = waaRoot.resolve("app/src/main/assets/peanuts-native")
 
-val packPython by tasks.registering(Zip::class) {
+val packPython = tasks.register<Zip>("packPython") {
     from(stage.resolve("python")) {
         exclude("**/__pycache__/**", "**/site-packages/zbic.*", "**/site-packages/zbic-*/**")
     }
@@ -74,7 +74,7 @@ val packPython by tasks.registering(Zip::class) {
         }
     }
 }
-val packTools by tasks.registering(Zip::class) {
+val packTools = tasks.register<Zip>("packTools") {
     from(upstream) {
         include("scripts/*.py", "dm/tools/*.py", "dm/games/*.py", "dm/gfx/nvn/*.h")
         include("dm/peanuts/profile/mod_memory.tsv", "dm/peanuts/profile/gen_runtime_profile.py")
@@ -101,9 +101,9 @@ val packTools by tasks.registering(Zip::class) {
         check(gameTsv.isFile) { "The pinned Mario Kart 8 Deluxe profile is missing." }
     }
 }
-val writePackerVersion by tasks.registering {
-    val versionFile = layout.buildDirectory.file("generated/peanuts-assets/pack/version.txt")
-    outputs.file(versionFile)
+val packerVersionFile = layout.buildDirectory.file("generated/peanuts-assets/pack/version.txt")
+val writePackerVersion = tasks.register("writePackerVersion") {
+    outputs.file(packerVersionFile)
     dependsOn(packPython, packTools)
     doLast {
         val dir = packAssets.get().asFile
@@ -113,7 +113,7 @@ val writePackerVersion by tasks.registering {
             digest.update(dir.resolve(name).readBytes())
         }
         val version = digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }.take(16)
-        val f = versionFile.get().asFile
+        val f = packerVersionFile.get().asFile
         f.parentFile.mkdirs()
         f.writeText("$version\n")
     }
