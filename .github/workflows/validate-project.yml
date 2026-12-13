@@ -19,12 +19,12 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout including pinned DroidPlay Core
+      - name: Checkout source and pinned submodules
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Validate profile and upstream revision
+      - name: Validate single-game nx2ARM configuration
         run: |
           python3 - <<'PY'
           import json
@@ -33,21 +33,37 @@ jobs:
 
           cfg = json.loads(Path("config/game.json").read_text())
           assert cfg["project"] == "ComT-Deluxe"
+          assert cfg["product"]["only_game_title_id"] == "0100152000022000"
+          assert cfg["product"]["one_game_filter_required"] is True
           assert cfg["game"]["title_id"] == "0100152000022000"
           assert cfg["game"]["target_update"] == "4.0.1"
-          assert [x["version"] for x in cfg["game"]["registered_profile_required_updates"]] == ["4.0.0", "4.0.1"]
+          assert cfg["game"]["profile_status"] == "experimental"
+          assert cfg["game"]["android_playability_confirmed"] is False
+          assert cfg["engine"]["name"] == "nx2ARM"
+          assert cfg["engine"]["pinned_commit"] == "ac679f3aa1a3d6b41d590e409c692a04e8734bf5"
+          assert cfg["build"]["workflow"] == ".github/workflows/android-apk.yml"
 
-          upstream = Path("vendor/droidplay-core")
-          assert (upstream / "scripts/build_android_from_nsp.py").is_file()
-          profile = upstream / cfg["game"]["upstream_profile"]
-          assert (profile / "README.md").is_file()
-          assert (profile / "game.tsv").is_file()
-          assert (profile / "shader_map.tsv").is_file()
+          nx = Path("vendor/nx2arm")
+          assert (nx / "porter/phone_cli.py").is_file()
+          assert (nx / "porter/phone_port.py").is_file()
+          assert (nx / "android/app/src/main/java/com/nx/android/PortService.kt").is_file()
+          actual = subprocess.check_output(["git", "-C", str(nx), "rev-parse", "HEAD"], text=True).strip()
+          assert actual == cfg["engine"]["pinned_commit"], (actual, cfg["engine"]["pinned_commit"])
 
-          actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
-          assert actual == cfg["upstream"]["commit"], (actual, cfg["upstream"]["commit"])
-          print("ComT-Deluxe metadata and pinned DroidPlay Core source are valid.")
+          candidate = Path(cfg["game"]["candidate_android_profile"])
+          assert candidate.is_file()
+          assert "status\texperimental" in candidate.read_text()
+          assert "package\torg.nx2a.t0100152000022000" in candidate.read_text()
+
+          for path in ("scripts/patch-nx2arm-runtime.sh", "scripts/patch-waa-runtime.py", "scripts/verify-engine-integration.sh"):
+              assert Path(path).is_file(), path
+
+          print("WAA + nx2ARM single-game metadata validated.")
+          print("Mario Kart 8 Deluxe remains experimental pending a real on-device boot test.")
           PY
 
-      - name: Check build wrapper syntax
-        run: bash -n scripts/build-game-apk.sh
+      - name: Check shell patch syntax
+        run: bash -n scripts/patch-nx2arm-runtime.sh scripts/verify-engine-integration.sh
+
+      - name: Check Python patch syntax
+        run: python3 -m py_compile scripts/patch-waa-runtime.py
