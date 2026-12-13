@@ -4,14 +4,17 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 
-# Pin the Compose compiler plugin to a published stable version available to CI.
+# Keep the Compose compiler plugin aligned with the Kotlin 2.4.20 toolchain.
+# Resolve from the Gradle Plugin Portal first, then use Google/Maven for Android plugins.
 nx_settings = root / "vendor/nx2arm/android/settings.gradle.kts"
 if nx_settings.is_file():
     settings_text = nx_settings.read_text(encoding="utf-8")
     settings_text = settings_text.replace(
-        'id("org.jetbrains.kotlin.plugin.compose") version "2.4.20" apply false',
-        'id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" apply false',
+        'repositories {\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }',
+        'repositories {\n        gradlePluginPortal()\n        google()\n        mavenCentral()\n    }',
     )
+    if 'id("org.jetbrains.kotlin.plugin.compose") version "2.4.20" apply false' not in settings_text:
+        raise SystemExit("Expected Kotlin Compose plugin 2.4.20 declaration was not found.")
     nx_settings.write_text(settings_text, encoding="utf-8")
 nx = root / "vendor/nx2arm/android/app/src/main"
 game = nx / "java/com/nx/android/game/GameActivity.kt"
