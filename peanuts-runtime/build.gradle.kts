@@ -128,6 +128,8 @@ android {
         // Peanuts Native Java sources consume these generated BuildConfig fields.
         buildConfigField("String", "VERSION_NAME", quoted("1.1"))
         buildConfigField("int", "VERSION_CODE", "1")
+        // Library modules do not generate APPLICATION_ID; use the host WAA package for log-provider authority.
+        buildConfigField("String", "APPLICATION_ID", quoted("com.lixmodz.comtdeluxe"))
         buildConfigField("String", "NX_PROFILES", quoted(profileRow))
         buildConfigField("String", "NX_COMMIT", quoted("1dcca1655e777e1a9b49eac05f1b83c46c879e5e"))
         buildConfigField("String", "NX_BRANCH", quoted("waa-peanuts-native"))
