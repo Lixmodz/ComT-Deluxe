@@ -1,11 +1,11 @@
-# Compilar ComT-Deluxe
+# Compilar ComT-Deluxe — DRAGON BALL: Sparking! ZERO
 
 ## 1. Preparar el código
 
 Clona el repositorio incluyendo el submódulo:
 
 ```bash
-git clone --recurse-submodules https://github.com/Lixmodz/ComT-Deluxe.git
+git clone --recurse-submodules -b port/sparking-zero https://github.com/Lixmodz/ComT-Deluxe.git
 cd ComT-Deluxe
 ```
 
@@ -19,77 +19,64 @@ Comprueba que existen:
 
 ```
 vendor/droidplay-core/scripts/build_android_from_nsp.py
-vendor/droidplay-core/dm/games/0100152000022000/README.md
+vendor/droidplay-core/dm/games/010035F022078000/README.md
+vendor/droidplay-core/dm/games/010035F022078000/game.tsv
 ```
 
 ## 2. Requisitos del entorno
 
-El proyecto upstream requiere un entorno de compilación de escritorio. La guía está escrita para Linux x86_64:
+El proyecto upstream requiere un entorno de compilación de escritorio. Esta guía está escrita para Linux x86_64:
 
-- Python 3 con los módulos que enumera el script `--check` (`lz4`, `capstone`, `fonttools`, `zbic`, `PySide6` y zstd).
+- Python 3 con los módulos que enumera el script `--check` (`lz4`, `capstone`, `fonttools`, `zbic` y zstd).
 - .NET SDK 10.
 - Android SDK con NDK, CMake 3.22, build-tools 36.0.0 y plataforma android-35.
 - JDK (17 o posterior), `keytool`, `javac`.
 - Android platform-tools (`adb`).
 - Ninja / CMake y herramientas de compilación disponibles en el host.
 
-El script upstream puede comprobar los requisitos:
+Comprueba los requisitos con:
 
 ```bash
 python3 vendor/droidplay-core/scripts/build_android_from_nsp.py --check
 ```
 
-En los entornos compatibles, su opción `--setup` puede instalar parte de las dependencias que falten. Consulta también `vendor/droidplay-core/dm/android/README.md`.
+Consulta también `vendor/droidplay-core/dm/android/README.md`.
 
-## 3. Preparar una copia propia del juego
+## 3. Perfil del juego
 
-Usa una copia del juego que poseas y extrae los archivos mediante tus propios medios. El perfil registrado de Mario Kart 8 Deluxe indica que requiere:
+- Juego: DRAGON BALL: Sparking! ZERO.
+- Title ID: `010035F022078000`.
+- Versión de referencia del perfil: 2.0.76 (v327680).
+- Perfil upstream: `vendor/droidplay-core/dm/games/010035F022078000`.
+- Motor: Unreal Engine 5.1.1.
 
-- Juego base.
-- Actualización 4.0.0 (v1441792).
-- Actualización 4.0.1 (v1507328).
+El perfil upstream documenta una prueba en macOS hasta el combate tutorial contra Vegeta. No documenta una prueba Android de este juego. Por tanto, esta adaptación es experimental y la compatibilidad Android debe verificarse en el dispositivo; compilar el APK no demuestra que el juego llegue al menú o funcione durante el juego.
 
-El informe Android incluido en el perfil upstream describe una prueba distinta, hecha con base + 4.0.1 y un perfil derivado; no demuestra que el perfil registrado funcione con solo esa actualización.
+## 4. Preparar una compilación local
 
-El empaquetador acepta:
-- Una carpeta con NSP/XCI (requiere tu archivo local `prod.keys`).
-- Una carpeta dump ya extraída (no requiere claves).
-- Un contenedor NUP compatible (no requiere claves).
+Usa únicamente archivos de una copia del juego que poseas y mantenlos en tu propio dispositivo/entorno. No compartas archivos protegidos, claves ni datos privados con el repositorio o GitHub Actions.
 
-No subas dumps, claves ni contenido del juego al repositorio o a GitHub Actions.
-
-## 4. Crear la aplicación individual
-
-Para una carpeta NSP/XCI:
+El wrapper ejecuta el comprobador de dependencias y después el builder de DroidPlay Core:
 
 ```bash
-export PROD_KEYS="$HOME/keys/prod.keys"
-./scripts/build-game-apk.sh "/ruta/a/la/carpeta-del-juego" "./build"
+./scripts/build-game-apk.sh "/ruta/a/tu/entrada-local" "./build"
 ```
 
-Para una carpeta dump o un archivo NUP compatible, no es necesario definir `PROD_KEYS`:
-
-```bash
-./scripts/build-game-apk.sh "/ruta/a/la/carpeta-dump-o-archivo.nup" "./build"
-```
-
-El wrapper ejecuta primero `--check` y después el comando upstream:
-
-```bash
-python3 vendor/droidplay-core/scripts/build_android_from_nsp.py \
-  "/ruta/a/la/entrada" \
-  [-k "$PROD_KEYS"] \
-  --game-apk --romfs-beside --out "./build" --progress json
-```
+El builder upstream identifica el juego mediante el Title ID de la entrada y busca el perfil correspondiente en `dm/games/<title-id>`. Asegúrate de que la entrada corresponda a Sparking! ZERO y que el perfil objetivo esté presente en el submódulo fijado.
 
 ## 5. APK y RomFS
 
-Mario Kart 8 Deluxe tiene un RomFS muy grande (el perfil documenta unos 12.1 GB para la prueba Android). Por eso el wrapper usa `--romfs-beside`: mantiene el APK pequeño y deja un archivo `.romfs` al lado. El usuario debe colocar ese archivo en el dispositivo y seleccionarlo una vez desde la aplicación, según el flujo de juego individual del motor.
+El wrapper usa `--game-apk --romfs-beside`. El resultado puede contener un APK y un archivo `.romfs` separado; no es necesariamente un APK autosuficiente. Conserva ambos artefactos de la misma compilación. En el primer inicio, el motor solicita seleccionar los datos externos cuando corresponda.
 
-El resultado no es necesariamente un único APK autosuficiente: se necesitan el APK y su archivo RomFS externo. Revisa todos los archivos generados antes de instalar.
+## 6. Validación
 
-## 6. Estado de validación
+GitHub Actions valida el submódulo fijado, la presencia del perfil objetivo y la sintaxis del wrapper. No compila el juego porque los archivos personales no se almacenan en GitHub.
 
-GitHub Actions solo valida el submódulo fijado, el perfil, la configuración y la sintaxis del wrapper. No compila un juego porque los dumps y claves personales no se almacenan en GitHub. La compilación real queda pendiente hasta ejecutarse en un host compatible con los archivos propios del usuario.
+La validación final requiere:
+1. Compilación local terminada sin errores.
+2. Instalación del APK en el POCO F7 Ultra.
+3. Selección correcta de los datos externos.
+4. Inicio del juego y comprobación del menú principal.
+5. Prueba de una sesión real y revisión de logs.
 
-El APK no se considera terminado hasta que la compilación termine correctamente, se instale y se pruebe en el dispositivo objetivo.
+Hasta completar esas pruebas, el estado seguirá siendo **experimental / no verificado en Android**.
