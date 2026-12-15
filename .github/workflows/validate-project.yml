@@ -38,7 +38,7 @@ jobs:
           assert cfg["product"]["one_game_filter_required"] is True
           assert cfg["engine"]["name"] == "nx2ARM"
           assert cfg["engine"]["repository"] == "https://github.com/Lixmodz/nx2arm"
-          assert cfg["engine"]["pinned_commit"] == "364321b1183e46b005beb62dfe3a377ceb76a8c8"
+          assert cfg["engine"]["pinned_commit"] == "93cac3142abf4968e8280de15c150f5481118a58"
           assert cfg["build"]["workflow"] == ".github/workflows/android-apk.yml"
           assert cfg["build"]["artifact"] == "ComT-Deluxe-sparking-zero-runtime-debug"
 
@@ -86,4 +86,4 @@ jobs:
         run: bash -n scripts/patch-nx2arm-runtime.sh scripts/verify-engine-integration.sh
 
       - name: Check Python patch syntax
-        run: python3 -m py_compile scripts/patch-waa-runtime.py
+        run: python3 -m py_compile scripts/patch-waa-runtime.py vendor/nx2arm/porter/phone_port.py vendor/nx2arm/nxnative/dm/gfx/tools/shader_split.py vendor/nx2arm/nxnative/dm/gfx/tools/uepak_ue51.py
