@@ -69,7 +69,8 @@ jobs:
           print("Sparking ZERO config, profile, package identity and pinned builder are valid.")
           PY
 
-      - name: Check build wrapper and validator syntax
+      - name: Check build and setup scripts
         run: |
           bash -n scripts/build-game-apk.sh
+          bash -n scripts/setup-build-env.sh
           bash -n scripts/validate-sparking-profile.sh
