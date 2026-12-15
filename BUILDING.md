@@ -23,26 +23,37 @@ vendor/droidplay-core/dm/games/010035F022078000/README.md
 vendor/droidplay-core/dm/games/010035F022078000/game.tsv
 ```
 
-## 2. Requisitos del entorno
+## 2. Validación estática
+
+Ejecuta:
+
+```bash
+bash scripts/validate-sparking-profile.sh
+```
+
+El validador comprueba:
+- Sintaxis Bash del wrapper.
+- Presencia y URL del submódulo DroidPlay Core.
+- Presencia del perfil Sparking! ZERO.
+- Title ID, Program ID, versión de referencia, nombre y módulos.
+- Que el wrapper identifique el mismo Title ID y nombre.
+
+GitHub Actions ejecuta esta misma validación al actualizar la rama o abrir un pull request hacia `main`. Esta prueba no compila el juego ni verifica compatibilidad Android.
+
+## 3. Requisitos del entorno de compilación
 
 El proyecto upstream requiere un entorno de compilación de escritorio. Esta guía está escrita para Linux x86_64:
 
-- Python 3 con los módulos que enumera el script `--check` (`lz4`, `capstone`, `fonttools`, `zbic` y zstd).
+- Python 3 con los módulos que enumera el script upstream `--check`.
 - .NET SDK 10.
 - Android SDK con NDK, CMake 3.22, build-tools 36.0.0 y plataforma android-35.
-- JDK (17 o posterior), `keytool`, `javac`.
+- JDK, `keytool`, `javac`.
 - Android platform-tools (`adb`).
 - Ninja / CMake y herramientas de compilación disponibles en el host.
 
-Comprueba los requisitos con:
+Consulta también `vendor/droidplay-core/dm/android/README.md` para los requisitos oficiales del motor.
 
-```bash
-python3 vendor/droidplay-core/scripts/build_android_from_nsp.py --check
-```
-
-Consulta también `vendor/droidplay-core/dm/android/README.md`.
-
-## 3. Perfil del juego
+## 4. Perfil del juego
 
 - Juego: DRAGON BALL: Sparking! ZERO.
 - Title ID: `010035F022078000`.
@@ -50,33 +61,19 @@ Consulta también `vendor/droidplay-core/dm/android/README.md`.
 - Perfil upstream: `vendor/droidplay-core/dm/games/010035F022078000`.
 - Motor: Unreal Engine 5.1.1.
 
-El perfil upstream documenta una prueba en macOS hasta el combate tutorial contra Vegeta. No documenta una prueba Android de este juego. Por tanto, esta adaptación es experimental y la compatibilidad Android debe verificarse en el dispositivo; compilar el APK no demuestra que el juego llegue al menú o funcione durante el juego.
+El perfil upstream documenta una prueba en macOS hasta el combate tutorial contra Vegeta. No documenta una prueba Android de este juego. Por tanto, esta adaptación es experimental y la compatibilidad Android debe verificarse en el dispositivo.
 
-## 4. Preparar una compilación local
+## 5. Límite de esta adaptación
 
-Usa únicamente archivos de una copia del juego que poseas y mantenlos en tu propio dispositivo/entorno. No compartas archivos protegidos, claves ni datos privados con el repositorio o GitHub Actions.
+El repositorio contiene el código del launcher y referencias al motor, no los datos del juego. No se incluyen ni se suben a GitHub archivos protegidos, claves, firmware, datos de juego ni contenido de terceros. La validación automática se limita al código y a los metadatos públicos del perfil.
 
-El wrapper ejecuta el comprobador de dependencias y después el builder de DroidPlay Core:
+## 6. Prueba final en Android
 
-```bash
-./scripts/build-game-apk.sh "/ruta/a/tu/entrada-local" "./build"
-```
-
-El builder upstream identifica el juego mediante el Title ID de la entrada y busca el perfil correspondiente en `dm/games/<title-id>`. Asegúrate de que la entrada corresponda a Sparking! ZERO y que el perfil objetivo esté presente en el submódulo fijado.
-
-## 5. APK y RomFS
-
-El wrapper usa `--game-apk --romfs-beside`. El resultado puede contener un APK y un archivo `.romfs` separado; no es necesariamente un APK autosuficiente. Conserva ambos artefactos de la misma compilación. En el primer inicio, el motor solicita seleccionar los datos externos cuando corresponda.
-
-## 6. Validación
-
-GitHub Actions valida el submódulo fijado, la presencia del perfil objetivo y la sintaxis del wrapper. No compila el juego porque los archivos personales no se almacenan en GitHub.
-
-La validación final requiere:
-1. Compilación local terminada sin errores.
+La prueba decisiva sigue pendiente:
+1. Compilación legítima en un entorno local compatible.
 2. Instalación del APK en el POCO F7 Ultra.
-3. Selección correcta de los datos externos.
-4. Inicio del juego y comprobación del menú principal.
-5. Prueba de una sesión real y revisión de logs.
+3. Comprobación de que la aplicación abre y reconoce sus recursos.
+4. Verificación de que el juego llega al menú principal.
+5. Revisión de logs y estabilidad durante una sesión.
 
 Hasta completar esas pruebas, el estado seguirá siendo **experimental / no verificado en Android**.
