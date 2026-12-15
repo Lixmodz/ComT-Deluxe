@@ -1,14 +1,14 @@
 # ComT profile for DRAGON BALL: Sparking! ZERO.
 # This is app-side capability metadata, not an upstream DroidPlay android.tsv.
-# The upstream v0.8.14 game profile exists, but its Android-specific profile is absent.
+# The upstream v0.8.14 game profile exists. Its notes validate Mac play only; Android play is not recorded.
 title_id	010035F022078000
 program_id	010035F022078000
 name	DRAGON BALL: Sparking! ZERO
 target_update	2.0.76
 target_update_version	327680
 upstream_profile	dm/games/010035F022078000
-upstream_android_profile	missing
-android_backend	not_ported
+upstream_android_profile	no_android_validation_recorded
+android_backend	unvalidated
 android_host_library	libdmhost_010035F022078000.so
 abi	arm64-v8a
 graphics_api	Vulkan
