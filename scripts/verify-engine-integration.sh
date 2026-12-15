@@ -29,7 +29,7 @@ echo "[1/7] Comprobando Nx2Arm fijado..."
 python3 -m py_compile "$NX2ARM/porter/phone_port.py" "$NX2ARM/nxnative/dm/gfx/tools/shader_split.py" "$NX2ARM/nxnative/dm/gfx/tools/uepak_ue51.py"
 [[ -f "$NX2ARM/android/app/src/main/java/com/nx/android/PortService.kt" ]] || fail "Falta el servicio Android de portabilidad."
 [[ -f "$NX2ARM/packaging/android-apk/build_apk.sh" ]] || fail "Falta el constructor del APK Android."
-EXPECTED="9824296a9720bd27dfca1a9d28b8d291e1897a98"
+EXPECTED="93cac3142abf4968e8280de15c150f5481118a58"
 ACTUAL="$(git -C "$NX2ARM" rev-parse HEAD)"
 [[ "$ACTUAL" == "$EXPECTED" ]] || fail "Nx2Arm no está en el commit fijado: $ACTUAL"
 
