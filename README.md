@@ -32,6 +32,16 @@ El README del perfil upstream registra una prueba en macOS que llegó al combate
 
 **Esto no demuestra compatibilidad Android.** La ejecución en Android, especialmente en Adreno 830/POCO F7 Ultra, queda pendiente de compilación e instalación real. No se marcará como funcional solo porque el APK compile.
 
+## Validación automática
+
+El workflow [Validate Sparking ZERO port](.github/workflows/validate-port.yml) comprueba la presencia del submódulo y del perfil objetivo, sus metadatos principales y la sintaxis del wrapper. También puedes ejecutar localmente:
+
+```bash
+bash scripts/validate-sparking-profile.sh
+```
+
+Esta validación es estática: **no compila el juego, no procesa archivos de juego y no prueba la ejecución en Android**.
+
 ## Preparar una compilación local
 
 Consulta [BUILDING.md](BUILDING.md) para los requisitos del entorno y el uso del wrapper.
@@ -44,7 +54,7 @@ El wrapper solicita `--game-apk --romfs-beside`: el APK y el archivo `.romfs` se
 
 ## GitHub Actions
 
-El workflow valida la configuración, el submódulo fijado, el perfil objetivo y la sintaxis del wrapper. **No compila el juego ni recibe archivos personales**: la compilación real requiere los archivos locales del usuario.
+GitHub Actions valida la configuración y la sintaxis del proyecto. **No compila el juego ni recibe archivos personales**: la compilación real requiere los archivos locales del usuario.
 
 ## Seguridad y licencias
 
