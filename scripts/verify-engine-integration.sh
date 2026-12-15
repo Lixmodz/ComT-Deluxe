@@ -33,7 +33,7 @@ python3 -m py_compile "$NX2ARM/porter/phone_port.py" "$NX2ARM/nxnative/dm/tools/
 PYTHONPATH="$NX2ARM/nxnative/dm/tools:${PYTHONPATH:-}" python3 -m unittest discover -s "$NX2ARM/tests" -p "test_android_aes.py"
 [[ -f "$NX2ARM/android/app/src/main/java/com/nx/android/PortService.kt" ]] || fail "Falta el servicio Android de portabilidad."
 [[ -f "$NX2ARM/packaging/android-apk/build_apk.sh" ]] || fail "Falta el constructor del APK Android."
-EXPECTED="187dcd10f45ab791e026336feec2fccacf594486"
+EXPECTED="698b9ed1c30d8c0613bf4057e236fd2ee620c064"
 ACTUAL="$(git -C "$NX2ARM" rev-parse HEAD)"
 [[ "$ACTUAL" == "$EXPECTED" ]] || fail "Nx2Arm no está en el commit fijado: $ACTUAL"
 
