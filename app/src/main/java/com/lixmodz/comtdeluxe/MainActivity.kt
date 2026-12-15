@@ -106,26 +106,28 @@ class MainActivity : ComponentActivity() {
                 onSurfaceVariant = RacingMuted
             )) {
                 ComTDeluxeApp(
-                    savedFolder = prefs.getString("game_folder", null),
+                    savedFolder = prefs.getString("game_folder_" + (prefs.getString("selected_title_id", MARIO_KART_TITLE_ID) ?: MARIO_KART_TITLE_ID), prefs.getString("game_folder", null)),
+                    selectedTitleId = prefs.getString("selected_title_id", MARIO_KART_TITLE_ID) ?: MARIO_KART_TITLE_ID,
                     savedDriver = prefs.getString("driver_uri", null),
                     savedKeys = prefs.getString("keys_uri", null),
                     savedFirmware = prefs.getString("firmware_uri", null),
                     savedResolution = prefs.getString("resolution_mode", "720p") ?: "720p",
                     portState = portState,
                     onSave = { key, value -> prefs.edit().putString(key, value).apply() },
-                    onPrepare = { gameFolder, keysUri, resolutionMode, report -> prepareAndLaunch(gameFolder, keysUri, resolutionMode, report) }
+                    onPrepare = { titleId, gameFolder, keysUri, resolutionMode, report -> prepareAndLaunch(titleId, gameFolder, keysUri, resolutionMode, report) }
                 )
             }
         }
-        val preparedPack = prefs.getString("prepared_pack_path", null)
-        if (!preparedPack.isNullOrBlank() && isValidMarioKartPack(File(preparedPack))) {
-            window.decorView.post { applyDisplayMode(prefs.getString("resolution_mode", "720p") ?: "720p"); launchMarioKart() }
-        } else if (!preparedPack.isNullOrBlank()) {
-            prefs.edit().remove("prepared_pack_path").apply()
-        }
+        val selectedTitleId = prefs.getString("selected_title_id", MARIO_KART_TITLE_ID) ?: MARIO_KART_TITLE_ID
+        val packKey = "prepared_pack_path_$selectedTitleId"
+        val preparedPack = prefs.getString(packKey, if (selectedTitleId == MARIO_KART_TITLE_ID) prefs.getString("prepared_pack_path", null) else null)
+        if (!preparedPack.isNullOrBlank() && isValidPack(File(preparedPack), selectedTitleId)) {
+            window.decorView.post { applyDisplayMode(prefs.getString("resolution_mode", "720p") ?: "720p"); launchGame(selectedTitleId) }
+        } else if (!preparedPack.isNullOrBlank()) prefs.edit().remove(packKey).apply()
     }
 
     private fun prepareAndLaunch(
+        titleId: String,
         gameFolderUri: String,
         keysUri: String,
         resolutionMode: String,
@@ -217,7 +219,7 @@ class MainActivity : ComponentActivity() {
                     "Selecciona e importa tu firmware antes de preparar el juego."
                 }
 
-                status("Preparando Mario Kart 8 Deluxe localmente. Este proceso puede tardar bastante…")
+                status("Preparando ${gameDisplayName(titleId)} mediante nx2ARM. Este proceso puede tardar bastante…")
                 PortService.start(
                     this@MainActivity,
                     gameFolder.absolutePath,
@@ -246,8 +248,8 @@ class MainActivity : ComponentActivity() {
                     error("Nx2Arm no pudo preparar el juego ($terminal). $detail")
                 }
                 val packPath = portState.dataPath
-                require(packPath.isNotBlank() && isValidMarioKartPack(File(packPath))) {
-                    "Nx2Arm terminó, pero el paquete no contiene un manifiesto válido para Mario Kart 8 Deluxe."
+                require(packPath.isNotBlank() && isValidPack(File(packPath), titleId)) {
+                    "Nx2ARM terminó, pero el paquete no contiene un manifiesto válido para ${gameDisplayName(titleId)}."
                 }
                 status("Recopilación completada y paquete verificado. Comprobando la copia antes de limpiar los originales…")
                 withContext(Dispatchers.IO) {
@@ -255,11 +257,11 @@ class MainActivity : ComponentActivity() {
                     deleteCopiedSourceFiles(this@MainActivity, Uri.parse(gameFolderUri), gameFolder)
                 }
                 getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
-                    .putString("prepared_pack_path", File(packPath).canonicalPath).apply()
+                    .putString("prepared_pack_path_$titleId", File(packPath).canonicalPath).apply()
                 applyDisplayMode(resolutionMode)
-                status("Paquete de Mario Kart verificado. Modo ${resolutionMode.uppercase()} aplicado. Abriendo el runtime…")
-                launchMarioKart()
-                status("Paquete preparado. Se solicitó el inicio de Mario Kart 8 Deluxe.", true)
+                status("Paquete de ${gameDisplayName(titleId)} verificado. Modo ${resolutionMode.uppercase()} aplicado. Abriendo el runtime…")
+                launchGame(titleId)
+                status("Paquete preparado. Se solicitó el inicio de ${gameDisplayName(titleId)}.", true)
             } catch (error: Exception) {
                 status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
             }
@@ -277,38 +279,47 @@ class MainActivity : ComponentActivity() {
         envFile.writeText(updated.joinToString("\n", postfix = "\n"))
     }
 
-    private fun launchMarioKart() {
+    private fun launchGame(titleId: String) {
+        require(titleId == MARIO_KART_TITLE_ID || titleId == SPARKING_ZERO_TITLE_ID) { "Juego no registrado: $titleId" }
         startActivity(Intent(this, Nx2MainActivity::class.java)
             .setAction(GameShortcuts.ACTION)
-            .putExtra(GameShortcuts.EXTRA_TITLE_ID, MARIO_KART_TITLE_ID)
+            .putExtra(GameShortcuts.EXTRA_TITLE_ID, titleId)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
 
-    private fun isValidMarioKartPack(pack: File): Boolean = runCatching {
+    private fun isValidPack(pack: File, expectedTitleId: String): Boolean = runCatching {
         if (!pack.isDirectory) return@runCatching false
         val manifest = File(pack, "nx2a-data.json")
         if (!manifest.isFile || manifest.length() <= 0L) return@runCatching false
-        JSONObject(manifest.readText()).optString("title_id")
-            .equals(MARIO_KART_TITLE_ID, ignoreCase = true)
+        JSONObject(manifest.readText()).optString("title_id").equals(expectedTitleId, ignoreCase = true)
     }.getOrDefault(false)
+
+    private fun gameDisplayName(titleId: String): String = when (titleId) {
+        MARIO_KART_TITLE_ID -> "Mario Kart 8 Deluxe"
+        SPARKING_ZERO_TITLE_ID -> "DRAGON BALL: Sparking! ZERO"
+        else -> "juego desconocido"
+    }
 
     companion object {
         private const val MARIO_KART_TITLE_ID = "0100152000022000"
+        private const val SPARKING_ZERO_TITLE_ID = "010035F022078000"
     }
 }
 
 @Composable
 private fun ComTDeluxeApp(
     savedFolder: String?,
+    selectedTitleId: String,
     savedDriver: String?,
     savedKeys: String?,
     savedFirmware: String?,
     savedResolution: String,
     portState: PortState,
     onSave: (String, String) -> Unit,
-    onPrepare: (String, String, String, (String, Boolean) -> Unit) -> Unit
+    onPrepare: (String, String, String, String, (String, Boolean) -> Unit) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    var activeTitleId by remember { mutableStateOf(selectedTitleId) }
     var folder by remember { mutableStateOf(savedFolder) }
     var driver by remember { mutableStateOf(savedDriver) }
     var keys by remember { mutableStateOf(savedKeys) }
@@ -324,7 +335,7 @@ private fun ComTDeluxeApp(
             delay(1000)
         }
     }
-    val profile = remember { runCatching { MarioKartProfile.load(context) }.getOrNull() }
+    val profile = remember(activeTitleId) { if (activeTitleId == MARIO_KART_TITLE_ID) runCatching { MarioKartProfile.load(context) }.getOrNull() else null }
 
     LaunchedEffect(folder) {
         folderSummary = if (folder == null) {
@@ -339,8 +350,8 @@ private fun ComTDeluxeApp(
             keepPermission(context.contentResolver, uri)
             folder = uri.toString()
             context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).edit()
-                .remove("prepared_pack_path").apply()
-            onSave("game_folder", uri.toString())
+                .remove("prepared_pack_path_$activeTitleId").apply()
+            onSave("game_folder_$activeTitleId", uri.toString())
             notice = "Carpeta guardada. Lista para el preparador Nx2Arm."
         }
     }
@@ -363,7 +374,7 @@ private fun ComTDeluxeApp(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text("WAA", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = RacingLime)
-                    Text("MARIO KART 8 DELUXE  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
+                    Text("${if (activeTitleId == MARIO_KART_TITLE_ID) "MARIO KART 8 DELUXE" else "DRAGON BALL: SPARKING! ZERO"}  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
                 }
                 Image(painter = painterResource(R.drawable.waa_hat), contentDescription = "Sombrero morado", modifier = Modifier.size(58.dp))
             }
@@ -372,7 +383,7 @@ private fun ComTDeluxeApp(
                 portState.phase == PortPhase.INTERRUPTED || portState.phase == PortPhase.CANCELLED) {
                 Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("RECOPILACIÓN DE MARIO KART 8 DELUXE", color = RacingLime, fontWeight = FontWeight.Bold)
+                        Text("RECOPILACIÓN DE ${if (activeTitleId == MARIO_KART_TITLE_ID) "MARIO KART 8 DELUXE" else "SPARKING! ZERO"}", color = RacingLime, fontWeight = FontWeight.Bold)
                         Text(
                             when {
                                 portState.running -> if (portState.stageName.isBlank()) "Preparando el juego…" else portState.stageName
@@ -421,8 +432,14 @@ private fun ComTDeluxeApp(
                         Icon(Icons.Rounded.Gamepad, contentDescription = null, tint = RacingLime)
                         Text("TU JUEGO", style = MaterialTheme.typography.labelMedium, color = RacingLime, fontWeight = FontWeight.Bold)
                     }
-                    Text("Mario Kart 8\nDeluxe", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineMedium.lineHeight)
-                    Text("Una experiencia dedicada. Un solo juego. Tu biblioteca siempre lista.", color = RacingMuted, style = MaterialTheme.typography.bodyMedium)
+                    Text(if (activeTitleId == MARIO_KART_TITLE_ID) "Mario Kart 8\nDeluxe" else "DRAGON BALL:\nSparking! ZERO", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineMedium.lineHeight)
+                    Text("Elige el juego. ComT utilizará el mismo motor nx2ARM y el perfil correspondiente al Title ID.", color = RacingMuted, style = MaterialTheme.typography.bodyMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        if (activeTitleId == MARIO_KART_TITLE_ID) Button(onClick = { activeTitleId = MARIO_KART_TITLE_ID; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$MARIO_KART_TITLE_ID", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("MK8 Deluxe") }
+                        else OutlinedButton(onClick = { activeTitleId = MARIO_KART_TITLE_ID; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$MARIO_KART_TITLE_ID", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("MK8 Deluxe") }
+                        if (activeTitleId == SPARKING_ZERO_TITLE_ID) Button(onClick = { activeTitleId = SPARKING_ZERO_TITLE_ID; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$SPARKING_ZERO_TITLE_ID", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("Sparking! ZERO") }
+                        else OutlinedButton(onClick = { activeTitleId = SPARKING_ZERO_TITLE_ID; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$SPARKING_ZERO_TITLE_ID", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("Sparking! ZERO") }
+                    }
                     Button(onClick = { folderPicker.launch(null) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = RacingLime, contentColor = Color(0xFF17200A))) {
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null)
@@ -434,7 +451,7 @@ private fun ComTDeluxeApp(
                             val keyFile = keys
                             if (gameFolder != null && keyFile != null && !preparing) {
                                 preparing = true
-                                onPrepare(gameFolder, keyFile, resolutionMode) { message, done ->
+                                onPrepare(activeTitleId, gameFolder, keyFile, resolutionMode) { message, done ->
                                     notice = message
                                     if (done) preparing = false
                                 }
@@ -445,7 +462,7 @@ private fun ComTDeluxeApp(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text(if (preparing) "PREPARANDO MARIO KART 8 DELUXE…" else "PREPARAR Y JUGAR", fontWeight = FontWeight.Bold)
+                        Text(if (preparing) "PREPARANDO ${if (activeTitleId == MARIO_KART_TITLE_ID) "MARIO KART 8 DELUXE" else "SPARKING! ZERO"}…" else "PREPARAR Y JUGAR", fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
@@ -509,7 +526,7 @@ private fun ComTDeluxeApp(
                     Text("Seleccionado: $resolutionMode. Se aplicará en el próximo proceso de preparación/inicio.", color = RacingMuted, style = MaterialTheme.typography.labelSmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, tint = RacingMuted)
-                        Text("  Perfil exclusivo de Mario Kart 8 Deluxe", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
+                        Text(if (activeTitleId == MARIO_KART_TITLE_ID) "  Perfil exclusivo de Mario Kart 8 Deluxe" else "  Perfil nx2ARM de Sparking! ZERO · experimental", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
