@@ -263,11 +263,29 @@ class MainActivity : ComponentActivity() {
                 launchGame(titleId)
                 status("Paquete preparado. Se solicitó el inicio de ${gameDisplayName(titleId)}.", true)
             } catch (error: Exception) {
-                status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
+                val message = error.message ?: error.javaClass.simpleName
+                runCatching { persistRunLog(titleId, portState.phase.name, message) }
+                status("No se pudo preparar el juego: $message · LOG guardado en el almacenamiento privado de ComT.", true)
             }
         }
     }
 
+    private fun persistRunLog(titleId: String, terminal: String, message: String) {
+        val directory = File(filesDir, "comt-logs").apply { mkdirs() }
+        val body = buildString {
+            appendLine("ComT-Deluxe run log")
+            appendLine("Game: ${gameDisplayName(titleId)}")
+            appendLine("Title ID: $titleId")
+            appendLine("Terminal state: $terminal")
+            appendLine("Time: ${java.time.Instant.now()}")
+            appendLine("Result: $message")
+            appendLine()
+            appendLine("=== Nx2ARM log ===")
+            portState.log.forEach { appendLine(it) }
+        }
+        File(directory, "latest-$titleId.txt").writeText(body)
+        File(directory, "$titleId-${System.currentTimeMillis()}.txt").writeText(body)
+    }
     private fun applyDisplayMode(mode: String) {
         // Nx2Arm reads DM_OPMODE at game startup: 0 = handheld (720p), 1 = docked (1080p).
         // Nx2Arm exports HOME as filesDir/home; its Android override is HOME/Documents/env.txt.
@@ -531,6 +549,26 @@ private fun ComTDeluxeApp(
                 }
             }
 
+            val logExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+                if (uri != null) {
+                    runCatching {
+                        val savedLog = File(context.filesDir, "comt-logs/latest-$activeTitleId.txt")
+                        val content = if (savedLog.isFile) savedLog.readText() else buildString {
+                            appendLine("ComT-Deluxe live log")
+                            appendLine("Title ID: $activeTitleId")
+                            portState.log.forEach { appendLine(it) }
+                        }
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                            ?: error("Android no pudo guardar el archivo.")
+                    }.onSuccess { notice = "LOG exportado correctamente." }
+                     .onFailure { notice = "No se pudo exportar el LOG: ${it.message}" }
+                }
+            }
+            OutlinedButton(onClick = { logExporter.launch("ComT-Deluxe-$activeTitleId-log.txt") },
+                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                Text("EXPORTAR LOG COMPLETO")
+            }
+            Text("El registro se guarda automáticamente cuando falla una preparación.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
             Text(notice, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
