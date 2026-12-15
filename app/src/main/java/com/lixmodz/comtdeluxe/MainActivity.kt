@@ -171,6 +171,30 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                status("Identificando el juego y separando base/actualización…")
+                val sparking = withContext(Dispatchers.IO) {
+                    SparkingZeroDetector.detect(gameFolder) { file ->
+                        if (PeanutsPrefs.hasKeys(this@MainActivity) &&
+                            ImporterPort.ensureKeys(this@MainActivity) &&
+                            ImporterPort.get().available()
+                        ) {
+                            val json = ImporterPort.get().probe(file.absolutePath)
+                            val array = org.json.JSONArray(json ?: "[]")
+                            (0 until array.length()).mapNotNull { index ->
+                                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                                val kind = item.optInt("kind", -1)
+                                val titleId = item.optString("title_id").uppercase()
+                                val appId = item.optString("app_id").uppercase()
+                                if (kind < 0) null else SparkingZeroDetector.ContentRecord(kind, titleId, appId)
+                            }
+                        } else emptyList()
+                    }
+                }
+                if (sparking != null) {
+                    val updateLabel = sparking.update?.name ?: "no detectada"
+                    error("DRAGON BALL: Sparking! ZERO detectado correctamente. Base: ${sparking.base.name}. Actualización: $updateLabel. El motor Peanuts Native de esta APK pertenece a Mario Kart 8 Deluxe; no se enviarán estos archivos a ese motor. Falta integrar y validar el runtime Android de Sparking! ZERO.")
+                }
+
                 status("Localizando el dump compatible de Mario Kart 8 Deluxe…")
                 val inputs = withContext(Dispatchers.IO) { findPeanutsInputs(gameFolder) }
                 val baseInput = inputs.first
