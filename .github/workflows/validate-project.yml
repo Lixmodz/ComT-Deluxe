@@ -24,7 +24,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Validate profile and upstream revision
+      - name: Validate Sparking ZERO config, profile and upstream revision
         run: |
           python3 - <<'PY'
           import json
@@ -32,22 +32,43 @@ jobs:
           from pathlib import Path
 
           cfg = json.loads(Path("config/game.json").read_text())
+          game = cfg["game"]
           assert cfg["project"] == "ComT-Deluxe"
-          assert cfg["game"]["title_id"] == "0100152000022000"
-          assert cfg["game"]["target_update"] == "4.0.1"
-          assert [x["version"] for x in cfg["game"]["registered_profile_required_updates"]] == ["4.0.0", "4.0.1"]
+          assert game["name"] == "DRAGON BALL: Sparking! ZERO"
+          assert game["title_id"] == "010035F022078000"
+          assert game["target_update"] == "2.0.76"
+          assert game["target_update_version"] == 327680
+          assert game["upstream_profile"] == "dm/games/010035F022078000"
+          assert cfg["android"]["compatibility_status"] == "not-tested"
+          assert cfg["build"]["single_game_apk_flag"] == "--game-apk"
+          assert cfg["build"]["romfs_mode"] == "--romfs-beside"
 
           upstream = Path("vendor/droidplay-core")
           assert (upstream / "scripts/build_android_from_nsp.py").is_file()
-          profile = upstream / cfg["game"]["upstream_profile"]
-          assert (profile / "README.md").is_file()
-          assert (profile / "game.tsv").is_file()
-          assert (profile / "shader_map.tsv").is_file()
+          profile = upstream / game["upstream_profile"]
+          for required in ("README.md", "game.tsv", "shader_map.tsv"):
+              assert (profile / required).is_file(), required
 
-          actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
-          assert actual == cfg["upstream"]["commit"], (actual, cfg["upstream"]["commit"])
-          print("ComT-Deluxe metadata and pinned DroidPlay Core source are valid.")
+          tsv = (profile / "game.tsv").read_text()
+          assert "title_id\t010035F022078000" in tsv
+          assert "program_id\t010035F022078000" in tsv
+          assert "build\tv327680\t2.0.76" in tsv
+          assert "name\tDRAGON BALL: Sparking! ZERO" in tsv
+          assert "modules\tmain subsdk0 sdk" in tsv
+
+          upstream_cfg = cfg["upstream"]
+          actual = subprocess.check_output(
+              ["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True
+          ).strip()
+          assert actual == upstream_cfg["commit"], (actual, upstream_cfg["commit"])
+
+          builder = (upstream / "scripts/build_android_from_nsp.py").read_text()
+          assert "'--romfs-beside'" in builder
+          assert "'--game-apk'" in builder
+          print("Sparking ZERO config, profile, builder flags and pinned DroidPlay Core are valid.")
           PY
 
-      - name: Check build wrapper syntax
-        run: bash -n scripts/build-game-apk.sh
+      - name: Check build wrapper and validator syntax
+        run: |
+          bash -n scripts/build-game-apk.sh
+          bash -n scripts/validate-sparking-profile.sh
