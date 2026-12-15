@@ -1,11 +1,14 @@
 {
   "project": "ComT-Deluxe",
   "product": {
-    "type": "single_game_android_launcher",
+    "type": "multi_game_android_launcher",
     "display_name": "WAA / ComT-Deluxe",
-    "only_game_title_id": "0100152000022000",
     "one_game_filter_required": true,
-    "standalone_game_apk_export": true
+    "standalone_game_apk_export": true,
+    "supported_title_ids": [
+      "0100152000022000",
+      "010035F022078000"
+    ]
   },
   "game": {
     "name": "Mario Kart 8 Deluxe",
@@ -40,28 +43,28 @@
     "game_orientation": "landscape"
   },
   "phone_workflow": [
+    "select_supported_game",
     "select_owned_game_folder",
     "import_local_prod_keys",
     "import_local_firmware",
     "import_vulkan_driver",
     "port_on_device_with_nx2arm",
-    "validate_prepared_mario_kart_pack",
-    "show_only_mario_kart_8_deluxe",
+    "validate_prepared_pack_against_active_title_id",
     "launch_prepared_game",
     "export_standalone_game_apk_when_supported"
   ],
   "engine": {
     "name": "nx2ARM",
-    "repository": "https://github.com/zFitness/nx2arm",
-    "integration": "git submodule at vendor/nx2arm",
-    "pinned_commit": "ac679f3aa1a3d6b41d590e409c692a04e8734bf5",
+    "repository": "https://github.com/Lixmodz/nx2arm",
+    "integration": "git submodule at vendor/nx2arm, fork branch feature/sparking-zero-ue51-inline-shaders",
+    "pinned_commit": "364321b1183e46b005beb62dfe3a377ceb76a8c8",
     "android_runtime_included_in_comt_apk": true,
     "driver_bridge": "scripts/patch-nx2arm-runtime.sh",
     "waa_branding_patch": "scripts/patch-waa-runtime.py"
   },
   "build": {
     "workflow": ".github/workflows/android-apk.yml",
-    "artifact": "ComT-Deluxe-mario-kart-runtime-debug",
+    "artifact": "ComT-Deluxe-sparking-zero-runtime-debug",
     "requires_full_nx2arm_payload": true,
     "gradle_only_build_is_not_playable": true
   },
@@ -69,5 +72,28 @@
     "bring_your_own_game": true,
     "bring_your_own_keys": true,
     "never_commit_game_dumps_or_keys": true
-  }
+  },
+  "games": [
+    {
+      "name": "Mario Kart 8 Deluxe",
+      "title_id": "0100152000022000",
+      "target_update": "4.0.1",
+      "target_update_version": 1507328,
+      "profile": "nxnative/dm/games/0100152000022000",
+      "profile_status": "experimental",
+      "candidate_android_profile": "app/src/main/assets/profiles/mario-kart-8-deluxe/android.tsv",
+      "android_playability_confirmed": false
+    },
+    {
+      "name": "DRAGON BALL: Sparking! ZERO",
+      "title_id": "010035F022078000",
+      "target_update": "2.0.76",
+      "target_update_version": 327680,
+      "profile": "nxnative/dm/games/010035F022078000",
+      "profile_status": "experimental",
+      "android_playability_confirmed": false,
+      "shader_pipeline": "nxnative/dm/gfx/tools/uepak_ue51.py + shader_split.py (UE5.1 encrypted PAK/IoStore inline shaders)",
+      "note": "UE5.1 reader integrated in the Android tool tree; device-side extraction and game boot still require validation."
+    }
+  ]
 }
