@@ -57,7 +57,7 @@
     "name": "nx2ARM",
     "repository": "https://github.com/Lixmodz/nx2arm",
     "integration": "git submodule at vendor/nx2arm, fork branch feature/sparking-zero-ue51-inline-shaders",
-    "pinned_commit": "8bc4e850976d5189f8f9e508a15b92cef1c9fb19",
+    "pinned_commit": "e827a9a2c7ee081accd260065550bdc71995d33",
     "android_runtime_included_in_comt_apk": true,
     "driver_bridge": "scripts/patch-nx2arm-runtime.sh",
     "waa_branding_patch": "scripts/patch-waa-runtime.py"
