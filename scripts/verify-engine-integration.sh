@@ -28,7 +28,7 @@ echo "[1/7] Comprobando Nx2Arm fijado..."
 [[ -f "$NX2ARM/porter/phone_port.py" ]] || fail "Falta el pipeline de portabilidad Android."
 [[ -f "$NX2ARM/android/app/src/main/java/com/nx/android/PortService.kt" ]] || fail "Falta el servicio Android de portabilidad."
 [[ -f "$NX2ARM/packaging/android-apk/build_apk.sh" ]] || fail "Falta el constructor del APK Android."
-EXPECTED="ac679f3aa1a3d6b41d590e409c692a04e8734bf5"
+EXPECTED="364321b1183e46b005beb62dfe3a377ceb76a8c8"
 ACTUAL="$(git -C "$NX2ARM" rev-parse HEAD)"
 [[ "$ACTUAL" == "$EXPECTED" ]] || fail "Nx2Arm no está en el commit fijado: $ACTUAL"
 
@@ -40,6 +40,13 @@ if [[ -f "$PROFILE/android.tsv" ]]; then
 else
   echo "AVISO: falta android.tsv en Nx2Arm; el juego aún no está portado en esta revisión."
 fi
+SPARKING_ID="010035F022078000"
+SPARKING_PROFILE="$NX2ARM/nxnative/dm/games/$SPARKING_ID"
+[[ -f "$SPARKING_PROFILE/game.tsv" ]] || fail "Nx2Arm no contiene game.tsv para Sparking! ZERO."
+grep -q "title_id[[:space:]]\\+$SPARKING_ID" "$SPARKING_PROFILE/game.tsv" || fail "Title ID del perfil Sparking! ZERO incorrecto."
+[[ -f "$NX2ARM/nxnative/dm/gfx/tools/uepak_ue51.py" ]] || fail "Falta el lector UE5.1 de PAK/IoStore."
+grep -q 'ue51.shader_map_entries' "$NX2ARM/nxnative/dm/gfx/tools/shader_split.py" || fail "El separador no conecta el lector de shaders UE5.1."
+grep -q 'args\\[2\\]\\[0\\] == UE_IO' "$NX2ARM/nxnative/dm/gfx/tools/shader_split.py" || fail "El separador no procesa export bundles IoStore."
 [[ -f "$CANDIDATE" ]] || fail "Falta el perfil candidato guardado en ComT."
 grep -q '^status[[:space:]]\+experimental$' "$CANDIDATE" || fail "El perfil externo debe permanecer marcado experimental."
 grep -q '^package[[:space:]]\+org.nx2a.t0100152000022000$' "$CANDIDATE" || fail "Paquete candidato incorrecto."
@@ -78,4 +85,4 @@ if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nsz|xcz|nup|
 fi
 echo "[6/7] Comprobaciones completadas."
 echo "[7/7] WAA + Nx2Arm verificado; sin Peanuts Native."
-echo "NOTA: la compilación integra el motor; la compatibilidad final de Mario Kart 8 Deluxe aún requiere prueba en el teléfono."
+echo "NOTA: la compilación integra el motor; Mario Kart 8 Deluxe y Sparking! ZERO siguen sujetos a pruebas reales en el teléfono."
