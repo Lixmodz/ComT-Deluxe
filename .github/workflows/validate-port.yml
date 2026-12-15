@@ -1,0 +1,28 @@
+name: Validate Sparking ZERO port
+
+on:
+  push:
+    branches: [main, "port/sparking-zero"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository and pinned submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Validate port metadata and wrapper syntax
+        run: bash scripts/validate-sparking-profile.sh
