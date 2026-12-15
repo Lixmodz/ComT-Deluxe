@@ -24,7 +24,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Validate single-game nx2ARM configuration
+      - name: Validate multi-game nx2ARM configuration
         run: |
           python3 - <<'PY'
           import json
@@ -33,15 +33,25 @@ jobs:
 
           cfg = json.loads(Path("config/game.json").read_text())
           assert cfg["project"] == "ComT-Deluxe"
-          assert cfg["product"]["only_game_title_id"] == "0100152000022000"
+          assert cfg["product"]["type"] == "multi_game_android_launcher"
+          assert cfg["product"]["supported_title_ids"] == ["0100152000022000", "010035F022078000"]
           assert cfg["product"]["one_game_filter_required"] is True
-          assert cfg["game"]["title_id"] == "0100152000022000"
-          assert cfg["game"]["target_update"] == "4.0.1"
-          assert cfg["game"]["profile_status"] == "experimental"
-          assert cfg["game"]["android_playability_confirmed"] is False
           assert cfg["engine"]["name"] == "nx2ARM"
-          assert cfg["engine"]["pinned_commit"] == "ac679f3aa1a3d6b41d590e409c692a04e8734bf5"
+          assert cfg["engine"]["repository"] == "https://github.com/Lixmodz/nx2arm"
+          assert cfg["engine"]["pinned_commit"] == "364321b1183e46b005beb62dfe3a377ceb76a8c8"
           assert cfg["build"]["workflow"] == ".github/workflows/android-apk.yml"
+          assert cfg["build"]["artifact"] == "ComT-Deluxe-sparking-zero-runtime-debug"
+
+          games = {game["title_id"]: game for game in cfg["games"]}
+          mk = games["0100152000022000"]
+          sparking = games["010035F022078000"]
+          assert mk["target_update"] == "4.0.1"
+          assert mk["profile_status"] == "experimental"
+          assert mk["android_playability_confirmed"] is False
+          assert sparking["target_update"] == "2.0.76"
+          assert sparking["target_update_version"] == 327680
+          assert sparking["profile_status"] == "experimental"
+          assert sparking["android_playability_confirmed"] is False
 
           nx = Path("vendor/nx2arm")
           assert (nx / "porter/phone_cli.py").is_file()
@@ -50,16 +60,26 @@ jobs:
           actual = subprocess.check_output(["git", "-C", str(nx), "rev-parse", "HEAD"], text=True).strip()
           assert actual == cfg["engine"]["pinned_commit"], (actual, cfg["engine"]["pinned_commit"])
 
-          candidate = Path(cfg["game"]["candidate_android_profile"])
+          for title_id in ("0100152000022000", "010035F022078000"):
+              profile = nx / "nxnative/dm/games" / title_id / "game.tsv"
+              assert profile.is_file(), str(profile)
+              assert f"title_id\\t{title_id}" in profile.read_text()
+
+          assert (nx / "nxnative/dm/gfx/tools/uepak_ue51.py").is_file()
+          shader_split = (nx / "nxnative/dm/gfx/tools/shader_split.py").read_text()
+          assert "ue51.shader_map_entries" in shader_split
+          assert "args[2][0] == UE_IO" in shader_split
+
+          candidate = Path(mk["candidate_android_profile"])
           assert candidate.is_file()
-          assert "status\texperimental" in candidate.read_text()
-          assert "package\torg.nx2a.t0100152000022000" in candidate.read_text()
+          assert "status\\texperimental" in candidate.read_text()
+          assert "package\\torg.nx2a.t0100152000022000" in candidate.read_text()
 
           for path in ("scripts/patch-nx2arm-runtime.sh", "scripts/patch-waa-runtime.py", "scripts/verify-engine-integration.sh"):
               assert Path(path).is_file(), path
 
-          print("WAA + nx2ARM single-game metadata validated.")
-          print("Mario Kart 8 Deluxe remains experimental pending a real on-device boot test.")
+          print("WAA + nx2ARM multi-game metadata validated.")
+          print("Mario Kart 8 Deluxe and Sparking! ZERO remain experimental pending on-device boot tests.")
           PY
 
       - name: Check shell patch syntax
