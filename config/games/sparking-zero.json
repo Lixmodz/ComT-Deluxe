@@ -2,19 +2,22 @@
   "name": "DRAGON BALL: Sparking! ZERO",
   "title_id": "010035F022078000",
   "engine": "nx2ARM",
-  "upstream_profile": "vendor/nx2arm/nxnative/dm/games/010035F022078000",
+  "upstream_profile": "profiles/nx2arm-rolling/010035F022078000",
   "upstream_profile_present": true,
   "upstream_android_tsv_present": false,
-  "upstream_test_status": "macOS tutorial battle tested; Android not tested",
+  "upstream_test_status": "Mac tutorial battle tested; Android profile absent and Android not tested",
   "upstream_game_version": "2.0.76",
   "android_status": "experimental_unverified",
   "android_launch_allowed": false,
   "requires_device_validation": true,
   "preserve_existing_mario_kart_profile": true,
   "notes": [
-    "The pinned nx2ARM revision contains a game.tsv profile and detailed Mac testing notes for Sparking! ZERO.",
-    "The pinned nx2ARM revision does not contain android.tsv for this title, so it is not an Android-ported title.",
-    "Do not invent Android performance settings or mark this title playable until an Android profile and device testing exist.",
+    "Vendored rolling profile data is sourced from nx2arm-profiles-rolling-r1 commit cedaee93d1736c6098d67eb9f846486ba6e2acb5.",
+    "The rolling bundle includes README.md and game.tsv for title 010035F022078000; it does not include android.tsv for this title.",
+    "Mac tutorial battle testing and observed 60/120 fps behavior do not establish Android compatibility.",
+    "Do not invent Android performance settings, reuse Mario Kart settings, or mark this title playable until an Android-specific profile and device testing exist.",
     "Game data and user-provided files must remain local to the device."
-  ]
+  ],
+  "profile_source": "nx2arm-profiles-rolling-r1",
+  "profile_source_commit": "cedaee93d1736c6098d67eb9f846486ba6e2acb5"
 }
