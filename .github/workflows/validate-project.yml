@@ -38,7 +38,7 @@ jobs:
           assert cfg["product"]["one_game_filter_required"] is True
           assert cfg["engine"]["name"] == "nx2ARM"
           assert cfg["engine"]["repository"] == "https://github.com/Lixmodz/nx2arm"
-          assert cfg["engine"]["pinned_commit"] == "e8c1ba9542a4e1b48f9a43b7492ef72dae102e9a"
+          assert cfg["engine"]["pinned_commit"] == "187dcd10f45ab791e026336feec2fccacf594486"
           assert cfg["build"]["workflow"] == ".github/workflows/android-apk.yml"
           assert cfg["build"]["artifact"] == "ComT-Deluxe-sparking-zero-runtime-debug"
 
@@ -66,6 +66,8 @@ jobs:
               assert f"title_id\t{title_id}" in profile.read_text()
 
           assert (nx / "nxnative/dm/tools/decomp.py").is_file()
+          assert (nx / "nxnative/dm/tools/aes.py").is_file()
+          assert "010035F022078000" in (nx / "packaging/android-apk/build_assets.py").read_text()
           assert (nx / "nxnative/dm/gfx/tools/uepak_ue51.py").is_file()
           shader_split = (nx / "nxnative/dm/gfx/tools/shader_split.py").read_text()
           assert "ue51.shader_map_entries" in shader_split
@@ -87,4 +89,4 @@ jobs:
         run: bash -n scripts/patch-nx2arm-runtime.sh scripts/verify-engine-integration.sh
 
       - name: Check Python patch syntax
-        run: python3 -m py_compile scripts/patch-waa-runtime.py vendor/nx2arm/porter/phone_port.py vendor/nx2arm/nxnative/dm/gfx/tools/shader_split.py vendor/nx2arm/nxnative/dm/gfx/tools/uepak_ue51.py
+        run: python3 -m py_compile scripts/patch-waa-runtime.py vendor/nx2arm/porter/phone_port.py vendor/nx2arm/nxnative/dm/gfx/tools/shader_split.py vendor/nx2arm/nxnative/dm/tools/aes.py vendor/nx2arm/packaging/android-apk/build_assets.py vendor/nx2arm/nxnative/dm/gfx/tools/uepak_ue51.py
