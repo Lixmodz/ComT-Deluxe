@@ -23,7 +23,7 @@ jobs:
           submodules: recursive
       - name: Checkout Nx2Arm inline-shader fix
         run: |
-          git -C vendor/nx2arm fetch origin e827a9a2c7ee081accd260065550bdc71995d33
+          git -C vendor/nx2arm fetch origin feature/sparking-zero-inline-fallback
           git -C vendor/nx2arm checkout --detach FETCH_HEAD
       - name: Set up Python for engine checks
         uses: actions/setup-python@v5
@@ -48,7 +48,7 @@ jobs:
           submodules: recursive
       - name: Checkout Nx2Arm inline-shader fix
         run: |
-          git -C vendor/nx2arm fetch origin e827a9a2c7ee081accd260065550bdc71995d33
+          git -C vendor/nx2arm fetch origin feature/sparking-zero-inline-fallback
           git -C vendor/nx2arm checkout --detach FETCH_HEAD
       - name: Apply ComT driver bridge to pinned Nx2Arm source
         run: bash scripts/patch-nx2arm-runtime.sh
