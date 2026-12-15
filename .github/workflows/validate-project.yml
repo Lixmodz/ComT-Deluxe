@@ -38,7 +38,7 @@ jobs:
           assert cfg["product"]["one_game_filter_required"] is True
           assert cfg["engine"]["name"] == "nx2ARM"
           assert cfg["engine"]["repository"] == "https://github.com/Lixmodz/nx2arm"
-          assert cfg["engine"]["pinned_commit"] == "dbcac31c3f83c7621a451c1823f6ba595ec118b1"
+          assert cfg["engine"]["pinned_commit"] == "303937aa235217b8c56c9b83b64f4513b3635b29"
           assert cfg["build"]["workflow"] == ".github/workflows/android-apk.yml"
           assert cfg["build"]["artifact"] == "ComT-Deluxe-sparking-zero-runtime-debug"
 
@@ -72,6 +72,8 @@ jobs:
           shader_split = (nx / "nxnative/dm/gfx/tools/shader_split.py").read_text()
           assert "ue51.shader_map_entries" in shader_split
           assert "args[2][0] == UE_IO" in shader_split
+          assert "UE shader diagnostics:" in shader_split
+          assert "Oodle_proof_tested=" in shader_split
 
           candidate = Path(mk["candidate_android_profile"])
           assert candidate.is_file()
