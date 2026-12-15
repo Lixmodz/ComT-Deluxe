@@ -3,6 +3,7 @@ set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DROIDPLAY_DIR="${DROIDPLAY_DIR:-$ROOT/vendor/droidplay-core}"
+PYTHON="${PYTHON:-$([[ -x "$ROOT/.venv/bin/python" ]] && echo "$ROOT/.venv/bin/python" || command -v python3)}"
 GAME_INPUT="${1:-}"
 OUT_DIR="${2:-$ROOT/build}"
 GAME_TITLE_ID="010035F022078000"
@@ -17,6 +18,7 @@ if [[ -z "$GAME_INPUT" ]]; then
   exit 2
 fi
 [[ -e "$GAME_INPUT" ]] || fail "No existe la entrada del juego: $GAME_INPUT"
+[[ -x "$PYTHON" ]] || fail "No se encontró Python 3. Activa .venv o define PYTHON."
 
 BUILDER="$DROIDPLAY_DIR/scripts/build_android_from_nsp.py"
 [[ -f "$BUILDER" ]] || fail "No se encuentra DroidPlay Core. Ejecuta: git submodule update --init --recursive"
@@ -30,10 +32,10 @@ fi
 
 mkdir -p "$OUT_DIR"
 echo "Comprobando dependencias de DroidPlay Core..."
-CHECK_JSON="$(python3 "$BUILDER" --check)"
+CHECK_JSON="$("$PYTHON" "$BUILDER" --check)"
 printf '%s\n' "$CHECK_JSON" > "$OUT_DIR/dependency-check.json"
 
-python3 - "$OUT_DIR/dependency-check.json" <<'PY'
+"$PYTHON" - "$OUT_DIR/dependency-check.json" <<'PY'
 import json, sys
 rows = json.load(open(sys.argv[1], encoding="utf-8"))
 missing = [row for row in rows if not row.get("ok")]
@@ -41,14 +43,15 @@ if missing:
     print("Faltan requisitos para compilar:")
     for row in missing:
         print(f"- {row['name']}: {row['detail']}. {row.get('fix', '')}")
+    print("Ejecuta primero: bash scripts/setup-build-env.sh")
     sys.exit(1)
 print("Todos los requisitos de compilación están disponibles.")
 PY
 
 echo "Comprobando identidad y versión de la entrada..."
-INFO_JSON="$(python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --info)"
+INFO_JSON="$("$PYTHON" "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --info)"
 printf '%s\n' "$INFO_JSON" > "$OUT_DIR/game-info.json"
-python3 - "$OUT_DIR/game-info.json" "$GAME_TITLE_ID" "$TARGET_PACKAGE" "$GAME_NAME" <<'PY'
+"$PYTHON" - "$OUT_DIR/game-info.json" "$GAME_TITLE_ID" "$TARGET_PACKAGE" "$GAME_NAME" <<'PY'
 import json, sys
 info = json.load(open(sys.argv[1], encoding="utf-8"))
 expected_id, expected_version, expected_name = sys.argv[2:]
@@ -61,13 +64,13 @@ if expected_version not in versions:
     raise SystemExit(f"No se encontró la versión objetivo {expected_version}. Versiones detectadas: {', '.join(versions) or 'ninguna'}.")
 if actual_name and actual_name.casefold() != expected_name.casefold():
     raise SystemExit(f"El perfil detectado se llama '{actual_name}', no '{expected_name}'.")
-if not info.get("profile"):
-    raise SystemExit("La entrada no tiene un perfil registrado; se cancela para evitar una compilación provisional.")
+if not info.get("profile") or info.get("provisional", False):
+    raise SystemExit("El builder no encontró un perfil oficial no provisional para este Title ID. Se cancela la compilación.")
 print(f"Entrada confirmada: {actual_name or expected_name} / {actual_id} / {expected_version}")
 PY
 
 echo "Empaquetando $GAME_NAME ($GAME_TITLE_ID), versión $TARGET_PACKAGE..."
 echo "La APK individual y el RomFS externo se generarán en: $OUT_DIR"
-python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --package "$TARGET_PACKAGE" --game-apk --romfs-beside --out "$OUT_DIR" --progress json
+"$PYTHON" "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --package "$TARGET_PACKAGE" --game-apk --romfs-beside --out "$OUT_DIR" --progress json
 
 echo "Empaquetado terminado. Comprueba el APK y el archivo .romfs en: $OUT_DIR"
