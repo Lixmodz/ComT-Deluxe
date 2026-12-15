@@ -1,4 +1,5 @@
 name: ComT-Deluxe Android runtime APK
+# Rebuild after the UE5.1 Android filesystem fallback and engine pin update.
 
 on:
   workflow_dispatch:
