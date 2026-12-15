@@ -34,7 +34,7 @@ PYTHONPATH="$NX2ARM/nxnative/dm/tools:${PYTHONPATH:-}" python3 -m unittest disco
 PYTHONPATH="$NX2ARM/nxnative/dm/tools:${PYTHONPATH:-}" python3 -m unittest discover -s "$NX2ARM/tests" -p "test_uepak_ue51.py"
 [[ -f "$NX2ARM/android/app/src/main/java/com/nx/android/PortService.kt" ]] || fail "Falta el servicio Android de portabilidad."
 [[ -f "$NX2ARM/packaging/android-apk/build_apk.sh" ]] || fail "Falta el constructor del APK Android."
-EXPECTED="e827a9a2c7ee081accd260065550bdc71995d33"
+EXPECTED="e827a9a2c7ee081accd260065550bdc71995d33c"
 ACTUAL="$(git -C "$NX2ARM" rev-parse HEAD)"
 [[ "$ACTUAL" == "$EXPECTED" ]] || fail "Nx2Arm no está en el commit fijado: $ACTUAL"
 
