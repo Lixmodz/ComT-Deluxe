@@ -1,0 +1,12 @@
+# DRAGON BALL: Sparking! ZERO Android target profile
+# Metadata only. Android runtime support and execution are NOT validated.
+title_id	010035F022078000
+program_id	010035F022078000
+name	DRAGON BALL: Sparking! ZERO
+target_update	2.0.76
+target_update_version	327680
+upstream_profile	dm/games/010035F022078000
+abi	arm64-v8a
+graphics_api	Vulkan
+status	wip
+android_runtime	pending
