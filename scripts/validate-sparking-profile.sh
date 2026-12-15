@@ -5,12 +5,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CORE="$ROOT/vendor/droidplay-core"
 PROFILE="$CORE/dm/games/010035F022078000"
 TSV="$PROFILE/game.tsv"
+CONFIG="$ROOT/config/game.json"
+WRAPPER="$ROOT/scripts/build-game-apk.sh"
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 pass() { echo "OK: $*"; }
 
-[[ -f "$ROOT/scripts/build-game-apk.sh" ]] || fail "Falta scripts/build-game-apk.sh"
-bash -n "$ROOT/scripts/build-game-apk.sh" || fail "El wrapper tiene errores de sintaxis Bash"
+[[ -f "$WRAPPER" ]] || fail "Falta scripts/build-game-apk.sh"
+bash -n "$WRAPPER" || fail "El wrapper tiene errores de sintaxis Bash"
 pass "Sintaxis del wrapper"
 
 [[ -f "$ROOT/.gitmodules" ]] || fail "Falta .gitmodules"
@@ -21,17 +23,35 @@ pass "Submódulo DroidPlay Core inicializado"
 
 [[ -f "$PROFILE/README.md" ]] || fail "No existe el README del perfil Sparking! ZERO"
 [[ -f "$TSV" ]] || fail "No existe game.tsv del perfil Sparking! ZERO"
+[[ -f "$PROFILE/shader_map.tsv" ]] || fail "No existe shader_map.tsv del perfil"
 grep -Fq 'DRAGON BALL: Sparking! ZERO' "$PROFILE/README.md" || fail "El README del perfil no identifica Sparking! ZERO"
 grep -Fq '010035F022078000' "$PROFILE/README.md" || fail "El README del perfil no contiene el Title ID esperado"
-grep -Fq 'title_id	010035F022078000' "$TSV" || fail "Title ID incorrecto en game.tsv"
-grep -Fq 'program_id	010035F022078000' "$TSV" || fail "Program ID incorrecto en game.tsv"
-grep -Fq 'build	v327680	2.0.76' "$TSV" || fail "La versión de referencia 2.0.76 no coincide"
-grep -Fq 'name	DRAGON BALL: Sparking! ZERO' "$TSV" || fail "Nombre del juego incorrecto en game.tsv"
-grep -Fq 'modules	main subsdk0 sdk' "$TSV" || fail "La lista de módulos del perfil no coincide"
+grep -Fq $'title_id\t010035F022078000' "$TSV" || fail "Title ID incorrecto en game.tsv"
+grep -Fq $'program_id\t010035F022078000' "$TSV" || fail "Program ID incorrecto en game.tsv"
+grep -Fq $'build\tv327680\t2.0.76' "$TSV" || fail "La versión de referencia 2.0.76 no coincide"
+grep -Fq $'name\tDRAGON BALL: Sparking! ZERO' "$TSV" || fail "Nombre del juego incorrecto en game.tsv"
+grep -Fq $'modules\tmain subsdk0 sdk' "$TSV" || fail "La lista de módulos del perfil no coincide"
 pass "Metadatos del perfil (Title ID, versión, nombre y módulos)"
 
-grep -Fq 'GAME_TITLE_ID="010035F022078000"' "$ROOT/scripts/build-game-apk.sh" || fail "El wrapper no apunta al Title ID de Sparking! ZERO"
-grep -Fq 'GAME_NAME="DRAGON BALL: Sparking! ZERO"' "$ROOT/scripts/build-game-apk.sh" || fail "El wrapper no identifica Sparking! ZERO"
-pass "Identidad del juego en el wrapper"
+[[ -f "$CONFIG" ]] || fail "Falta config/game.json"
+python3 - "$CONFIG" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1], encoding="utf-8"))
+g = c["game"]
+assert g["name"] == "DRAGON BALL: Sparking! ZERO"
+assert g["title_id"] == "010035F022078000"
+assert g["target_update"] == "2.0.76"
+assert g["target_update_version"] == 327680
+assert g["upstream_profile"] == "dm/games/010035F022078000"
+assert c["android"]["compatibility_status"] == "not-tested"
+assert c["build"]["single_game_apk_flag"] == "--game-apk"
+assert c["build"]["romfs_mode"] == "--romfs-beside"
+PY
+pass "Configuración del proyecto y estado honesto de compatibilidad"
+
+grep -Fq 'GAME_TITLE_ID="010035F022078000"' "$WRAPPER" || fail "El wrapper no apunta al Title ID de Sparking! ZERO"
+grep -Fq 'GAME_NAME="DRAGON BALL: Sparking! ZERO"' "$WRAPPER" || fail "El wrapper no identifica Sparking! ZERO"
+grep -Fq -- '--game-apk --romfs-beside' "$WRAPPER" || fail "El wrapper no usa el modo de APK individual con RomFS externo"
+pass "Identidad del juego y opciones de empaquetado del wrapper"
 
 echo "Validación estática completada. Esto NO compila ni prueba el juego en Android."
