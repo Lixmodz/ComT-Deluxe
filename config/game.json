@@ -11,6 +11,7 @@
   },
   "android": {
     "abi": "arm64-v8a",
+    "package_id": "org.nxnative.game.t010035f022078000",
     "graphics_api": "Vulkan",
     "test_device": "POCO F7 Ultra",
     "test_gpu": "Qualcomm Adreno 830",
@@ -26,9 +27,10 @@
     "entrypoint": "scripts/build_android_from_nsp.py",
     "single_game_apk_flag": "--game-apk",
     "romfs_mode": "--romfs-beside",
+    "target_package": "v327680",
     "wrapper": "scripts/build-game-apk.sh",
     "host_platform": "Linux x86_64",
-    "output_note": "The upstream game-app builder creates a standalone Android game app and places a large RomFS beside the APK when --romfs-beside is used. It is not an Android Studio Gradle project in this repository."
+    "output_note": "The upstream builder creates a standalone Android game app using a package ID derived from the Title ID. With --romfs-beside, a large RomFS is placed beside the APK."
   },
   "legal": {
     "bring_your_own_game": true,
