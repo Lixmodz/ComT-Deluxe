@@ -38,7 +38,7 @@ jobs:
           assert cfg["product"]["one_game_filter_required"] is True
           assert cfg["engine"]["name"] == "nx2ARM"
           assert cfg["engine"]["repository"] == "https://github.com/Lixmodz/nx2arm"
-          assert cfg["engine"]["pinned_commit"] == "187dcd10f45ab791e026336feec2fccacf594486"
+          assert cfg["engine"]["pinned_commit"] == "698b9ed1c30d8c0613bf4057e236fd2ee620c064"
           assert cfg["build"]["workflow"] == ".github/workflows/android-apk.yml"
           assert cfg["build"]["artifact"] == "ComT-Deluxe-sparking-zero-runtime-debug"
 
