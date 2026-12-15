@@ -335,7 +335,7 @@ private fun ComTDeluxeApp(
             delay(1000)
         }
     }
-    val profile = remember(activeTitleId) { if (activeTitleId == MARIO_KART_TITLE_ID) runCatching { MarioKartProfile.load(context) }.getOrNull() else null }
+    val profile = remember(activeTitleId) { if (activeTitleId == "0100152000022000") runCatching { MarioKartProfile.load(context) }.getOrNull() else null }
 
     LaunchedEffect(folder) {
         folderSummary = if (folder == null) {
@@ -374,7 +374,7 @@ private fun ComTDeluxeApp(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text("WAA", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = RacingLime)
-                    Text("${if (activeTitleId == MARIO_KART_TITLE_ID) "MARIO KART 8 DELUXE" else "DRAGON BALL: SPARKING! ZERO"}  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
+                    Text("${if (activeTitleId == "0100152000022000") "MARIO KART 8 DELUXE" else "DRAGON BALL: SPARKING! ZERO"}  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
                 }
                 Image(painter = painterResource(R.drawable.waa_hat), contentDescription = "Sombrero morado", modifier = Modifier.size(58.dp))
             }
@@ -383,7 +383,7 @@ private fun ComTDeluxeApp(
                 portState.phase == PortPhase.INTERRUPTED || portState.phase == PortPhase.CANCELLED) {
                 Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("RECOPILACIÓN DE ${if (activeTitleId == MARIO_KART_TITLE_ID) "MARIO KART 8 DELUXE" else "SPARKING! ZERO"}", color = RacingLime, fontWeight = FontWeight.Bold)
+                        Text("RECOPILACIÓN DE ${if (activeTitleId == "0100152000022000") "MARIO KART 8 DELUXE" else "SPARKING! ZERO"}", color = RacingLime, fontWeight = FontWeight.Bold)
                         Text(
                             when {
                                 portState.running -> if (portState.stageName.isBlank()) "Preparando el juego…" else portState.stageName
@@ -432,13 +432,13 @@ private fun ComTDeluxeApp(
                         Icon(Icons.Rounded.Gamepad, contentDescription = null, tint = RacingLime)
                         Text("TU JUEGO", style = MaterialTheme.typography.labelMedium, color = RacingLime, fontWeight = FontWeight.Bold)
                     }
-                    Text(if (activeTitleId == MARIO_KART_TITLE_ID) "Mario Kart 8\nDeluxe" else "DRAGON BALL:\nSparking! ZERO", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineMedium.lineHeight)
+                    Text(if (activeTitleId == "0100152000022000") "Mario Kart 8\nDeluxe" else "DRAGON BALL:\nSparking! ZERO", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineMedium.lineHeight)
                     Text("Elige el juego. ComT utilizará el mismo motor nx2ARM y el perfil correspondiente al Title ID.", color = RacingMuted, style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        if (activeTitleId == MARIO_KART_TITLE_ID) Button(onClick = { activeTitleId = MARIO_KART_TITLE_ID; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$MARIO_KART_TITLE_ID", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("MK8 Deluxe") }
-                        else OutlinedButton(onClick = { activeTitleId = MARIO_KART_TITLE_ID; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$MARIO_KART_TITLE_ID", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("MK8 Deluxe") }
-                        if (activeTitleId == SPARKING_ZERO_TITLE_ID) Button(onClick = { activeTitleId = SPARKING_ZERO_TITLE_ID; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$SPARKING_ZERO_TITLE_ID", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("Sparking! ZERO") }
-                        else OutlinedButton(onClick = { activeTitleId = SPARKING_ZERO_TITLE_ID; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$SPARKING_ZERO_TITLE_ID", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("Sparking! ZERO") }
+                        if (activeTitleId == "0100152000022000") Button(onClick = { activeTitleId = "0100152000022000"; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$"0100152000022000"", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("MK8 Deluxe") }
+                        else OutlinedButton(onClick = { activeTitleId = "0100152000022000"; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$"0100152000022000"", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("MK8 Deluxe") }
+                        if (activeTitleId == "010035F022078000") Button(onClick = { activeTitleId = "010035F022078000"; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$"010035F022078000"", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("Sparking! ZERO") }
+                        else OutlinedButton(onClick = { activeTitleId = "010035F022078000"; folder = context.getSharedPreferences("comt_deluxe", android.content.Context.MODE_PRIVATE).getString("game_folder_$"010035F022078000"", null); onSave("selected_title_id", activeTitleId) }, modifier = Modifier.weight(1f)) { Text("Sparking! ZERO") }
                     }
                     Button(onClick = { folderPicker.launch(null) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = RacingLime, contentColor = Color(0xFF17200A))) {
@@ -462,7 +462,7 @@ private fun ComTDeluxeApp(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text(if (preparing) "PREPARANDO ${if (activeTitleId == MARIO_KART_TITLE_ID) "MARIO KART 8 DELUXE" else "SPARKING! ZERO"}…" else "PREPARAR Y JUGAR", fontWeight = FontWeight.Bold)
+                        Text(if (preparing) "PREPARANDO ${if (activeTitleId == "0100152000022000") "MARIO KART 8 DELUXE" else "SPARKING! ZERO"}…" else "PREPARAR Y JUGAR", fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
@@ -526,7 +526,7 @@ private fun ComTDeluxeApp(
                     Text("Seleccionado: $resolutionMode. Se aplicará en el próximo proceso de preparación/inicio.", color = RacingMuted, style = MaterialTheme.typography.labelSmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, tint = RacingMuted)
-                        Text(if (activeTitleId == MARIO_KART_TITLE_ID) "  Perfil exclusivo de Mario Kart 8 Deluxe" else "  Perfil nx2ARM de Sparking! ZERO · experimental", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
+                        Text(if (activeTitleId == "0100152000022000") "  Perfil exclusivo de Mario Kart 8 Deluxe" else "  Perfil nx2ARM de Sparking! ZERO · experimental", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
