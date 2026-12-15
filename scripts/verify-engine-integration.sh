@@ -61,11 +61,15 @@ grep -q 'copyDocumentTree' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainA
 grep -q 'copyDocument(this@MainActivity' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no importa los recursos SAF al almacenamiento privado."
 grep -q 'nx2a-data.json' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no valida el manifiesto del paquete preparado."
 grep -q 'title_id' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no valida el Title ID del paquete preparado."
-grep -q 'isValidMarioKartPack(File(preparedPack))' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio directo no comprueba que el paquete sea de Mario Kart 8 Deluxe."
+grep -q 'isValidPack(File(preparedPack), selectedTitleId)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio directo no valida el paquete contra el Title ID seleccionado."
 echo "OK: el servicio Nx2Arm se compila dentro del APK dedicado."
 
 echo "[4/7] Comprobando el lector de perfil..."
-grep -q 'MarioKartProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
+grep -q 'MarioKartProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil de Mario Kart."
+grep -q 'SPARKING_ZERO_TITLE_ID = "010035F022078000"' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "Falta el Title ID de Sparking! ZERO."
+grep -q 'launchGame(titleId: String)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El lanzador no admite Title ID dinámico."
+grep -q 'game_folder_\$activeTitleId' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "Las carpetas no se guardan por juego."
+[[ -f "$NX2ARM/nxnative/dm/games/010035F022078000/game.tsv" ]] || fail "Nx2Arm no contiene el perfil base de Sparking! ZERO."
 grep -q 'profiles/mario-kart-8-deluxe/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
 
 echo "[5/7] Comprobando seguridad del repositorio..."
