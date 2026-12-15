@@ -6,8 +6,8 @@ import java.io.File
 /**
  * Capability metadata for Sparking! ZERO, kept separate from the Mario Kart/Peanuts runtime.
  *
- * A profile is not proof of a usable Android backend. The game must have an Android host
- * built for its own title ID and an explicitly validated runtime before ComT may launch it.
+ * A profile is not proof of a usable Android backend. The generic upstream Android host exists,
+ * but this title has no recorded Android run; ComT requires a title-specific host and device test.
  */
 data class SparkingZeroProfile(
     val titleId: String,
@@ -25,8 +25,8 @@ data class SparkingZeroProfile(
         if (status != "playable") {
             return "El perfil de $name sigue en estado '$status'."
         }
-        if (upstreamAndroidProfile != "present" || androidBackend != "ready") {
-            return "El motor de Sparking! ZERO aún no tiene un perfil Android y backend nativo integrados."
+        if (androidBackend != "ready") {
+            return "El backend Android de Sparking! ZERO aún no está integrado y validado en ComT."
         }
         if (androidRuntime != "ready" || !executionValidated) {
             return "El runtime Android de Sparking! ZERO todavía no está validado."
