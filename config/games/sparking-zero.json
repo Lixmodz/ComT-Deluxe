@@ -1,0 +1,20 @@
+{
+  "name": "DRAGON BALL: Sparking! ZERO",
+  "title_id": "010035F022078000",
+  "engine": "nx2ARM",
+  "upstream_profile": "vendor/nx2arm/nxnative/dm/games/010035F022078000",
+  "upstream_profile_present": true,
+  "upstream_android_tsv_present": false,
+  "upstream_test_status": "macOS tutorial battle tested; Android not tested",
+  "upstream_game_version": "2.0.76",
+  "android_status": "experimental_unverified",
+  "android_launch_allowed": false,
+  "requires_device_validation": true,
+  "preserve_existing_mario_kart_profile": true,
+  "notes": [
+    "The pinned nx2ARM revision contains a game.tsv profile and detailed Mac testing notes for Sparking! ZERO.",
+    "The pinned nx2ARM revision does not contain android.tsv for this title, so it is not an Android-ported title.",
+    "Do not invent Android performance settings or mark this title playable until an Android profile and device testing exist.",
+    "Game data and user-provided files must remain local to the device."
+  ]
+}
