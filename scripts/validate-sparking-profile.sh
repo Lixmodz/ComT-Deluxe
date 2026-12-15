@@ -21,9 +21,7 @@ grep -Fq 'url = https://github.com/enjoyerofslop/droidplay-core.git' "$ROOT/.git
 [[ -d "$CORE/.git" || -f "$CORE/.git" ]] || fail "El submódulo no está inicializado; usa checkout con submodules: recursive"
 pass "Submódulo DroidPlay Core inicializado"
 
-[[ -f "$PROFILE/README.md" ]] || fail "No existe el README del perfil Sparking! ZERO"
-[[ -f "$TSV" ]] || fail "No existe game.tsv del perfil Sparking! ZERO"
-[[ -f "$PROFILE/shader_map.tsv" ]] || fail "No existe shader_map.tsv del perfil"
+[[ -f "$PROFILE/README.md" && -f "$TSV" && -f "$PROFILE/shader_map.tsv" ]] || fail "Falta un archivo del perfil Sparking! ZERO"
 grep -Fq 'DRAGON BALL: Sparking! ZERO' "$PROFILE/README.md" || fail "El README del perfil no identifica Sparking! ZERO"
 grep -Fq '010035F022078000' "$PROFILE/README.md" || fail "El README del perfil no contiene el Title ID esperado"
 grep -Fq $'title_id\t010035F022078000' "$TSV" || fail "Title ID incorrecto en game.tsv"
@@ -43,15 +41,19 @@ assert g["title_id"] == "010035F022078000"
 assert g["target_update"] == "2.0.76"
 assert g["target_update_version"] == 327680
 assert g["upstream_profile"] == "dm/games/010035F022078000"
+assert c["android"]["package_id"] == "org.nxnative.game.t010035f022078000"
 assert c["android"]["compatibility_status"] == "not-tested"
 assert c["build"]["single_game_apk_flag"] == "--game-apk"
 assert c["build"]["romfs_mode"] == "--romfs-beside"
+assert c["build"]["target_package"] == "v327680"
 PY
-pass "Configuración del proyecto y estado honesto de compatibilidad"
+pass "Configuración del proyecto, paquete Android y versión objetivo"
 
 grep -Fq 'GAME_TITLE_ID="010035F022078000"' "$WRAPPER" || fail "El wrapper no apunta al Title ID de Sparking! ZERO"
 grep -Fq 'GAME_NAME="DRAGON BALL: Sparking! ZERO"' "$WRAPPER" || fail "El wrapper no identifica Sparking! ZERO"
-grep -Fq -- '--game-apk --romfs-beside' "$WRAPPER" || fail "El wrapper no usa el modo de APK individual con RomFS externo"
-pass "Identidad del juego y opciones de empaquetado del wrapper"
+grep -Fq 'TARGET_PACKAGE="v327680"' "$WRAPPER" || fail "El wrapper no fija la versión 2.0.76"
+grep -Fq -- '--info' "$WRAPPER" || fail "El wrapper no valida la identidad de la entrada"
+grep -Fq -- '--package "$TARGET_PACKAGE" --game-apk --romfs-beside' "$WRAPPER" || fail "El wrapper no fija la versión ni el modo de APK individual"
+pass "Identidad del juego, versión y opciones del empaquetador"
 
 echo "Validación estática completada. Esto NO compila ni prueba el juego en Android."
