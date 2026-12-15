@@ -1,0 +1,58 @@
+name: Sparking ZERO Android host check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'app/src/main/java/com/lixmodz/comtdeluxe/SparkingZeroProfile.kt'
+      - 'app/src/main/assets/profiles/sparking-zero/**'
+      - '.github/workflows/sparking-zero-android-host.yml'
+      - 'vendor/droidplay-core'
+
+jobs:
+  android-host:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pinned sources
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+      - name: Install NDK, CMake and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          "$SDKMANAGER" --install "platforms;android-35" "ndk;28.0.13004108" "cmake;3.22.1"
+      - name: Check pinned DroidPlay source and game profile
+        run: |
+          test "$(git -C vendor/droidplay-core rev-parse HEAD)" = "f9c4792d9a86ba67381562739c069f40d037943f"
+          test -s vendor/droidplay-core/dm/games/010035F022078000/game.tsv
+          grep -q "010035F022078000" vendor/droidplay-core/dm/games/010035F022078000/game.tsv
+      - name: Configure Sparking ZERO ARM64 Android host
+        run: |
+          NDK="$ANDROID_HOME/ndk/28.0.13004108"
+          cmake -S vendor/droidplay-core/dm/android -B build/sparking-zero-android -G Ninja -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=29 -DANDROID_NDK="$NDK" -DGAME=010035F022078000 -DCMAKE_BUILD_TYPE=Release
+      - name: Compile isolated native host and loader
+        run: |
+          cmake --build build/sparking-zero-android --target dmhost_app nxloader adrenotools hook_impl main_hook --parallel 2
+          HOST="$(find build/sparking-zero-android -name 'libdmhost_010035F022078000.so' -print -quit)"
+          LOADER="$(find build/sparking-zero-android -name 'libnxloader.so' -print -quit)"
+          test -s "$HOST"
+          test -s "$LOADER"
+          file "$HOST" "$LOADER"
+      - name: Upload host prototype (not a playable APK)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sparking-zero-android-host-prototype
+          path: |
+            build/sparking-zero-android/libdmhost_010035F022078000.so
+            build/sparking-zero-android/libnxloader.so
+            build/sparking-zero-android/libadrenotools.so
+            build/sparking-zero-android/libhook_impl.so
+            build/sparking-zero-android/libmain_hook.so
+          if-no-files-found: error
