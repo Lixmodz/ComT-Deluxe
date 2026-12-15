@@ -93,7 +93,8 @@
       "profile_status": "experimental",
       "android_playability_confirmed": false,
       "shader_pipeline": "nxnative/dm/gfx/tools/uepak_ue51.py + shader_split.py (UE5.1 encrypted PAK/IoStore inline shaders)",
-      "note": "UE5.1 reader integrated in the Android tool tree; device-side extraction and game boot still require validation."
+      "note": "UE5.1 reader integrated in the Android tool tree; device-side extraction and game boot still require validation.",
+      "shader_diagnostics_output": "stderr"
     }
   ]
 }
