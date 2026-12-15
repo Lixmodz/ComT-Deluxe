@@ -19,6 +19,673 @@ on:
       - '.github/workflows/android-apk.yml'
 
 jobs:
+  build-sparking-zero-android-host:
+    name: Compile isolated Sparking ZERO Android host
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ComT and pinned DroidPlay Core source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+      - name: Install Android NDK and CMake
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install "platforms;android-35" "ndk;28.0.13004108" "cmake;3.22.1"
+      - name: Verify pinned DroidPlay Core and Sparking ZERO profile
+        run: |
+          test "$(git -C vendor/droidplay-core rev-parse HEAD)" = "f9c4792d9a86ba67381562739c069f40d037943f"
+          test -s vendor/droidplay-core/dm/games/010035F022078000/game.tsv
+          grep -q     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ComT and pinned Nx2Arm source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Verify pinned Peanuts Native source and Mario Kart 8 Deluxe profile
+        run: bash scripts/verify-peanuts-native-source.sh
+      - name: Apply ComT driver bridge to pinned Nx2Arm source
+        run: bash scripts/patch-nx2arm-runtime.sh
+      - name: Apply WAA 1.1 branding and remove in-game AI helper
+        run: python3 scripts/patch-waa-runtime.py
+      - name: Verify runtime integration
+        run: bash scripts/verify-engine-integration.sh
+
+  build-peanuts-native-arm64-host:
+    runs-on: ubuntu-latest
+    needs: validate-engine
+    steps:
+      - name: Checkout WAA and pinned Peanuts Native source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+      - name: Install Android SDK packages for ARM64 host
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "ndk;28.0.13004108" "cmake;3.22.1"
+      - name: Set up Python for native profile generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Configure the Mario Kart 8 Deluxe ARM64 host, JNI launcher and importer
+        run: |
+          NDK="$ANDROID_HOME/ndk/28.0.13004108"
+          test -d "$NDK"
+          cmake -S vendor/peanuts-native/android/app/src/main/cpp -B build/peanuts-mk8d-native -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=33 \
+            -DNX_GAMES=0100152000022000 \
+            -DNX_LSFG=OFF \
+            -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+            -DCMAKE_BUILD_TYPE=Release
+      - name: Compile Peanuts Native ARM64 runtime libraries
+        run: |
+          cmake --build build/peanuts-mk8d-native --target nxhost_0100152000022000 nxlaunch_0100152000022000 nximport nxadreno hook_impl main_hook --parallel 2
+          mkdir -p build/peanuts-mk8d-libs/arm64-v8a
+          find build/peanuts-mk8d-native -type f \( -name 'libnxhost_0100152000022000.so' -o -name 'libnxlaunch_0100152000022000.so' -o -name 'libnximport.so' -o -name 'libnxadreno.so' -o -name 'libhook_impl.so' -o -name 'libmain_hook.so' \) -exec cp -v {} build/peanuts-mk8d-libs/arm64-v8a/ \;
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libnxhost_0100152000022000.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libnxlaunch_0100152000022000.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libnximport.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libnxadreno.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libhook_impl.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libmain_hook.so
+          file build/peanuts-mk8d-libs/arm64-v8a/*.so
+      - name: Upload verified ARM64 runtime libraries
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAA-peanuts-native-mk8d-arm64-runtime
+          path: build/peanuts-mk8d-libs/arm64-v8a/*.so
+
+  build-peanuts-native-ondevice-packer:
+    runs-on: ubuntu-latest
+    needs: validate-engine
+    steps:
+      - name: Checkout pinned Peanuts Native source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up Android SDK and NDK for the on-device toolchain
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+      - name: Install NDK and CMake
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "ndk;28.0.13004108" "cmake;3.22.1"
+      - name: Set up .NET SDK for the Vulkan shader translator
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install Zsh and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh ninja-build
+      - name: Build the pinned Android on-device Python packer and tools
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
+          test -d "$ANDROID_NDK_HOME"
+          zsh vendor/peanuts-native/peanuts/scripts/ondevice-stage.sh "$GITHUB_WORKSPACE/build/peanuts-ondevice" all
+          STAGE="$GITHUB_WORKSPACE/build/peanuts-ondevice/stage"
+          test -s "$STAGE/lib/libpython3.14.so"
+          test -s "$STAGE/lib/libnxpack.so"
+          test -s "$STAGE/lib/libdmsh_xlate.so"
+          test -s "$STAGE/lib/libSPIRV-Tools-shared.so"
+          test -s "$STAGE/python/lib/python3.14/os.py"
+          test -s "$STAGE/bin/dm_pack_cli"
+          du -sh "$STAGE"
+      - name: Verify the staged on-device packer
+        run: bash scripts/verify-peanuts-ondevice-stage.sh build/peanuts-ondevice/stage
+      - name: Upload the verified on-device packer stage
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAA-peanuts-native-mk8d-ondevice-packer
+          path: build/peanuts-ondevice/stage/
+          if-no-files-found: error
+
+  build-comt-runtime-apk:
+    runs-on: ubuntu-latest
+    needs: [validate-engine, build-peanuts-native-arm64-host, build-peanuts-native-ondevice-packer]
+    steps:
+      - name: Checkout ComT and pinned Nx2Arm source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Apply ComT driver bridge to pinned Nx2Arm source
+        run: bash scripts/patch-nx2arm-runtime.sh
+      - name: Apply WAA 1.1 branding and remove in-game AI helper
+        run: python3 scripts/patch-waa-runtime.py
+      - name: Download Peanuts Native ARM64 runtime libraries
+        uses: actions/download-artifact@v4
+        with:
+          name: WAA-peanuts-native-mk8d-arm64-runtime
+          path: app/src/main/jniLibs/arm64-v8a
+      - name: Verify Peanuts Native ARM64 libraries are staged for the APK
+        run: |
+          test -s app/src/main/jniLibs/arm64-v8a/libnxhost_0100152000022000.so
+          test -s app/src/main/jniLibs/arm64-v8a/libnxlaunch_0100152000022000.so
+          test -s app/src/main/jniLibs/arm64-v8a/libnximport.so
+          test -s app/src/main/jniLibs/arm64-v8a/libnxadreno.so
+          test -s app/src/main/jniLibs/arm64-v8a/libhook_impl.so
+          test -s app/src/main/jniLibs/arm64-v8a/libmain_hook.so
+      - name: Download verified Peanuts Native on-device packer stage
+        uses: actions/download-artifact@v4
+        with:
+          name: WAA-peanuts-native-mk8d-ondevice-packer
+          path: build/peanuts-ondevice/stage
+      - name: Package Peanuts Native Python tools and native packer into WAA
+        run: |
+          STAGE="$GITHUB_WORKSPACE/build/peanuts-ondevice/stage"
+          JNI="$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a"
+          bash scripts/verify-peanuts-ondevice-stage.sh "$STAGE"
+          mkdir -p "$JNI"
+          cp -av "$STAGE"/lib/*.so "$JNI/"
+          for rel in \
+            "assets/python/lib/python3.14/os.py" \
+            "assets/bin/dm_pack_cli" \
+            "jni/libpython3.14.so" \
+            "jni/libnxpack.so" \
+            "jni/libdmsh_xlate.so" \
+            "jni/libSPIRV-Tools-shared.so"; do
+            case "$rel" in
+              assets/*) target="$STAGE/${rel#assets/}" ;;
+              jni/*) target="$JNI/${rel#jni/}" ;;
+            esac
+            if [[ ! -s "$target" ]]; then
+              echo "::error::Missing or empty packaged input: $target"
+              ls -lah "$ASSETS" "$JNI" || true
+              exit 1
+            fi
+            echo "Verified: $target ($(stat -c%s "$target") bytes)"
+          done
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up .NET SDK for Nx2Arm host tools
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Set up Android SDK and NDK r27c
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018'
+      - name: Install Android 37 preview platform from Canary channel
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --channel=3 --install "platforms;android-37.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+      - name: Download Nx2Arm runtime root filesystem
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p vendor/nx2arm/packaging/android-apk/.cache
+          gh release download payload-latest -R NixPort/nixport-rootfs -p payload-arm64.tar.gz -D vendor/nx2arm/packaging/android-apk/.cache
+      - name: Build Nx2Arm Android toolchain and stage runtime payload
+        working-directory: vendor/nx2arm
+        run: |
+          CACHE=packaging/android-apk/.cache
+          python3 packaging/android-apk/fetch_debs.py --out "$CACHE/debs" --cache "$CACHE/.deb-cache" glslc
+          python3 packaging/android-apk/build_toolchain.py --out "$CACHE/toolchain" --cache "$CACHE" --debs "$CACHE/debs"
+          python3 packaging/android-apk/build_assets.py --out "$CACHE/assets" --apk-out "$CACHE/apk-assets" --payload "$CACHE/payload-arm64.tar.gz" --toolchain "$CACHE/toolchain" --payload-ref HEAD --edge-ref HEAD
+          export DOTNET="$(command -v dotnet)"
+          dotnet --info
+          python3 packaging/android-apk/build_nx_extract.py
+          python3 packaging/android-apk/build_adrenotools.py --out "$CACHE/assets/tool/tools/adrenotools" --jni-out "$CACHE/jniLibs/arm64-v8a"
+          python3 packaging/android-apk/build_assets.py --out "$CACHE/assets" --apk-out "$CACHE/apk-assets" --finalize
+      - name: Stage Nx2Arm Android source and resources in ComT app
+        run: |
+          mkdir -p app/src/main/java app/src/main/res
+          cp -a vendor/nx2arm/android/app/src/main/java/. app/src/main/java/
+          python3 - <<'PY'
+          import shutil
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          source = Path("vendor/nx2arm/android/app/src/main/res")
+          target = Path("app/src/main/res")
+          for src in source.glob("values*/strings.xml"):
+              dst = target / src.relative_to(source)
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              if not dst.exists():
+                  shutil.copy2(src, dst)
+                  continue
+              src_root = ET.parse(src).getroot()
+              dst_tree = ET.parse(dst)
+              dst_root = dst_tree.getroot()
+              existing = {node.attrib.get("name") for node in dst_root}
+              for node in src_root:
+                  if node.attrib.get("name") not in existing:
+                      dst_root.append(node)
+              ET.indent(dst_tree, space="    ")
+              dst_tree.write(dst, encoding="utf-8", xml_declaration=True)
+          for src in source.iterdir():
+              if src.name.startswith("values"):
+                  continue
+              dst = target / src.name
+              if src.is_dir():
+                  shutil.copytree(src, dst, dirs_exist_ok=True)
+              elif not dst.exists():
+                  shutil.copy2(src, dst)
+          PY
+          test -f app/src/main/java/com/nx/android/PortService.kt
+          test -f app/src/main/java/com/nx/android/domain/environment/EnvironmentSetup.kt
+      - name: Configure Nx2Arm settings to build WAA and Peanuts Native modules
+        run: |
+          SETTINGS="$GITHUB_WORKSPACE/vendor/nx2arm/android/settings.gradle.kts"
+          python3 - "$SETTINGS" "$GITHUB_WORKSPACE" <<'PY'
+          from pathlib import Path
+          import sys
+
+          settings = Path(sys.argv[1])
+          root = sys.argv[2]
+          text = settings.read_text()
+          app_plugin = '    id("com.android.application") version "9.4.1" apply false\n'
+          if 'id("com.android.library")' not in text:
+              if app_plugin not in text:
+                  raise SystemExit("Could not find the Android application plugin declaration in Nx2Arm settings.")
+              text = text.replace(app_plugin, app_plugin + '    id("com.android.library") version "9.4.1" apply false\n', 1)
+          app_project = f'project(":app").projectDir = file("{root}/app")'
+          if app_project not in text:
+              text += f'\n// WAA app module\n{app_project}\n'
+          peanuts_project = f'project(":peanuts-runtime").projectDir = file("{root}/peanuts-runtime")'
+          if 'include(":peanuts-runtime")' not in text:
+              text += f'include(":peanuts-runtime")\n{peanuts_project}\n'
+          settings.write_text(text)
+          PY
+          grep -nE 'com.android.library|peanuts-runtime|project\(":app"\).projectDir' "$SETTINGS"
+      - name: Build the dedicated ComT-Deluxe APK with the real runtime
+        run: |
+          GRADLEW="$GITHUB_WORKSPACE/vendor/nx2arm/android/gradlew"
+          PROJECT="$GITHUB_WORKSPACE/vendor/nx2arm/android"
+          "$GRADLEW" --project-dir "$PROJECT" projects --console=plain
+          "$GRADLEW" --project-dir "$PROJECT" :app:assembleDebug --console=plain
+          "$GRADLEW" --project-dir "$PROJECT" :app:testDebugUnitTest --console=plain
+          APK="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk"
+          unzip -l "$APK" > build/waa-apk-contents.txt
+          grep -q 'assets/pack/python.zip' build/waa-apk-contents.txt
+          grep -q 'assets/pack/tools.zip' build/waa-apk-contents.txt
+          grep -q 'assets/pack/version.txt' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libpython3.14.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnxpack.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libzbicdec.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libcra.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libdmsh_xlate.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libSPIRV-Tools-shared.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libdmsh_spvn.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libdmsh_rwspin.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libunoodle.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnxhost_0100152000022000.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnxlaunch_0100152000022000.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnximport.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnxadreno.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libhook_impl.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libmain_hook.so' build/waa-apk-contents.txt
+      - name: Upload ComT-Deluxe runtime APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ComT-Deluxe-mario-kart-runtime-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+^title_id\t010035F022078000    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ComT and pinned Nx2Arm source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Verify pinned Peanuts Native source and Mario Kart 8 Deluxe profile
+        run: bash scripts/verify-peanuts-native-source.sh
+      - name: Apply ComT driver bridge to pinned Nx2Arm source
+        run: bash scripts/patch-nx2arm-runtime.sh
+      - name: Apply WAA 1.1 branding and remove in-game AI helper
+        run: python3 scripts/patch-waa-runtime.py
+      - name: Verify runtime integration
+        run: bash scripts/verify-engine-integration.sh
+
+  build-peanuts-native-arm64-host:
+    runs-on: ubuntu-latest
+    needs: validate-engine
+    steps:
+      - name: Checkout WAA and pinned Peanuts Native source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+      - name: Install Android SDK packages for ARM64 host
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "ndk;28.0.13004108" "cmake;3.22.1"
+      - name: Set up Python for native profile generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Configure the Mario Kart 8 Deluxe ARM64 host, JNI launcher and importer
+        run: |
+          NDK="$ANDROID_HOME/ndk/28.0.13004108"
+          test -d "$NDK"
+          cmake -S vendor/peanuts-native/android/app/src/main/cpp -B build/peanuts-mk8d-native -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=33 \
+            -DNX_GAMES=0100152000022000 \
+            -DNX_LSFG=OFF \
+            -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+            -DCMAKE_BUILD_TYPE=Release
+      - name: Compile Peanuts Native ARM64 runtime libraries
+        run: |
+          cmake --build build/peanuts-mk8d-native --target nxhost_0100152000022000 nxlaunch_0100152000022000 nximport nxadreno hook_impl main_hook --parallel 2
+          mkdir -p build/peanuts-mk8d-libs/arm64-v8a
+          find build/peanuts-mk8d-native -type f \( -name 'libnxhost_0100152000022000.so' -o -name 'libnxlaunch_0100152000022000.so' -o -name 'libnximport.so' -o -name 'libnxadreno.so' -o -name 'libhook_impl.so' -o -name 'libmain_hook.so' \) -exec cp -v {} build/peanuts-mk8d-libs/arm64-v8a/ \;
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libnxhost_0100152000022000.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libnxlaunch_0100152000022000.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libnximport.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libnxadreno.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libhook_impl.so
+          test -s build/peanuts-mk8d-libs/arm64-v8a/libmain_hook.so
+          file build/peanuts-mk8d-libs/arm64-v8a/*.so
+      - name: Upload verified ARM64 runtime libraries
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAA-peanuts-native-mk8d-arm64-runtime
+          path: build/peanuts-mk8d-libs/arm64-v8a/*.so
+
+  build-peanuts-native-ondevice-packer:
+    runs-on: ubuntu-latest
+    needs: validate-engine
+    steps:
+      - name: Checkout pinned Peanuts Native source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up Android SDK and NDK for the on-device toolchain
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+      - name: Install NDK and CMake
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "ndk;28.0.13004108" "cmake;3.22.1"
+      - name: Set up .NET SDK for the Vulkan shader translator
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install Zsh and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh ninja-build
+      - name: Build the pinned Android on-device Python packer and tools
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
+          test -d "$ANDROID_NDK_HOME"
+          zsh vendor/peanuts-native/peanuts/scripts/ondevice-stage.sh "$GITHUB_WORKSPACE/build/peanuts-ondevice" all
+          STAGE="$GITHUB_WORKSPACE/build/peanuts-ondevice/stage"
+          test -s "$STAGE/lib/libpython3.14.so"
+          test -s "$STAGE/lib/libnxpack.so"
+          test -s "$STAGE/lib/libdmsh_xlate.so"
+          test -s "$STAGE/lib/libSPIRV-Tools-shared.so"
+          test -s "$STAGE/python/lib/python3.14/os.py"
+          test -s "$STAGE/bin/dm_pack_cli"
+          du -sh "$STAGE"
+      - name: Verify the staged on-device packer
+        run: bash scripts/verify-peanuts-ondevice-stage.sh build/peanuts-ondevice/stage
+      - name: Upload the verified on-device packer stage
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAA-peanuts-native-mk8d-ondevice-packer
+          path: build/peanuts-ondevice/stage/
+          if-no-files-found: error
+
+  build-comt-runtime-apk:
+    runs-on: ubuntu-latest
+    needs: [validate-engine, build-peanuts-native-arm64-host, build-peanuts-native-ondevice-packer]
+    steps:
+      - name: Checkout ComT and pinned Nx2Arm source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Apply ComT driver bridge to pinned Nx2Arm source
+        run: bash scripts/patch-nx2arm-runtime.sh
+      - name: Apply WAA 1.1 branding and remove in-game AI helper
+        run: python3 scripts/patch-waa-runtime.py
+      - name: Download Peanuts Native ARM64 runtime libraries
+        uses: actions/download-artifact@v4
+        with:
+          name: WAA-peanuts-native-mk8d-arm64-runtime
+          path: app/src/main/jniLibs/arm64-v8a
+      - name: Verify Peanuts Native ARM64 libraries are staged for the APK
+        run: |
+          test -s app/src/main/jniLibs/arm64-v8a/libnxhost_0100152000022000.so
+          test -s app/src/main/jniLibs/arm64-v8a/libnxlaunch_0100152000022000.so
+          test -s app/src/main/jniLibs/arm64-v8a/libnximport.so
+          test -s app/src/main/jniLibs/arm64-v8a/libnxadreno.so
+          test -s app/src/main/jniLibs/arm64-v8a/libhook_impl.so
+          test -s app/src/main/jniLibs/arm64-v8a/libmain_hook.so
+      - name: Download verified Peanuts Native on-device packer stage
+        uses: actions/download-artifact@v4
+        with:
+          name: WAA-peanuts-native-mk8d-ondevice-packer
+          path: build/peanuts-ondevice/stage
+      - name: Package Peanuts Native Python tools and native packer into WAA
+        run: |
+          STAGE="$GITHUB_WORKSPACE/build/peanuts-ondevice/stage"
+          JNI="$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a"
+          bash scripts/verify-peanuts-ondevice-stage.sh "$STAGE"
+          mkdir -p "$JNI"
+          cp -av "$STAGE"/lib/*.so "$JNI/"
+          for rel in \
+            "assets/python/lib/python3.14/os.py" \
+            "assets/bin/dm_pack_cli" \
+            "jni/libpython3.14.so" \
+            "jni/libnxpack.so" \
+            "jni/libdmsh_xlate.so" \
+            "jni/libSPIRV-Tools-shared.so"; do
+            case "$rel" in
+              assets/*) target="$STAGE/${rel#assets/}" ;;
+              jni/*) target="$JNI/${rel#jni/}" ;;
+            esac
+            if [[ ! -s "$target" ]]; then
+              echo "::error::Missing or empty packaged input: $target"
+              ls -lah "$ASSETS" "$JNI" || true
+              exit 1
+            fi
+            echo "Verified: $target ($(stat -c%s "$target") bytes)"
+          done
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up .NET SDK for Nx2Arm host tools
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Set up Android SDK and NDK r27c
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018'
+      - name: Install Android 37 preview platform from Canary channel
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --channel=3 --install "platforms;android-37.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+      - name: Download Nx2Arm runtime root filesystem
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p vendor/nx2arm/packaging/android-apk/.cache
+          gh release download payload-latest -R NixPort/nixport-rootfs -p payload-arm64.tar.gz -D vendor/nx2arm/packaging/android-apk/.cache
+      - name: Build Nx2Arm Android toolchain and stage runtime payload
+        working-directory: vendor/nx2arm
+        run: |
+          CACHE=packaging/android-apk/.cache
+          python3 packaging/android-apk/fetch_debs.py --out "$CACHE/debs" --cache "$CACHE/.deb-cache" glslc
+          python3 packaging/android-apk/build_toolchain.py --out "$CACHE/toolchain" --cache "$CACHE" --debs "$CACHE/debs"
+          python3 packaging/android-apk/build_assets.py --out "$CACHE/assets" --apk-out "$CACHE/apk-assets" --payload "$CACHE/payload-arm64.tar.gz" --toolchain "$CACHE/toolchain" --payload-ref HEAD --edge-ref HEAD
+          export DOTNET="$(command -v dotnet)"
+          dotnet --info
+          python3 packaging/android-apk/build_nx_extract.py
+          python3 packaging/android-apk/build_adrenotools.py --out "$CACHE/assets/tool/tools/adrenotools" --jni-out "$CACHE/jniLibs/arm64-v8a"
+          python3 packaging/android-apk/build_assets.py --out "$CACHE/assets" --apk-out "$CACHE/apk-assets" --finalize
+      - name: Stage Nx2Arm Android source and resources in ComT app
+        run: |
+          mkdir -p app/src/main/java app/src/main/res
+          cp -a vendor/nx2arm/android/app/src/main/java/. app/src/main/java/
+          python3 - <<'PY'
+          import shutil
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          source = Path("vendor/nx2arm/android/app/src/main/res")
+          target = Path("app/src/main/res")
+          for src in source.glob("values*/strings.xml"):
+              dst = target / src.relative_to(source)
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              if not dst.exists():
+                  shutil.copy2(src, dst)
+                  continue
+              src_root = ET.parse(src).getroot()
+              dst_tree = ET.parse(dst)
+              dst_root = dst_tree.getroot()
+              existing = {node.attrib.get("name") for node in dst_root}
+              for node in src_root:
+                  if node.attrib.get("name") not in existing:
+                      dst_root.append(node)
+              ET.indent(dst_tree, space="    ")
+              dst_tree.write(dst, encoding="utf-8", xml_declaration=True)
+          for src in source.iterdir():
+              if src.name.startswith("values"):
+                  continue
+              dst = target / src.name
+              if src.is_dir():
+                  shutil.copytree(src, dst, dirs_exist_ok=True)
+              elif not dst.exists():
+                  shutil.copy2(src, dst)
+          PY
+          test -f app/src/main/java/com/nx/android/PortService.kt
+          test -f app/src/main/java/com/nx/android/domain/environment/EnvironmentSetup.kt
+      - name: Configure Nx2Arm settings to build WAA and Peanuts Native modules
+        run: |
+          SETTINGS="$GITHUB_WORKSPACE/vendor/nx2arm/android/settings.gradle.kts"
+          python3 - "$SETTINGS" "$GITHUB_WORKSPACE" <<'PY'
+          from pathlib import Path
+          import sys
+
+          settings = Path(sys.argv[1])
+          root = sys.argv[2]
+          text = settings.read_text()
+          app_plugin = '    id("com.android.application") version "9.4.1" apply false\n'
+          if 'id("com.android.library")' not in text:
+              if app_plugin not in text:
+                  raise SystemExit("Could not find the Android application plugin declaration in Nx2Arm settings.")
+              text = text.replace(app_plugin, app_plugin + '    id("com.android.library") version "9.4.1" apply false\n', 1)
+          app_project = f'project(":app").projectDir = file("{root}/app")'
+          if app_project not in text:
+              text += f'\n// WAA app module\n{app_project}\n'
+          peanuts_project = f'project(":peanuts-runtime").projectDir = file("{root}/peanuts-runtime")'
+          if 'include(":peanuts-runtime")' not in text:
+              text += f'include(":peanuts-runtime")\n{peanuts_project}\n'
+          settings.write_text(text)
+          PY
+          grep -nE 'com.android.library|peanuts-runtime|project\(":app"\).projectDir' "$SETTINGS"
+      - name: Build the dedicated ComT-Deluxe APK with the real runtime
+        run: |
+          GRADLEW="$GITHUB_WORKSPACE/vendor/nx2arm/android/gradlew"
+          PROJECT="$GITHUB_WORKSPACE/vendor/nx2arm/android"
+          "$GRADLEW" --project-dir "$PROJECT" projects --console=plain
+          "$GRADLEW" --project-dir "$PROJECT" :app:assembleDebug --console=plain
+          "$GRADLEW" --project-dir "$PROJECT" :app:testDebugUnitTest --console=plain
+          APK="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk"
+          unzip -l "$APK" > build/waa-apk-contents.txt
+          grep -q 'assets/pack/python.zip' build/waa-apk-contents.txt
+          grep -q 'assets/pack/tools.zip' build/waa-apk-contents.txt
+          grep -q 'assets/pack/version.txt' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libpython3.14.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnxpack.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libzbicdec.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libcra.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libdmsh_xlate.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libSPIRV-Tools-shared.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libdmsh_spvn.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libdmsh_rwspin.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libunoodle.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnxhost_0100152000022000.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnxlaunch_0100152000022000.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnximport.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libnxadreno.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libhook_impl.so' build/waa-apk-contents.txt
+          grep -q 'lib/arm64-v8a/libmain_hook.so' build/waa-apk-contents.txt
+      - name: Upload ComT-Deluxe runtime APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ComT-Deluxe-mario-kart-runtime-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+ vendor/droidplay-core/dm/games/010035F022078000/game.tsv
+      - name: Configure isolated ARM64 Android host
+        run: |
+          NDK="$ANDROID_HOME/ndk/28.0.13004108"
+          cmake -S vendor/droidplay-core/dm/android -B build/sparking-zero-android -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=29 \
+            -DANDROID_NDK="$NDK" \
+            -DGAME=010035F022078000 \
+            -DCMAKE_BUILD_TYPE=Release
+      - name: Compile Sparking ZERO host and Android loader libraries
+        run: |
+          cmake --build build/sparking-zero-android \
+            --target dmhost_app nxloader adrenotools hook_impl main_hook --parallel 2
+          find build/sparking-zero-android -type f \\
+            \( -name 'libdmhost_010035F022078000.so' -o -name 'libnxloader.so' \\
+               -o -name 'libadrenotools.so' -o -name 'libhook_impl.so' -o -name 'libmain_hook.so' \) \\
+            -exec file {} \;
+          test -s "$(find build/sparking-zero-android -name 'libdmhost_010035F022078000.so' -print -quit)"
+          test -s "$(find build/sparking-zero-android -name 'libnxloader.so' -print -quit)"
+      - name: Upload isolated Sparking ZERO Android host prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: sparking-zero-android-host-prototype
+          path: |
+            build/sparking-zero-android/**/libdmhost_010035F022078000.so
+            build/sparking-zero-android/**/libnxloader.so
+            build/sparking-zero-android/**/libadrenotools.so
+            build/sparking-zero-android/**/libhook_impl.so
+            build/sparking-zero-android/**/libmain_hook.so
+          if-no-files-found: error
+
   validate-engine:
     runs-on: ubuntu-latest
     steps:
