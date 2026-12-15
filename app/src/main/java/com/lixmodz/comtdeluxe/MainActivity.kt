@@ -484,7 +484,7 @@ private fun ComTDeluxeApp(
                             profile?.let {
                                 val requirements = it.requirements.joinToString().ifBlank { "ninguno" }
                                 "Perfil ${it.status.uppercase()} · ${it.orientation} · requisitos: $requirements"
-                            } ?: "No se pudo cargar el perfil Android del juego.",
+                            } ?: if (activeTitleId == "010035F022078000") "Sparking! ZERO usa el perfil game.tsv de nx2ARM y preparación experimental automática." else "No se pudo cargar el perfil Android del juego.",
                             color = RacingMuted,
                             style = MaterialTheme.typography.bodySmall
                         )
