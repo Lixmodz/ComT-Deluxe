@@ -5,10 +5,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DROIDPLAY_DIR="${DROIDPLAY_DIR:-$ROOT/vendor/droidplay-core}"
 GAME_INPUT="${1:-}"
 OUT_DIR="${2:-$ROOT/build}"
+GAME_TITLE_ID="010035F022078000"
+GAME_NAME="DRAGON BALL: Sparking! ZERO"
+GAME_PROFILE="$DROIDPLAY_DIR/dm/games/$GAME_TITLE_ID"
 
 if [[ -z "$GAME_INPUT" ]]; then
-  echo "Uso: $0 <carpeta-NSP-XCI|carpeta-dump|archivo.nup> [carpeta-salida]" >&2
-  echo "Para NSP/XCI: exporta PROD_KEYS=/ruta/a/tu/prod.keys" >&2
+  echo "Uso: $0 <entrada-local-del-juego> [carpeta-salida]" >&2
   exit 2
 fi
 
@@ -20,6 +22,12 @@ fi
 BUILDER="$DROIDPLAY_DIR/scripts/build_android_from_nsp.py"
 if [[ ! -f "$BUILDER" ]]; then
   echo "No se encuentra DroidPlay Core. Ejecuta: git submodule update --init --recursive" >&2
+  exit 2
+fi
+
+if [[ ! -f "$GAME_PROFILE/README.md" || ! -f "$GAME_PROFILE/game.tsv" ]]; then
+  echo "No se encuentra el perfil de $GAME_NAME ($GAME_TITLE_ID)." >&2
+  echo "Comprueba el submódulo DroidPlay Core fijado en v0.8.14." >&2
   exit 2
 fi
 
@@ -49,8 +57,9 @@ if missing:
 print("Todos los requisitos de compilación están disponibles.")
 PY
 
-echo "Empaquetando Mario Kart 8 Deluxe como aplicación individual..."
-echo "El RomFS se deja junto al APK porque puede superar el tamaño máximo práctico de un APK."
+echo "Preparando $GAME_NAME ($GAME_TITLE_ID)..."
+echo "El builder upstream debe reconocer el Title ID de la entrada y aplicar su perfil."
+echo "El RomFS se deja junto al APK para mantener pequeño el instalador."
 python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --game-apk --romfs-beside --out "$OUT_DIR" --progress json
 
-echo "Empaquetado terminado. Revisa APK y archivo .romfs en: $OUT_DIR"
+echo "Empaquetado terminado. Revisa el APK y el archivo .romfs en: $OUT_DIR"
