@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Checkout Nx2Arm inline-shader fix
+      - name: Checkout Nx2Arm inline-shader fix (published AGP)
         run: |
           git -C vendor/nx2arm fetch origin feature/sparking-zero-inline-fallback
           git -C vendor/nx2arm checkout --detach FETCH_HEAD
