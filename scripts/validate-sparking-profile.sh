@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CORE="$ROOT/vendor/droidplay-core"
+PROFILE="$CORE/dm/games/010035F022078000"
+TSV="$PROFILE/game.tsv"
+
+fail() { echo "ERROR: $*" >&2; exit 1; }
+pass() { echo "OK: $*"; }
+
+[[ -f "$ROOT/scripts/build-game-apk.sh" ]] || fail "Falta scripts/build-game-apk.sh"
+bash -n "$ROOT/scripts/build-game-apk.sh" || fail "El wrapper tiene errores de sintaxis Bash"
+pass "Sintaxis del wrapper"
+
+[[ -f "$ROOT/.gitmodules" ]] || fail "Falta .gitmodules"
+grep -Fq 'path = vendor/droidplay-core' "$ROOT/.gitmodules" || fail "Falta el submódulo vendor/droidplay-core"
+grep -Fq 'url = https://github.com/enjoyerofslop/droidplay-core.git' "$ROOT/.gitmodules" || fail "La URL del submódulo no coincide"
+[[ -d "$CORE/.git" || -f "$CORE/.git" ]] || fail "El submódulo no está inicializado; usa checkout con submodules: recursive"
+pass "Submódulo DroidPlay Core inicializado"
+
+[[ -f "$PROFILE/README.md" ]] || fail "No existe el README del perfil Sparking! ZERO"
+[[ -f "$TSV" ]] || fail "No existe game.tsv del perfil Sparking! ZERO"
+grep -Fq 'DRAGON BALL: Sparking! ZERO' "$PROFILE/README.md" || fail "El README del perfil no identifica Sparking! ZERO"
+grep -Fq '010035F022078000' "$PROFILE/README.md" || fail "El README del perfil no contiene el Title ID esperado"
+grep -Fq 'title_id	010035F022078000' "$TSV" || fail "Title ID incorrecto en game.tsv"
+grep -Fq 'program_id	010035F022078000' "$TSV" || fail "Program ID incorrecto en game.tsv"
+grep -Fq 'build	v327680	2.0.76' "$TSV" || fail "La versión de referencia 2.0.76 no coincide"
+grep -Fq 'name	DRAGON BALL: Sparking! ZERO' "$TSV" || fail "Nombre del juego incorrecto en game.tsv"
+grep -Fq 'modules	main subsdk0 sdk' "$TSV" || fail "La lista de módulos del perfil no coincide"
+pass "Metadatos del perfil (Title ID, versión, nombre y módulos)"
+
+grep -Fq 'GAME_TITLE_ID="010035F022078000"' "$ROOT/scripts/build-game-apk.sh" || fail "El wrapper no apunta al Title ID de Sparking! ZERO"
+grep -Fq 'GAME_NAME="DRAGON BALL: Sparking! ZERO"' "$ROOT/scripts/build-game-apk.sh" || fail "El wrapper no identifica Sparking! ZERO"
+pass "Identidad del juego en el wrapper"
+
+echo "Validación estática completada. Esto NO compila ni prueba el juego en Android."
