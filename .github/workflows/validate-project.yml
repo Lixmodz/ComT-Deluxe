@@ -25,7 +25,7 @@ jobs:
           submodules: recursive
       - name: Checkout Nx2Arm inline-shader fix
         run: |
-          git -C vendor/nx2arm fetch origin e827a9a2c7ee081accd260065550bdc71995d33
+          git -C vendor/nx2arm fetch origin e827a9a2c7ee081accd260065550bdc71995d33c
           git -C vendor/nx2arm checkout --detach FETCH_HEAD
 
       - name: Validate multi-game nx2ARM configuration
@@ -42,7 +42,7 @@ jobs:
           assert cfg["product"]["one_game_filter_required"] is True
           assert cfg["engine"]["name"] == "nx2ARM"
           assert cfg["engine"]["repository"] == "https://github.com/Lixmodz/nx2arm"
-          assert cfg["engine"]["pinned_commit"] == "e827a9a2c7ee081accd260065550bdc71995d33"
+          assert cfg["engine"]["pinned_commit"] == "e827a9a2c7ee081accd260065550bdc71995d33c"
           assert cfg["build"]["workflow"] == ".github/workflows/android-apk.yml"
           assert cfg["build"]["artifact"] == "ComT-Deluxe-sparking-zero-runtime-debug"
 
