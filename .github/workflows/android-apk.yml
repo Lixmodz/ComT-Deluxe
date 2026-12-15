@@ -133,5 +133,5 @@ jobs:
       - name: Upload ComT-Deluxe runtime APK
         uses: actions/upload-artifact@v4
         with:
-          name: ComT-Deluxe-mario-kart-runtime-debug
+          name: ComT-Deluxe-sparking-zero-runtime-debug
           path: app/build/outputs/apk/debug/app-debug.apk
