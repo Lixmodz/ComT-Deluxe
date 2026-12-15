@@ -55,6 +55,7 @@ grep -q 'ue51.shader_map_entries' "$NX2ARM/nxnative/dm/gfx/tools/shader_split.py
 grep -Fq "args[2][0] == UE_IO" "$NX2ARM/nxnative/dm/gfx/tools/shader_split.py" || fail "El separador no procesa export bundles IoStore."
 grep -q "ue51.pak_shader_sources" "$NX2ARM/porter/phone_port.py" || fail "El pipeline Android no clasifica PAKs con el lector UE5.1."
 grep -q "inline_in_containers(path)" "$NX2ARM/nxnative/dm/gfx/tools/uepak_ue51.py" || fail "El lector no reconoce PAKs cifrados junto a export bundles IoStore inline."
+grep -q "UE IoStore discovery:" "$NX2ARM/nxnative/dm/gfx/tools/shader_split.py" || fail "Faltan contadores de TOC y export bundles."
 grep -q "self.ue_archive_needed" "$NX2ARM/porter/phone_port.py" || fail "El pipeline Android no distingue shaders inline de shader archives."
 grep -q "inline_iostore" "$NX2ARM/porter/phone_port.py" || fail "El pipeline Android no detecta export bundles IoStore inline."
 [[ -f "$CANDIDATE" ]] || fail "Falta el perfil candidato guardado en ComT."
