@@ -26,6 +26,33 @@ inside its build workspace. ComT already starts the preparation service with
 the experimental flag enabled. Therefore a manually authored Sparking
 `android.tsv` is not a prerequisite for attempting preparation.
 
+## Diagnóstico del primer intento Android
+
+El primer intento del dispositivo terminó en la etapa 4/8, `UE shader decode`,
+con el mensaje de que RomFS contiene Unreal paks pero ninguno contiene un
+shader code archive. Esto no demuestra que falten archivos del usuario ni que
+la ruta de RomFS esté mal.
+
+El perfil declara Unreal Engine 5.1.1 con IoStore. La documentación técnica
+consultada para el mismo síntoma identifica un caso específico de Sparking!
+ZERO: sus shaders están inline en contenedores IoStore cifrados, no en los
+shader code archives que espera el decodificador antiguo. La corrección requiere
+soporte del motor en `uepak.py` y `shader_split.py` para leer esos índices y
+contenedores y reconocer los registros LSLG de UE 5.1. No se debe resolver
+inventando rutas, omitiendo la etapa ni marcando el paquete como válido.
+
+Estado: causa técnica identificada; el backport del soporte de UE 5.1 aún debe
+integrarse y probarse. No declarar reparado hasta que la prueba de preparación
+termine y genere un paquete verificable.
+
+## Diagnóstico exportable
+
+ComT guarda el registro completo de una preparación fallida en el almacenamiento
+privado de la aplicación y ofrece la acción **EXPORTAR LOG COMPLETO** para
+guardarlo mediante el selector de documentos de Android. El archivo exportado
+debe incluir el Title ID, estado final, mensaje de error y todas las líneas
+disponibles del registro nx2ARM.
+
 ## What remains unverified
 
 - The supplied profile's Mac test notes do not prove Android compatibility.
