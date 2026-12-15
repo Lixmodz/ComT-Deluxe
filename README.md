@@ -1,55 +1,53 @@
-# ComT-Deluxe
+# ComT-Deluxe — DRAGON BALL: Sparking! ZERO
 
-Port experimental de **Mario Kart 8 Deluxe** para Android, basado en DroidPlay Core 0.8.14.
+Port experimental de **DRAGON BALL: Sparking! ZERO** para Android, basado en DroidPlay Core 0.8.14.
 
 > Este repositorio prepara una compilación individual del motor para el juego. No contiene el juego, firmware, claves ni archivos protegidos.
 
 ## Objetivo
 
-Crear una aplicación Android independiente para Mario Kart 8 Deluxe usando el sistema oficial `--game-apk` del motor upstream.
+Adaptar ComT-Deluxe desde el perfil anterior de Mario Kart 8 Deluxe a una aplicación Android individual para **DRAGON BALL: Sparking! ZERO**, conservando DroidPlay Core como motor.
 
 | Dato | Valor |
 |---|---|
-| Juego | Mario Kart 8 Deluxe |
-| Title ID | `0100152000022000` |
-| Actualización objetivo | 4.0.1 / v1507328 |
-| Perfil | `vendor/droidplay-core/dm/games/0100152000022000` |
+| Juego | DRAGON BALL: Sparking! ZERO |
+| Title ID | `010035F022078000` |
+| Actualización de referencia | 2.0.76 / v327680 |
+| Perfil | `vendor/droidplay-core/dm/games/010035F022078000` |
+| Motor del juego | Unreal Engine 5.1.1 |
 | ABI | `arm64-v8a` |
 | API gráfica | Vulkan |
-| Dispositivo de prueba | POCO F7 Ultra / Adreno 830 |
+| Dispositivo objetivo | POCO F7 Ultra / Adreno 830 |
 
 ## Fuente integrada
 
-DroidPlay Core está fijado como submódulo Git en el tag `v0.8.14`, commit `f9c4792d9a86ba67381562739c069f40d037943f`. La carpeta del submódulo contiene el código completo y el perfil original; así evitamos duplicar miles de archivos o alterar el código del motor.
+DroidPlay Core está fijado como submódulo Git en el tag `v0.8.14`, commit `f9c4792d9a86ba67381562739c069f40d037943f`. La carpeta del submódulo contiene el código completo y el perfil original; así evitamos duplicar archivos o alterar el código del motor.
 
 - [DroidPlay Core v0.8.14](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14)
-- [Perfil original de Mario Kart 8 Deluxe](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14/dm/games/0100152000022000)
+- [Perfil de DRAGON BALL: Sparking! ZERO](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14/dm/games/010035F022078000)
 
-## Requisitos del juego
+## Estado de compatibilidad conocido
 
-El README del perfil registrado indica que necesita el juego base y las actualizaciones **4.0.0 (v1441792) y 4.0.1 (v1507328)**. No se debe confundir con una prueba Android documentada que utilizó un perfil derivado de 4.0.1.
+El README del perfil upstream registra una prueba en macOS que llegó al combate tutorial contra Vegeta y reporta funcionamiento a 60 y 120 FPS en esa plataforma. El propio perfil indica que el contenido posterior al inicio del tutorial sigue sin probar.
 
-Necesitas extraer tus propios archivos de una copia que poseas y usar tus propias claves. Consulta [BUILDING.md](BUILDING.md).
+**Esto no demuestra compatibilidad Android.** La ejecución en Android, especialmente en Adreno 830/POCO F7 Ultra, queda pendiente de compilación e instalación real. No se marcará como funcional solo porque el APK compile.
 
-## Compilar localmente
+## Preparar una compilación local
 
-En Linux x86_64 con las dependencias de DroidPlay instaladas:
+Consulta [BUILDING.md](BUILDING.md) para los requisitos del entorno y el uso del wrapper.
 
-```bash
-export PROD_KEYS="$HOME/keys/prod.keys"
-./scripts/build-game-apk.sh "/ruta/a/tu/carpeta NSP" "./build"
-```
+El builder upstream identifica el juego por el Title ID de los archivos de entrada y usa el perfil correspondiente de `dm/games/<title-id>`. La compilación debe realizarse localmente con archivos propios; no se deben subir archivos del juego al repositorio ni a GitHub Actions.
 
-La carpeta de entrada debe contener los archivos del juego y las actualizaciones requeridas. El script también admite un contenedor NUP compatible; en ese caso no se pasa `prod.keys`.
+## APK y datos externos
 
-El resultado incluye el APK y un archivo RomFS externo: el perfil documenta un RomFS de unos 12.1 GB, por lo que el wrapper usa `--romfs-beside` para mantener pequeño el APK. El usuario debe seleccionar ese archivo RomFS en el dispositivo.
+El wrapper solicita `--game-apk --romfs-beside`: el APK y el archivo `.romfs` se generan por separado para que los datos grandes no queden dentro del APK. El archivo RomFS debe conservarse junto a la compilación y seleccionarse en el dispositivo según el flujo del motor.
 
 ## GitHub Actions
 
-El workflow valida la configuración y que el submódulo/perfil estén presentes. **No compila el juego ni recibe dumps o claves personales**: la compilación del juego se hace localmente para mantener esos archivos privados.
+El workflow valida la configuración, el submódulo fijado, el perfil objetivo y la sintaxis del wrapper. **No compila el juego ni recibe archivos personales**: la compilación real requiere los archivos locales del usuario.
 
 ## Seguridad y licencias
 
-No subas a GitHub, Actions ni artefactos públicos archivos NSP/XCI/NUP, `prod.keys`, firmware, RomFS, DLC, saves privados ni APK que contengan datos del juego.
+No subas al repositorio, Actions ni artefactos públicos archivos NSP/XCI/NUP, claves, firmware, RomFS, DLC, partidas privadas ni APK que contengan datos del juego.
 
-DroidPlay Core declara licencia MIT; los componentes de terceros conservan sus propias licencias y avisos. ComT-Deluxe no está afiliado a Nintendo.
+DroidPlay Core declara licencia MIT; los componentes de terceros conservan sus propias licencias y avisos. ComT-Deluxe no está afiliado a Nintendo, Bandai Namco ni Spike Chunsoft.
