@@ -63,7 +63,7 @@ jobs:
           for title_id in ("0100152000022000", "010035F022078000"):
               profile = nx / "nxnative/dm/games" / title_id / "game.tsv"
               assert profile.is_file(), str(profile)
-              assert f"title_id\\t{title_id}" in profile.read_text()
+              assert f"title_id\t{title_id}" in profile.read_text()
 
           assert (nx / "nxnative/dm/gfx/tools/uepak_ue51.py").is_file()
           shader_split = (nx / "nxnative/dm/gfx/tools/shader_split.py").read_text()
@@ -72,8 +72,8 @@ jobs:
 
           candidate = Path(mk["candidate_android_profile"])
           assert candidate.is_file()
-          assert "status\\texperimental" in candidate.read_text()
-          assert "package\\torg.nx2a.t0100152000022000" in candidate.read_text()
+          assert "status\texperimental" in candidate.read_text()
+          assert "package\torg.nx2a.t0100152000022000" in candidate.read_text()
 
           for path in ("scripts/patch-nx2arm-runtime.sh", "scripts/patch-waa-runtime.py", "scripts/verify-engine-integration.sh"):
               assert Path(path).is_file(), path
