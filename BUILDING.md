@@ -47,10 +47,18 @@ El builder upstream requiere un entorno de escritorio. Esta guía está escrita 
 - Android platform-tools (`adb`).
 - Ninja / CMake y herramientas de compilación disponibles en el host.
 
-Comprueba los requisitos con:
+Prepara el entorno con el script que usa el setup oficial de DroidPlay Core:
 
 ```bash
-python3 vendor/droidplay-core/scripts/build_android_from_nsp.py --check
+bash scripts/setup-build-env.sh
+```
+
+El script crea un entorno Python aislado en `.venv`, instala los módulos Python del proyecto y ejecuta `build_android_from_nsp.py --setup` para instalar JDK, .NET SDK y Android SDK. El instalador puede solicitar que aceptes la licencia del Android SDK; esa aceptación debe hacerla el usuario.
+
+Para comprobar manualmente los requisitos:
+
+```bash
+.venv/bin/python vendor/droidplay-core/scripts/build_android_from_nsp.py --check
 ```
 
 Consulta también `vendor/droidplay-core/dm/android/README.md` para los detalles del host Android.
@@ -68,6 +76,8 @@ Consulta también `vendor/droidplay-core/dm/android/README.md` para los detalles
 El perfil upstream documenta una prueba en macOS hasta el combate tutorial contra Vegeta. No documenta una prueba Android de Sparking! ZERO. La compatibilidad Android permanece sin verificar.
 
 ## 5. Preparar una compilación local
+
+El wrapper usa automáticamente `.venv/bin/python` cuando existe. Ejecuta primero `bash scripts/setup-build-env.sh` en Linux x86_64.
 
 El wrapper realiza estos pasos:
 1. Comprueba dependencias.
