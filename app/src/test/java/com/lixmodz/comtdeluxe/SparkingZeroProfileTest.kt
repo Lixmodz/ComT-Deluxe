@@ -19,7 +19,7 @@ class SparkingZeroProfileTest {
         status\twip
         android_runtime\tpending
         android_execution_validated\tfalse
-    """.trimIndent()
+    """.trimIndent().replace("\\t", "\t")
 
     @Test fun parsesSparkingProfileWithoutTreatingItAsPlayable() {
         val profile = SparkingZeroProfile.parse(profileText)
