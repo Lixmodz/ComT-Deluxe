@@ -192,7 +192,16 @@ class MainActivity : ComponentActivity() {
                 }
                 if (sparking != null) {
                     val updateLabel = sparking.update?.name ?: "no detectada"
-                    error("DRAGON BALL: Sparking! ZERO detectado correctamente. Base: ${sparking.base.name}. Actualización: $updateLabel. El motor Peanuts Native de esta APK pertenece a Mario Kart 8 Deluxe; no se enviarán estos archivos a ese motor. Falta integrar y validar el runtime Android de Sparking! ZERO.")
+                    val runtimeBlock = runCatching {
+                        SparkingZeroProfile.load(this@MainActivity)
+                            .launchBlockReason(File(applicationInfo.nativeLibraryDir))
+                    }.getOrElse { "No se pudo leer el perfil Android de Sparking! ZERO: ${it.message}" }
+                    error(
+                        "DRAGON BALL: Sparking! ZERO detectado correctamente. " +
+                            "Base: ${sparking.base.name}. Actualización: $updateLabel. " +
+                            "No se enviarán estos archivos al motor Peanuts Native de Mario Kart 8 Deluxe. " +
+                            (runtimeBlock ?: "El backend está marcado como listo, pero el lanzamiento aún requiere una prueba real.")
+                    )
                 }
 
                 status("Localizando el dump compatible de Mario Kart 8 Deluxe…")
