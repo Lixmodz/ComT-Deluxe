@@ -7,6 +7,7 @@ PROFILE="$CORE/dm/games/010035F022078000"
 TSV="$PROFILE/game.tsv"
 CONFIG="$ROOT/config/game.json"
 WRAPPER="$ROOT/scripts/build-game-apk.sh"
+SETUP="$ROOT/scripts/setup-build-env.sh"
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 pass() { echo "OK: $*"; }
@@ -14,6 +15,9 @@ pass() { echo "OK: $*"; }
 [[ -f "$WRAPPER" ]] || fail "Falta scripts/build-game-apk.sh"
 bash -n "$WRAPPER" || fail "El wrapper tiene errores de sintaxis Bash"
 pass "Sintaxis del wrapper"
+[[ -f "$SETUP" ]] || fail "Falta scripts/setup-build-env.sh"
+bash -n "$SETUP" || fail "El setup tiene errores de sintaxis Bash"
+pass "Sintaxis del setup de entorno"
 
 [[ -f "$ROOT/.gitmodules" ]] || fail "Falta .gitmodules"
 grep -Fq 'path = vendor/droidplay-core' "$ROOT/.gitmodules" || fail "Falta el submódulo vendor/droidplay-core"
@@ -53,6 +57,8 @@ grep -Fq 'GAME_TITLE_ID="010035F022078000"' "$WRAPPER" || fail "El wrapper no ap
 grep -Fq 'GAME_NAME="DRAGON BALL: Sparking! ZERO"' "$WRAPPER" || fail "El wrapper no identifica Sparking! ZERO"
 grep -Fq 'TARGET_PACKAGE="v327680"' "$WRAPPER" || fail "El wrapper no fija la versión 2.0.76"
 grep -Fq -- '--info' "$WRAPPER" || fail "El wrapper no valida la identidad de la entrada"
+grep -Fq 'info.get("provisional", False)' "$WRAPPER" || fail "El wrapper no rechaza perfiles provisionales"
+grep -Fq 'scripts/setup-build-env.sh' "$WRAPPER" || fail "El wrapper no remite al setup oficial del proyecto"
 grep -Fq -- '--package "$TARGET_PACKAGE" --game-apk --romfs-beside' "$WRAPPER" || fail "El wrapper no fija la versión ni el modo de APK individual"
 pass "Identidad del juego, versión y opciones del empaquetador"
 
