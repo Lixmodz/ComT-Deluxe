@@ -44,7 +44,7 @@ El README upstream del perfil registra pruebas en macOS hasta el combate tutoria
 - Rechaza perfiles provisionales.
 - Solicita una APK individual y un RomFS externo.
 
-Consulta [BUILDING.md](BUILDING.md) para los requisitos y el procedimiento local.
+Prepara las herramientas de compilación en Linux x86_64 con `bash scripts/setup-build-env.sh`. Consulta [BUILDING.md](BUILDING.md) para los requisitos y el procedimiento local.
 
 ## Validación automática
 
