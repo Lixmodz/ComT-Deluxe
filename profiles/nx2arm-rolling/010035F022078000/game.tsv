@@ -1,0 +1,44 @@
+# DRAGON BALL: Sparking! ZERO: Spike Chunsoft / Bandai Namco on Unreal Engine 5.1.1 (IoStore, every pak and container encrypted, MallocBinned3), SDK 14.3.0, NVN, CRIWARE sound and movies;
+# update 2.0.76 (v327680) over the base game, with its six add-on contents.
+# Source: nx2arm-profiles-rolling-r1, commit cedaee93d1736c6098d67eb9f846486ba6e2acb5
+# Format: see nx2ARM dm/games/README.md
+
+# ---- Identity ----
+title_id	010035F022078000
+program_id	010035F022078000
+
+# ---- App ----
+name	DRAGON BALL: Sparking! ZERO
+ipa	DragonBallSparkingZero.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v327680	2.0.76	main=68edafd68c7bc1a1af50b82aac838018	subsdk0=c781dd63daf0ddcdb9975da50a198f93	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
+package	v327680
+shader_versions	v327680
+
+# ---- Files ----
+modules	main subsdk0 sdk
+romfs_marker	SparkingZERO/Content/Paks/pakchunk0-Switch.pak
+zip_store	.pak:.txt:.ucas:.utoc:.metallib
+
+# ---- Memory ----
+mem_reserve	0xF0000000
+mem_alias	0xC8000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+sys_resource	0x1e00000
+
+# ---- Frame rate ----
+fps_target	60
+fps_max	120
+
+# ---- Input ----
+pad_layout	full
+
+# ---- Shader split ----
+shader_groups	GlobalShaderCache=global #Engine/=engine #SparkingZERO/=game
+shader_note	DRAGON BALL: Sparking! ZERO shaders
+
+# ---- Graphics ----
+depth_mode	zero
