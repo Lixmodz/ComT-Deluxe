@@ -1,49 +1,42 @@
-# DRAGON BALL: Sparking! ZERO — nx2ARM rolling profile integration
+# DRAGON BALL: Sparking! ZERO — nx2ARM integration
 
-## Rolling profile supplied for this branch
+## Profile already present in the base
 
-The user-provided `nx2arm-profiles-rolling-r1` bundle identifies source commit
-`cedaee93d1736c6098d67eb9f846486ba6e2acb5` and contains 219 game profiles.
-The Sparking! ZERO entry is `010035F022078000`.
-
-Vendored in this branch:
-
-- `profiles/nx2arm-rolling/010035F022078000/README.md`
-- `profiles/nx2arm-rolling/010035F022078000/game.tsv`
+The supplied `nx2arm-profiles-rolling-r1` bundle identifies source commit
+`cedaee93d1736c6098d67eb9f846486ba6e2acb5`. The Sparking! ZERO title ID is
+`010035F022078000`, and its `game.tsv` is included in the pinned nx2ARM tree
+and copied into this repository under `profiles/nx2arm-rolling/`.
 
 The game profile describes update 2.0.76 (v327680), Unreal Engine 5.1.1,
 NVN, CRIWARE, IoStore/Pak, memory layout, shader groups, depth mode and frame
-rate behavior. The archive also contains shader analysis tables, but those
-larger analysis artifacts are not vendored in this branch.
+rate behavior. The rolling README documents Mac testing through the tutorial
+battle; that is not evidence of Android playability.
 
-## What the source actually proves
+## How ComT uses the existing engine
 
-The rolling README documents Mac testing through the tutorial battle, with
-sound and observations at 60 and 120 fps. It explicitly leaves later gameplay
-untested and says no iPhone IPA was built.
+ComT now selects either Mario Kart 8 Deluxe (`0100152000022000`) or
+Sparking! ZERO (`010035F022078000`). Both use the same integrated
+`PortService.start` / nx2ARM preparation pipeline. The engine scans the
+selected game content, resolves its Title ID, and loads the matching
+`game.tsv`.
 
-**There is no `010035F022078000/android.tsv` in the supplied bundle.**
-Therefore this data is not an Android port profile. The Mac testing notes and
-game.tsv values must not be presented as Android settings or proof of Android
-playability.
+For a title with a game profile but no Android profile, nx2ARM's
+`--experimental` path creates a temporary experimental `android.tsv`
+inside its build workspace. ComT already starts the preparation service with
+the experimental flag enabled. Therefore a manually authored Sparking
+`android.tsv` is not a prerequisite for attempting preparation.
 
-## Integration boundary
+## What remains unverified
 
-- Keep Mario Kart 8 Deluxe's existing profile, saved state and launch validation isolated.
-- Keep Sparking! ZERO keyed by `010035F022078000`.
-- Do not pass Sparking! ZERO to the Mario Kart-specific preparation/validation path.
-- Do not automatically launch a Sparking! ZERO package while Android support is unverified.
-- Do not invent Android tuning values or copy values from another game's android.tsv.
-- A compile or profile parse is not a successful game test.
-
-## Next technical gate
-
-A genuine Android adaptation needs an Android-specific profile and confirmed
-runtime support for this game's Unreal/NVN/shader/memory requirements. Until
-that exists, the app must report the title as profile-imported but Android
-unsupported/unverified, rather than offering a misleading playable state.
+- The supplied profile's Mac test notes do not prove Android compatibility.
+- A successful preparation/package validation does not prove the game reaches
+  its title screen or gameplay on Android.
+- The Sparking! ZERO package must be validated against its own Title ID and
+  must never be launched as Mario Kart.
+- Keep each game's selected source folder and prepared package separate.
+- Do not claim Android playability until tested on-device.
 
 ## Local files
 
-All game content, firmware, keys, generated data and saves remain on the user's
+Game content, firmware, keys, generated data and saves remain on the user's
 device. The repository and CI must never receive private game dumps or keys.
