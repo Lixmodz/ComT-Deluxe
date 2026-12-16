@@ -1,22 +1,22 @@
 {
   "project": "ComT-Deluxe",
   "game": {
-    "name": "Super Mario Odyssey",
-    "title_id": "0100000000010000",
-    "target_update": "1.4.1",
-    "target_update_version": 393216,
-    "upstream_profile": "nxnative/dm/games/0100000000010000",
-    "android_profile": "profiles/super-mario-odyssey/android.tsv",
+    "name": "Dying Light: Platinum Edition",
+    "title_id": "01008C8012920000",
+    "target_update": "1.0.5",
+    "target_update_version": 327680,
+    "upstream_profile": "nxnative/dm/games/01008C8012920000",
+    "android_profile": "profiles/dying-light-platinum-edition/android.tsv",
     "android_playability": "playable",
-    "tested": "Lenovo Legion Y700 TB322FC (Snapdragon 8 Elite, Adreno 830, Android 16)"
+    "tested": "POCO F8 Pro (Snapdragon 8 Elite, Adreno 830, Android 17)"
   },
   "android": {
     "abi": "arm64-v8a",
     "graphics_api": "Vulkan",
     "test_device": "POCO F7 Ultra",
     "test_gpu": "Qualcomm Adreno 830",
-    "target_game": "Super Mario Odyssey",
-    "target_title_id": "0100000000010000"
+    "target_game": "Dying Light: Platinum Edition",
+    "target_title_id": "01008C8012920000"
   },
   "upstream": {
     "repository": "https://github.com/zFitness/nx2arm",
@@ -25,7 +25,7 @@
   },
   "build": {
     "workflow": ".github/workflows/android-apk.yml",
-    "artifact": "ComT-Deluxe-super-mario-odyssey-runtime-debug",
+    "artifact": "ComT-Deluxe-dying-light-runtime-debug",
     "engine": "Nx2Arm on-device PortService",
     "host_platform": "GitHub Actions ubuntu-latest"
   },
