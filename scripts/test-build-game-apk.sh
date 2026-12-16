@@ -29,7 +29,7 @@ elif "--info" in args:
     }))
 else:
     with open(os.environ["MOCK_PACKAGE_LOG"], "w", encoding="utf-8") as f:
-        f.write("\\n".join(args))
+        f.write("\n".join(args))
     print("mock package step")
 PY
 chmod +x "$TMP/mock-core/scripts/build_android_from_nsp.py"
