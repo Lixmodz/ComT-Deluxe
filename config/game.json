@@ -12,6 +12,25 @@
     "upstream_profile": "dm/games/0100152000022000",
     "android_test_report_note": "The upstream Android report used a derived profile from base + 4.0.1; it does not establish that the registered profile works with only that update."
   },
+  "supported_games": [
+    {
+      "name": "Mario Kart 8 Deluxe",
+      "title_id": "0100152000022000",
+      "target_update": "4.0.1",
+      "target_update_version": 1507328,
+      "profile": "dm/games/0100152000022000",
+      "required_content": "Base game plus updates 4.0.0 (v1441792) and 4.0.1 (v1507328)."
+    },
+    {
+      "name": "Super Mario Odyssey",
+      "title_id": "0100000000010000",
+      "target_update": "1.4.1",
+      "target_update_version": 393216,
+      "profile": "dm/games/0100000000010000",
+      "required_content": "Base game plus update 1.4.1 (v393216).",
+      "compatibility_note": "The upstream profile is present, but its README still lists three geometry shaders that do not translate; profile recognition and packaging do not guarantee complete gameplay."
+    }
+  ],
   "android": {
     "abi": "arm64-v8a",
     "graphics_api": "Vulkan",
@@ -30,7 +49,8 @@
     "entrypoint": "scripts/build_android_from_nsp.py",
     "single_game_apk_flag": "--game-apk",
     "wrapper": "scripts/build-game-apk.sh",
-    "host_platform": "Linux x86_64"
+    "host_platform": "Linux x86_64",
+    "profile_selection": "The upstream builder detects the game from its Title ID and loads the matching registered profile."
   },
   "legal": {
     "bring_your_own_game": true,
