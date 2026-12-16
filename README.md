@@ -23,7 +23,7 @@ DroidPlay Core está fijado como submódulo Git en el tag `v0.8.14`, commit `f9c
 
 El perfil registrado especifica el juego base y la actualización 1.4.1 (v393216). Usa únicamente contenido de tu propia copia y mantén tus archivos privados fuera del repositorio.
 
-Que Odyssey sea reconocido y que el empaquetado termine no garantiza que el juego funcione completamente. El perfil upstream todavía documenta tres geometry shaders que no se traducen y otros límites abiertos. La compatibilidad real debe probarse en el dispositivo.
+La versión upstream v0.8.14 reporta una prueba de la ruta Metro de Odyssey en una GPU Adreno 830. El perfil aún documenta algunos límites gráficos, así que esa prueba no equivale a certificar una partida completa. El wrapper ahora consulta primero el Title ID y confirma que el perfil de Odyssey está cargado antes de iniciar el empaquetado.
 
 ## Compilar localmente
 
