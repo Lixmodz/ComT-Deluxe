@@ -32,7 +32,7 @@ grep -q '^package[[:space:]]\+org.nx2a.supermarioodyssey$' "$CANDIDATE" || fail 
 echo "[3/6] Comprobando que el runtime Android real está dentro de ComT..."
 [[ -f "$NX2ARM/android/app/src/main/java/com/nx/android/PortService.kt" ]] || fail "No existe PortService Kotlin en Nx2Arm."
 grep -q 'Stage Nx2Arm Android source and resources in ComT app' "$ROOT/.github/workflows/android-apk.yml" || fail "El workflow no prepara las fuentes Android de Nx2Arm."
-grep -q 'applicationId = "com.lixmodz.comtdeluxe"' "$ROOT/app/build.gradle.kts" || fail "El APK no usa el ID de ComT-Deluxe."
+grep -q 'applicationId = "com.lixmodz.comtdeluxe.odyssey"' "$ROOT/app/build.gradle.kts" || fail "El APK de Odyssey no usa su ID Android independiente."
 grep -q 'android:name=".NxApp"' "$ROOT/app/src/main/AndroidManifest.xml" || fail "Falta la aplicación Hilt de Nx2Arm."
 grep -q 'android:name=".PortService"' "$ROOT/app/src/main/AndroidManifest.xml" || fail "Falta el servicio real de preparación."
 grep -q 'PortService.start(' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no llama al servicio de portabilidad."
