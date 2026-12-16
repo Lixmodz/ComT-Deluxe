@@ -62,3 +62,6 @@ jobs:
 
       - name: Test Odyssey build wrapper with mocked game metadata
         run: bash scripts/test-build-game-apk.sh
+
+      - name: Test automatic XAPK OBB detection and game start
+        run: bash scripts/test-upstream-xapk-launch.sh
