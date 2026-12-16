@@ -15,11 +15,12 @@ Si ya lo clonaste sin submódulos:
 git submodule update --init --recursive
 ```
 
-Comprueba que existen:
+Comprueba que existen el empaquetador y los dos perfiles:
 
 ```
 vendor/droidplay-core/scripts/build_android_from_nsp.py
 vendor/droidplay-core/dm/games/0100152000022000/README.md
+vendor/droidplay-core/dm/games/0100000000010000/README.md
 ```
 
 ## 2. Requisitos del entorno
@@ -39,57 +40,37 @@ El script upstream puede comprobar los requisitos:
 python3 vendor/droidplay-core/scripts/build_android_from_nsp.py --check
 ```
 
-En los entornos compatibles, su opción `--setup` puede instalar parte de las dependencias que falten. Consulta también `vendor/droidplay-core/dm/android/README.md`.
+## 3. Perfiles y versiones
 
-## 3. Preparar una copia propia del juego
+El motor identifica el juego mediante el Title ID y carga el perfil registrado que corresponda:
 
-Usa una copia del juego que poseas y extrae los archivos mediante tus propios medios. El perfil registrado de Mario Kart 8 Deluxe indica que requiere:
+| Juego | Title ID | Contenido requerido por el perfil |
+|---|---|---|
+| Mario Kart 8 Deluxe | `0100152000022000` | Base + 4.0.0 (v1441792) + 4.0.1 (v1507328) |
+| Super Mario Odyssey | `0100000000010000` | Base + 1.4.1 (v393216) |
 
-- Juego base.
-- Actualización 4.0.0 (v1441792).
-- Actualización 4.0.1 (v1507328).
+La presencia del perfil permite reconocer y procesar el contenido compatible, pero no garantiza que el juego arranque o funcione completamente. Odyssey mantiene limitaciones documentadas en su perfil upstream, incluidas tres geometry shaders que no se traducen.
 
-El informe Android incluido en el perfil upstream describe una prueba distinta, hecha con base + 4.0.1 y un perfil derivado; no demuestra que el perfil registrado funcione con solo esa actualización.
-
-El empaquetador acepta:
-- Una carpeta con NSP/XCI (requiere tu archivo local `prod.keys`).
-- Una carpeta dump ya extraída (no requiere claves).
-- Un contenedor NUP compatible (no requiere claves).
-
-No subas dumps, claves ni contenido del juego al repositorio o a GitHub Actions.
+Usa contenido de tus propias copias. No subas juegos, claves ni archivos protegidos al repositorio o a GitHub Actions.
 
 ## 4. Crear la aplicación individual
 
-Para una carpeta NSP/XCI:
+Para una entrada compatible:
 
 ```bash
-export PROD_KEYS="$HOME/keys/prod.keys"
-./scripts/build-game-apk.sh "/ruta/a/la/carpeta-del-juego" "./build"
+./scripts/build-game-apk.sh "/ruta/a/la/entrada-del-juego" "./build"
 ```
 
-Para una carpeta dump o un archivo NUP compatible, no es necesario definir `PROD_KEYS`:
+Para entradas NSP/XCI, configura localmente `PROD_KEYS` con la ruta a tus propias claves. El wrapper ejecuta primero `--check` y después llama al empaquetador upstream con `--game-apk --romfs-beside`. El motor detecta el perfil por el Title ID, por lo que el mismo flujo sirve para ambos juegos.
 
-```bash
-./scripts/build-game-apk.sh "/ruta/a/la/carpeta-dump-o-archivo.nup" "./build"
-```
-
-El wrapper ejecuta primero `--check` y después el comando upstream:
-
-```bash
-python3 vendor/droidplay-core/scripts/build_android_from_nsp.py \
-  "/ruta/a/la/entrada" \
-  [-k "$PROD_KEYS"] \
-  --game-apk --romfs-beside --out "./build" --progress json
-```
+El empaquetador también acepta las otras entradas que soporte la versión upstream, como una carpeta dump o un contenedor NUP compatible.
 
 ## 5. APK y RomFS
 
-Mario Kart 8 Deluxe tiene un RomFS muy grande (el perfil documenta unos 12.1 GB para la prueba Android). Por eso el wrapper usa `--romfs-beside`: mantiene el APK pequeño y deja un archivo `.romfs` al lado. El usuario debe colocar ese archivo en el dispositivo y seleccionarlo una vez desde la aplicación, según el flujo de juego individual del motor.
+El resultado no necesariamente es un único APK autosuficiente: el flujo `--romfs-beside` puede dejar un archivo `.romfs` junto al APK para mantener reducido el tamaño de la aplicación. Conserva ambos artefactos y sigue el selector de RomFS de la aplicación cuando corresponda.
 
-El resultado no es necesariamente un único APK autosuficiente: se necesitan el APK y su archivo RomFS externo. Revisa todos los archivos generados antes de instalar.
+## 6. Validación
 
-## 6. Estado de validación
+GitHub Actions valida la configuración, los dos perfiles registrados y la revisión fijada del submódulo. No compila juegos ni procesa claves personales.
 
-GitHub Actions solo valida el submódulo fijado, el perfil, la configuración y la sintaxis del wrapper. No compila un juego porque los dumps y claves personales no se almacenan en GitHub. La compilación real queda pendiente hasta ejecutarse en un host compatible con los archivos propios del usuario.
-
-El APK no se considera terminado hasta que la compilación termine correctamente, se instale y se pruebe en el dispositivo objetivo.
+El APK no se considera terminado hasta que la compilación real termine correctamente, se instale y se pruebe en el dispositivo objetivo.
