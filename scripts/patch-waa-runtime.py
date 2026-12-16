@@ -86,7 +86,7 @@ game.write_text(g, encoding="utf-8")
 
 s = strings.read_text(encoding="utf-8")
 s = s.replace('<string name="app_name" translatable="false">nx2arm</string>',
-              '<string name="app_name" translatable="false">WAA</string>')
+              '<string name="app_name" translatable="false">Super Mario Odyssey</string>')
 old_hint = "The built-in Turnip is the default. For a build tuned for Switch emulators, download Turnip 710 (Switch) in Settings → Vulkan driver; a new driver takes effect at the next start."
 new_hint = "El driver elegido se aplica al siguiente inicio del juego. Al cambiarlo, el motor puede reconstruir los shaders; espera a que termine ese proceso."
 s = s.replace(old_hint, new_hint)
@@ -117,7 +117,7 @@ a = adaptive.read_text(encoding="utf-8")
 if "@drawable/waa_hat" not in a:
     a = a.replace("@drawable/ic_launcher_foreground", "@drawable/waa_hat")
 adaptive.write_text(a, encoding="utf-8")
-print("WAA 1.1 runtime branding and in-game assistant removal applied.")
+print("Super Mario Odyssey red branding and in-game assistant removal applied.")
 
 
 # Add a Vulkan-driver picker to the existing in-game pause/settings menu.
