@@ -49,8 +49,9 @@ if missing:
 print("Todos los requisitos de compilación están disponibles.")
 PY
 
-echo "Empaquetando Mario Kart 8 Deluxe como aplicación individual..."
+echo "Preparando el juego detectado como aplicación individual..."
+echo "DroidPlay Core seleccionará el perfil registrado a partir del Title ID del contenido."
 echo "El RomFS se deja junto al APK porque puede superar el tamaño máximo práctico de un APK."
 python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --game-apk --romfs-beside --out "$OUT_DIR" --progress json
 
-echo "Empaquetado terminado. Revisa APK y archivo .romfs en: $OUT_DIR"
+echo "Empaquetado terminado. Revisa el APK y el archivo .romfs en: $OUT_DIR"
