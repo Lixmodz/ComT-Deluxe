@@ -28,7 +28,7 @@ jobs:
         run: bash scripts/patch-nx2arm-runtime.sh
       - name: Apply WAA 1.1 branding and remove in-game AI helper
         run: python3 scripts/patch-waa-runtime.py
-      - name: Render Odyssey Glass controller theme
+      - name: Render Dying Light controller theme
         shell: bash
         run: |
           CHROME="$(command -v google-chrome || command -v chrome || command -v chromium)"
@@ -53,7 +53,7 @@ jobs:
         run: bash scripts/patch-nx2arm-runtime.sh
       - name: Apply WAA 1.1 branding and remove in-game AI helper
         run: python3 scripts/patch-waa-runtime.py
-      - name: Render Odyssey Glass controller theme
+      - name: Render Dying Light controller theme
         shell: bash
         run: |
           CHROME="$(command -v google-chrome || command -v chrome || command -v chromium)"
@@ -170,5 +170,5 @@ jobs:
       - name: Upload ComT-Deluxe runtime APK
         uses: actions/upload-artifact@v4
         with:
-          name: ComT-Deluxe-super-mario-odyssey-runtime-debug
+          name: ComT-Deluxe-dying-light-runtime-debug
           path: app/build/outputs/apk/debug/app-debug.apk
