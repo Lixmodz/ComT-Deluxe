@@ -355,34 +355,83 @@ print("Super Mario Odyssey invisible camera-swipe zone applied.")
 theme_dir = nxroot / "nxnative/dm/android/themes/smo"
 glass_css = """
 /* COMT_ODY_GLASS_BEGIN */
+:root { color-scheme: dark; }
 button[aria-label] {
-  -webkit-backdrop-filter: blur(9px);
-  backdrop-filter: blur(9px);
-  background: linear-gradient(145deg, rgba(34, 43, 62, .88), rgba(8, 13, 25, .82)) !important;
-  border: 1.5px solid rgba(255, 255, 255, .58) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 5px 14px rgba(0, 0, 0, .52) !important;
-  color: #f7f9ff !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  background: linear-gradient(155deg, rgba(46,58,76,.88), rgba(10,15,25,.94)) !important;
+  border: 1.5px solid rgba(221,236,255,.62) !important;
+  border-radius: 22px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.24), inset 0 -5px 12px rgba(0,0,0,.22), 0 7px 18px rgba(0,0,0,.48) !important;
+  color: #f4f7ff !important;
+  text-shadow: 0 1px 4px rgba(0,0,0,.55);
+  transition: filter .12s ease, transform .12s ease;
+}
+button[aria-label]:active {
+  filter: brightness(1.2);
+  box-shadow: inset 0 2px 8px rgba(0,0,0,.34), 0 2px 7px rgba(0,0,0,.4) !important;
 }
 button[aria-label] > span[aria-hidden="true"] {
-  background: linear-gradient(135deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, .025)) !important;
-  opacity: .92 !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.015)) !important;
+  opacity: .8 !important;
 }
+/* Shoulder buttons: compact metallic capsules with coral edge. */
 button[aria-label="ZL trigger"], button[aria-label="ZR trigger"] {
-  border-color: rgba(255, 72, 91, .92) !important;
+  border-color: rgba(255,104,119,.94) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(75,35,51,.96), rgba(25,17,29,.96)) !important;
 }
-button[aria-label="Left stick"] svg {
-  filter: grayscale(1) brightness(.62) contrast(1.18);
+button[aria-label="L button"], button[aria-label="R button"] {
+  border-radius: 999px !important;
 }
+/* Face buttons: dark glass discs with restrained Nintendo-inspired accents. */
+button[aria-label="A button"], button[aria-label="B button"],
+button[aria-label="X button"], button[aria-label="Y button"] {
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 35% 25%, rgba(74,91,117,.98), rgba(13,20,33,.98)) !important;
+  border: 2px solid rgba(229,239,255,.78) !important;
+  color: #f8fbff !important;
+  box-shadow: inset 0 2px 4px rgba(255,255,255,.22), 0 6px 14px rgba(0,0,0,.52) !important;
+}
+button[aria-label="A button"] { outline: 2px solid rgba(255,91,105,.75); outline-offset: -5px; }
+button[aria-label="B button"] { outline: 2px solid rgba(255,193,77,.75); outline-offset: -5px; }
+button[aria-label="X button"] { outline: 2px solid rgba(90,176,255,.8); outline-offset: -5px; }
+button[aria-label="Y button"] { outline: 2px solid rgba(91,215,161,.8); outline-offset: -5px; }
+/* Left analog: clean dark ring and a bright, tactile center. */
+button[aria-label="Left stick"] {
+  border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(58,75,99,.66), rgba(8,13,23,.92)) !important;
+  border: 2px solid rgba(214,230,255,.52) !important;
+  box-shadow: inset 0 0 0 8px rgba(255,255,255,.035), inset 0 8px 20px rgba(0,0,0,.52), 0 8px 20px rgba(0,0,0,.5) !important;
+}
+button[aria-label="Left stick"] svg circle:first-of-type {
+  fill: rgba(36,55,78,.9) !important;
+  stroke: rgba(211,229,255,.36) !important;
+}
+button[aria-label="Left stick"] svg path { opacity: .16 !important; }
 button[aria-label="Left stick"] > span:nth-of-type(3) {
-  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(180,190,208,.72)) !important;
-  border-color: rgba(255,255,255,.82) !important;
-  box-shadow: inset 0 0 0 4px rgba(255, 64, 84, .82), 0 5px 14px rgba(0,0,0,.52) !important;
+  background: linear-gradient(145deg, #f5f8ff, #9eafc8) !important;
+  border: 2px solid rgba(255,255,255,.9) !important;
+  box-shadow: inset 0 0 0 4px rgba(255,91,105,.9), 0 5px 13px rgba(0,0,0,.55) !important;
 }
-button[aria-label="D-pad up"] svg,
-button[aria-label="D-pad down"] svg,
-button[aria-label="D-pad left"] svg,
-button[aria-label="D-pad right"] svg {
-  filter: brightness(0) invert(1);
+/* D-pad: compact rounded keys with crisp symbols. */
+button[aria-label^="D-pad"] {
+  border-radius: 13px !important;
+  background: linear-gradient(145deg, rgba(47,61,82,.96), rgba(12,18,30,.98)) !important;
+  border: 1.5px solid rgba(225,237,255,.64) !important;
+}
+button[aria-label^="D-pad"] svg { filter: brightness(0) invert(1); }
+/* Utility and menu keys. */
+button[aria-label="Minus button"], button[aria-label="Plus button"],
+button[aria-label^="Emulator settings"] {
+  background: linear-gradient(145deg, rgba(47,61,82,.95), rgba(12,18,30,.98)) !important;
+  border: 1.5px solid rgba(225,237,255,.7) !important;
+  border-radius: 999px !important;
+}
+button[aria-label="L3, left stick click"], button[aria-label="R3, right stick click"] {
+  border-radius: 50% !important;
+  background: linear-gradient(145deg, rgba(57,78,107,.96), rgba(11,19,32,.98)) !important;
+  border: 2px solid rgba(108,184,255,.9) !important;
 }
 /* COMT_ODY_GLASS_END */
 """
