@@ -90,6 +90,6 @@ echo "Preparando Super Mario Odyssey como aplicación individual..."
 echo "Se fuerza el Title ID 0100000000010000 para que el motor seleccione el perfil correcto."
 echo "El motor original de DroidPlay Core se conserva sin modificaciones."
 echo "El RomFS se deja junto al APK porque puede superar el tamaño máximo práctico de un APK."
-python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --title-id "$TARGET_TITLE_ID" --game-apk --romfs-beside --out "$OUT_DIR" --progress json
+python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --title-id "$TARGET_TITLE_ID" --game-apk --xapk --out "$OUT_DIR" --progress json
 
-echo "Empaquetado terminado. Revisa el APK y el archivo .romfs en: $OUT_DIR"
+echo "Empaquetado terminado. Revisa el paquete .xapk en: $OUT_DIR"
