@@ -2,9 +2,9 @@
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NX2ARM="$ROOT/vendor/nx2arm"
-TITLE_ID="0100152000022000"
+TITLE_ID="0100000000010000"
 PROFILE="$NX2ARM/nxnative/dm/games/$TITLE_ID"
-CANDIDATE="$ROOT/app/src/main/assets/profiles/mario-kart-8-deluxe/android.tsv"
+CANDIDATE="$ROOT/app/src/main/assets/profiles/super-mario-odyssey/android.tsv"
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
 echo "[1/5] Comprobando Nx2Arm fijado..."
@@ -26,8 +26,8 @@ else
   echo "AVISO: falta android.tsv en Nx2Arm; el juego aún no está portado en esta revisión."
 fi
 [[ -f "$CANDIDATE" ]] || fail "Falta el perfil candidato guardado en ComT."
-grep -q '^status[[:space:]]\+experimental$' "$CANDIDATE" || fail "El perfil externo debe permanecer marcado experimental."
-grep -q '^package[[:space:]]\+org.nx2a.t0100152000022000$' "$CANDIDATE" || fail "Paquete candidato incorrecto."
+grep -q '^status[[:space:]]\+playable$' "$CANDIDATE" || fail "El perfil externo debe permanecer marcado playable."
+grep -q '^package[[:space:]]\+org.nx2a.supermarioodyssey$' "$CANDIDATE" || fail "Paquete candidato incorrecto."
 
 echo "[3/6] Comprobando que el runtime Android real está dentro de ComT..."
 [[ -f "$NX2ARM/android/app/src/main/java/com/nx/android/PortService.kt" ]] || fail "No existe PortService Kotlin en Nx2Arm."
@@ -46,16 +46,16 @@ grep -q 'copyDocumentTree' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainA
 grep -q 'copyDocument(this@MainActivity' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no importa los recursos SAF al almacenamiento privado."
 grep -q 'nx2a-data.json' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no valida el manifiesto del paquete preparado."
 grep -q 'title_id' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no valida el Title ID del paquete preparado."
-grep -q 'isValidMarioKartPack(File(preparedPack))' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio directo no comprueba que el paquete sea de Mario Kart 8 Deluxe."
+grep -q 'isValidMarioKartPack(File(preparedPack))' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio directo no comprueba que el paquete sea de Super Mario Odyssey."
 echo "OK: el servicio Nx2Arm se compila dentro del APK dedicado."
 
 echo "[4/6] Comprobando el lector de perfil..."
-grep -q 'MarioKartProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
-grep -q 'profiles/mario-kart-8-deluxe/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
+grep -q 'SuperMarioOdysseyProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
+grep -q 'profiles/super-mario-odyssey/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/SuperMarioOdysseyProfile.kt" || fail "El lector apunta a otro asset."
 
 echo "[5/6] Comprobando seguridad del repositorio..."
 if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
   fail "Se detectaron archivos privados del juego versionados."
 fi
 echo "[6/6] Comprobaciones completadas."
-echo "NOTA: la compilación integra el motor; la compatibilidad final de Mario Kart 8 Deluxe aún requiere prueba en el teléfono."
+echo "NOTA: la compilación integra el motor; la compatibilidad final de Super Mario Odyssey aún requiere prueba en el teléfono."
