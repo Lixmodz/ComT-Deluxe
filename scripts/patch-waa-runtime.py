@@ -97,18 +97,18 @@ hat.write_text("""<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#171025" android:pathData="M0,0h108v108h-108z"/>
-    <path android:fillColor="#7D20E8"
+    <path android:fillColor="#19090A" android:pathData="M0,0h108v108h-108z"/>
+    <path android:fillColor="#E52521"
         android:pathData="M13,67 C14,49 26,31 46,24 C64,18 83,27 91,43 C96,52 97,61 95,68 C88,65 80,63 70,63 L35,72 C26,75 18,73 13,67 Z"/>
-    <path android:fillColor="#A94BFF"
+    <path android:fillColor="#FF514A"
         android:pathData="M14,65 C31,69 54,57 74,58 C86,58 96,63 101,70 C91,83 70,88 48,84 C30,82 18,76 14,65 Z"/>
-    <path android:fillColor="#4A0C9C"
+    <path android:fillColor="#9F1512"
         android:pathData="M14,65 C34,71 66,56 91,65 C82,60 72,57 60,59 C42,62 26,72 14,65 Z"/>
     <path android:fillColor="#FFFFFF"
         android:pathData="M39,35 C48,28 65,29 73,38 C80,46 76,58 67,63 C58,68 43,64 37,55 C32,48 33,40 39,35 Z"/>
-    <path android:fillColor="#6816C8"
+    <path android:fillColor="#B51616"
         android:pathData="M45,39 L68,39 L68,47 L55,47 L55,60 L46,60 L46,47 L45,47 Z"/>
-    <path android:fillColor="#F5C542"
+    <path android:fillColor="#FFFFFF"
         android:pathData="M43,36 L71,36 L71,49 L58,49 L58,63 L43,63 L43,47 L43,36 Z M47,40 L47,44 L62,44 L62,45 L67,45 L67,40 Z M47,48 L54,48 L54,59 L50,59 L50,52 L47,52 Z"/>
 </vector>
 """, encoding="utf-8")
