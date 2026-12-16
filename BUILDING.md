@@ -15,12 +15,12 @@ Si ya lo clonaste sin submódulos:
 git submodule update --init --recursive
 ```
 
-Comprueba que existen el empaquetador y los dos perfiles:
+Comprueba que existen el empaquetador y el perfil de Odyssey:
 
 ```
 vendor/droidplay-core/scripts/build_android_from_nsp.py
-vendor/droidplay-core/dm/games/0100152000022000/README.md
 vendor/droidplay-core/dm/games/0100000000010000/README.md
+vendor/droidplay-core/dm/games/0100000000010000/game.tsv
 ```
 
 ## 2. Requisitos del entorno
@@ -40,28 +40,27 @@ El script upstream puede comprobar los requisitos:
 python3 vendor/droidplay-core/scripts/build_android_from_nsp.py --check
 ```
 
-## 3. Perfiles y versiones
+## 3. Juego y versión
 
-El motor identifica el juego mediante el Title ID y carga el perfil registrado que corresponda:
+Esta variante de ComT-Deluxe está dedicada únicamente a **Super Mario Odyssey**:
 
-| Juego | Title ID | Contenido requerido por el perfil |
+| Juego | Title ID | Contenido requerido |
 |---|---|---|
-| Mario Kart 8 Deluxe | `0100152000022000` | Base + 4.0.0 (v1441792) + 4.0.1 (v1507328) |
-| Super Mario Odyssey | `0100000000010000` | Base + 1.4.1 (v393216) |
+| Super Mario Odyssey | `0100000000010000` | Juego base + actualización 1.4.1 (v393216) |
 
-La presencia del perfil permite reconocer y procesar el contenido compatible, pero no garantiza que el juego arranque o funcione completamente. Odyssey mantiene limitaciones documentadas en su perfil upstream, incluidas tres geometry shaders que no se traducen.
+El motor original identifica el juego mediante su Title ID y carga el perfil registrado de Odyssey. Mario Kart 8 Deluxe ya no forma parte de la configuración de esta variante.
 
-Usa contenido de tus propias copias. No subas juegos, claves ni archivos protegidos al repositorio o a GitHub Actions.
+El perfil permite reconocer y procesar el contenido correspondiente, pero no garantiza que el juego arranque o funcione completamente. Odyssey mantiene limitaciones documentadas en su perfil upstream, incluidas tres geometry shaders que no se traducen.
+
+Usa contenido de tu propia copia. No subas juegos, claves ni archivos protegidos al repositorio o a GitHub Actions.
 
 ## 4. Crear la aplicación individual
 
-Para una entrada compatible:
-
 ```bash
-./scripts/build-game-apk.sh "/ruta/a/la/entrada-del-juego" "./build"
+./scripts/build-game-apk.sh "/ruta/a/la/entrada-de-odyssey" "./build"
 ```
 
-Para entradas NSP/XCI, configura localmente `PROD_KEYS` con la ruta a tus propias claves. El wrapper ejecuta primero `--check` y después llama al empaquetador upstream con `--game-apk --romfs-beside`. El motor detecta el perfil por el Title ID, por lo que el mismo flujo sirve para ambos juegos.
+Para entradas NSP/XCI, configura localmente `PROD_KEYS` con la ruta a tus propias claves. El wrapper ejecuta primero `--check` y después llama al empaquetador upstream con `--game-apk --romfs-beside`. El flujo utiliza el perfil de Odyssey.
 
 El empaquetador también acepta las otras entradas que soporte la versión upstream, como una carpeta dump o un contenedor NUP compatible.
 
@@ -71,6 +70,6 @@ El resultado no necesariamente es un único APK autosuficiente: el flujo `--romf
 
 ## 6. Validación
 
-GitHub Actions valida la configuración, los dos perfiles registrados y la revisión fijada del submódulo. No compila juegos ni procesa claves personales.
+GitHub Actions valida la configuración exclusiva de Odyssey, su perfil y la revisión fijada del submódulo. No compila el juego ni procesa claves personales.
 
-El APK no se considera terminado hasta que la compilación real termine correctamente, se instale y se pruebe en el dispositivo objetivo.
+El APK no se considera terminado hasta que la compilación real termine correctamente, se instale y se pruebe en el dispositivo.
