@@ -1,34 +1,29 @@
 # ComT-Deluxe
 
-Port experimental de juegos individuales para Android, basado en DroidPlay Core 0.8.14.
+Port experimental de **Super Mario Odyssey** para Android, basado en DroidPlay Core 0.8.14.
 
-> Este repositorio prepara una compilación individual del motor para el juego seleccionado. No contiene juegos, firmware, claves ni archivos protegidos.
+> Esta compilación es dedicada a Super Mario Odyssey. Conserva el motor original de DroidPlay Core y utiliza el perfil registrado del juego. No incluye juegos, firmware, claves ni archivos protegidos.
 
-## Juegos con perfil registrado
+## Juego objetivo
 
 | Juego | Title ID | Actualización objetivo | Perfil |
 |---|---|---|---|
-| Mario Kart 8 Deluxe | `0100152000022000` | 4.0.1 (v1507328) | `vendor/droidplay-core/dm/games/0100152000022000` |
 | Super Mario Odyssey | `0100000000010000` | 1.4.1 (v393216) | `vendor/droidplay-core/dm/games/0100000000010000` |
 
-El empaquetador upstream identifica el juego por su Title ID y carga el perfil correspondiente. El wrapper de ComT-Deluxe ya no debe asumir que toda entrada es Mario Kart: usa el mismo motor y el mismo flujo `--game-apk` para cualquiera de los perfiles registrados.
+ComT-Deluxe ya no está configurado para Mario Kart 8 Deluxe. El empaquetador upstream reconoce Odyssey por su Title ID y carga el perfil correspondiente. El flujo `--game-apk` genera una aplicación individual.
 
 ## Fuente integrada
 
-DroidPlay Core está fijado como submódulo Git en el tag `v0.8.14`, commit `f9c4792d9a86ba67381562739c069f40d037943f`. Los dos perfiles están incluidos en ese submódulo; no duplicamos ni modificamos el código del motor.
+DroidPlay Core está fijado como submódulo Git en el tag `v0.8.14`, commit `f9c4792d9a86ba67381562739c069f40d037943f`. Se conserva el motor original; este proyecto cambia la configuración para apuntar únicamente a Odyssey.
 
 - [DroidPlay Core v0.8.14](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14)
-- [Perfil de Mario Kart 8 Deluxe](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14/dm/games/0100152000022000)
 - [Perfil de Super Mario Odyssey](https://github.com/enjoyerofslop/droidplay-core/tree/v0.8.14/dm/games/0100000000010000)
 
 ## Contenido y compatibilidad
 
-Usa únicamente contenido de tus propias copias y mantén tus archivos privados fuera del repositorio y de GitHub Actions.
+El perfil registrado especifica el juego base y la actualización 1.4.1 (v393216). Usa únicamente contenido de tu propia copia y mantén tus archivos privados fuera del repositorio.
 
-- **Mario Kart 8 Deluxe:** el perfil registrado especifica el juego base y las actualizaciones 4.0.0 (v1441792) y 4.0.1 (v1507328).
-- **Super Mario Odyssey:** el perfil registrado especifica el juego base y la actualización 1.4.1 (v393216).
-
-Que el perfil sea reconocido y que el empaquetado termine no garantiza que todo el juego funcione. El README upstream de Odyssey todavía documenta tres geometry shaders que no se traducen, además de otros límites abiertos. La compatibilidad real debe probarse en el dispositivo.
+Que Odyssey sea reconocido y que el empaquetado termine no garantiza que el juego funcione completamente. El perfil upstream todavía documenta tres geometry shaders que no se traducen y otros límites abiertos. La compatibilidad real debe probarse en el dispositivo.
 
 ## Compilar localmente
 
@@ -38,13 +33,13 @@ En Linux x86_64 con las dependencias de DroidPlay instaladas:
 ./scripts/build-game-apk.sh "/ruta/a/la/entrada-del-juego" "./build"
 ```
 
-Para entradas NSP/XCI, configura la ruta a tus propias claves localmente mediante `PROD_KEYS`. El wrapper admite también una carpeta dump ya preparada o un contenedor NUP compatible, según lo acepte el empaquetador upstream.
+Para entradas NSP/XCI, configura localmente `PROD_KEYS` con la ruta a tus propias claves. El wrapper admite también una carpeta dump ya preparada o un contenedor NUP compatible, según lo acepte el empaquetador upstream.
 
-El resultado puede incluir un APK y un archivo RomFS externo. El usuario debe conservar ambos y seleccionar el RomFS desde la aplicación cuando corresponda.
+El resultado puede incluir un APK y un archivo RomFS externo. Conserva ambos y sigue el selector de RomFS de la aplicación cuando corresponda.
 
 ## GitHub Actions
 
-El workflow valida ambos perfiles y que el submódulo esté fijado en la revisión esperada. **No compila juegos ni recibe dumps o claves personales**: la compilación se realiza localmente para mantener esos archivos privados.
+El workflow valida el perfil de Odyssey y que el submódulo esté fijado en la revisión esperada. No compila el juego ni recibe dumps o claves personales: la compilación se realiza localmente para mantener esos archivos privados.
 
 ## Seguridad y licencias
 
