@@ -150,7 +150,7 @@ with zipfile.ZipFile(xapk) as z:
         raise SystemExit("El XAPK no contiene el APK y el OBB esperados; no se instalará.")
     with tempfile.TemporaryDirectory(prefix="comt-odyssey-") as tmp:
         apk_path = Path(tmp) / apk_name
-        obb_path = Path(tmp) / "main.1." + Path(package + ".obb")
+        obb_path = Path(tmp) / f"main.1.{package}.obb"
         apk_path.write_bytes(z.read(apk_name))
         with z.open(obb_name) as src, open(obb_path, "wb") as dst:
             shutil.copyfileobj(src, dst, 16 << 20)
