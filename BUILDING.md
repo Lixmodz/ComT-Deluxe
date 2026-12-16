@@ -60,16 +60,18 @@ Usa contenido de tu propia copia. No subas juegos, claves ni archivos protegidos
 ./scripts/build-game-apk.sh "/ruta/a/la/entrada-de-odyssey" "./build"
 ```
 
-Para entradas NSP/XCI, configura localmente `PROD_KEYS` con la ruta a tus propias claves. El wrapper ejecuta primero `--check` y después llama al empaquetador upstream con `--game-apk --xapk`. El XAPK incluye el RomFS como OBB para que la actividad GameStart lo encuentre automáticamente al primer inicio.
+Para entradas NSP/XCI, configura localmente `PROD_KEYS` con la ruta a tus propias claves. El wrapper ejecuta primero `--check` y después llama al empaquetador upstream con `--game-apk --xapk`. El XAPK incluye el APK y el OBB con el RomFS para que la actividad GameStart encuentre los datos automáticamente al primer inicio.
 
 El empaquetador también acepta las otras entradas que soporte la versión upstream, como una carpeta dump o un contenedor NUP compatible.
 
-## 5. APK y RomFS
+## 5. Instalar y abrir el juego
 
-El resultado no necesariamente es un único APK autosuficiente: el flujo `--romfs-beside` puede dejar un archivo `.romfs` junto al APK para mantener reducido el tamaño de la aplicación. Conserva ambos artefactos y sigue el selector de RomFS de la aplicación cuando corresponda.
+El resultado es un paquete `.xapk`, no un APK independiente. Instala el XAPK completo con un instalador compatible para que Android coloque el OBB en la ubicación esperada por la aplicación. Al abrirla, GameStart debe localizar el RomFS incluido y continuar al juego sin pedir que lo selecciones manualmente.
+
+No instales únicamente el APK extraído del XAPK: sin el OBB correspondiente, GameStart no encontrará los datos y mostrará el selector de RomFS. Conserva juntos el APK y el OBB si necesitas reinstalar.
 
 ## 6. Validación
 
-GitHub Actions valida la configuración exclusiva de Odyssey, su perfil y la revisión fijada del submódulo. No compila el juego ni procesa claves personales.
+GitHub Actions valida la configuración exclusiva de Odyssey, su perfil, la revisión fijada del submódulo y el wrapper de compilación mediante pruebas automatizadas. No compila el juego ni procesa claves personales.
 
-El APK no se considera terminado hasta que la compilación real termine correctamente, se instale y se pruebe en el dispositivo.
+El APK/XAPK no se considera terminado hasta que la compilación real termine correctamente, se instale y se pruebe en el dispositivo.
