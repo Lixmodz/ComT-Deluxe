@@ -28,7 +28,7 @@ La integración del servicio y del flujo de preparación está en el código, pe
 
 ## GitHub Actions
 
-El workflow `ComT-Deluxe Android runtime APK` valida la integración, aplica un pequeño puente de driver sobre el submódulo fijado, prepara el payload Nx2Arm y compila el APK dedicado. El artefacto esperado es `ComT-Deluxe-mario-kart-runtime-debug`.
+El workflow `ComT-Deluxe Android runtime APK` valida la integración, aplica un pequeño puente de driver sobre el submódulo fijado, prepara el payload Nx2Arm y compila el APK dedicado. El artefacto esperado es `ComT-Deluxe-super-mario-odyssey-runtime-debug`.
 
 Los dumps, Prod.keys, firmware personal, partidas, shaders y paquetes generados permanecen en el dispositivo. No se suben a GitHub ni a Actions.
 
