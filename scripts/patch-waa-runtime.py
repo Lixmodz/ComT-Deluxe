@@ -393,6 +393,6 @@ for artboard in (theme_dir / "phone.dc.html", theme_dir / "tablet.dc.html"):
     if "COMT_ODY_GLASS_BEGIN" not in html:
         if "</style>" not in html:
             raise SystemExit(f"Theme style anchor missing: {artboard.name}")
-        html = html.replace("</style>", glass_css + "\\n</style>", 1)
+        html = html.replace("</style>", glass_css + "\n</style>", 1)
     artboard.write_text(html, encoding="utf-8")
 print("Odyssey Glass artboards updated; atlases will be rendered in the workflow.")
