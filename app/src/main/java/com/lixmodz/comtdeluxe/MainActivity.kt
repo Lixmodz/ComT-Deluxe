@@ -522,8 +522,11 @@ private fun findBaseGameFile(gameFolder: File): File {
     }
     // Separate update/DLC files commonly carry a [vNNNN] version marker. Prefer the
     // untagged base title; if there is no unambiguous choice, ask for a cleaner folder.
-    val untagged = candidates.filterNot { Regex("(?i)\\\\[v\\\\d+]").containsMatchIn(it.name) }
-    val baseCandidates = if (untagged.isNotEmpty()) untagged else candidates
+    val untaggedOrBaseVersion = candidates.filter {
+        !Regex("(?i)\\\\[v\\\\d+]").containsMatchIn(it.name) ||
+            Regex("(?i)\\\\[v0+]").containsMatchIn(it.name)
+    }
+    val baseCandidates = if (untaggedOrBaseVersion.isNotEmpty()) untaggedOrBaseVersion else candidates
     require(baseCandidates.size == 1) {
         "Se encontraron varios archivos que podrían ser el juego base. Deja un único archivo base sin etiqueta [vNNNN] en la carpeta y conserva las actualizaciones/DLC junto a él."
     }
