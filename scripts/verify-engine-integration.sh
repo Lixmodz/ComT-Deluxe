@@ -68,46 +68,7 @@ grep -Fq 'SuperMarioOdysseyProfile.load(context)' "$ROOT/app/src/main/java/com/l
 grep -Fq 'profiles/super-mario-odyssey/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
 
 echo "[5/6] Comprobando seguridad del repositorio..."
-if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
-  fail "Se detectaron archivos privados del juego versionados."
-fi
-echo "[6/6] Comprobaciones completadas."
-echo "NOTA: la compilación integra el motor; la compatibilidad final de Super Mario Odyssey aún requiere prueba en el teléfono."
- "$PROFILE/android.tsv" || fail "La zona táctil de cámara no está activada para Odyssey."
-grep -q 
-
-echo "[4/6] Comprobando el lector de perfil..."
-grep -Fq 'SuperMarioOdysseyProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
-grep -Fq 'profiles/super-mario-odyssey/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
-
-echo "[5/6] Comprobando seguridad del repositorio..."
-if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
-  fail "Se detectaron archivos privados del juego versionados."
-fi
-echo "[6/6] Comprobaciones completadas."
-echo "NOTA: la compilación integra el motor; la compatibilidad final de Super Mario Odyssey aún requiere prueba en el teléfono."
-^sprite\\tphone\\tstick_l' "$THEME/theme.tsv" || fail "El atlas de teléfono no contiene el stick izquierdo."
-grep -q 
-
-echo "[4/6] Comprobando el lector de perfil..."
-grep -Fq 'SuperMarioOdysseyProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
-grep -Fq 'profiles/super-mario-odyssey/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
-
-echo "[5/6] Comprobando seguridad del repositorio..."
-if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
-  fail "Se detectaron archivos privados del juego versionados."
-fi
-echo "[6/6] Comprobaciones completadas."
-echo "NOTA: la compilación integra el motor; la compatibilidad final de Super Mario Odyssey aún requiere prueba en el teléfono."
-^sprite\\ttablet\\tstick_l' "$THEME/theme.tsv" || fail "El atlas de tablet no contiene el stick izquierdo."
-echo "OK: el servicio Nx2Arm se compila dentro del APK dedicado."
-
-echo "[4/6] Comprobando el lector de perfil..."
-grep -Fq 'SuperMarioOdysseyProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
-grep -Fq 'profiles/super-mario-odyssey/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
-
-echo "[5/6] Comprobando seguridad del repositorio..."
-if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
+if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\\.keys|.*\\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
   fail "Se detectaron archivos privados del juego versionados."
 fi
 echo "[6/6] Comprobaciones completadas."
