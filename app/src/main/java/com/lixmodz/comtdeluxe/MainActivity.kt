@@ -75,7 +75,7 @@ import androidx.compose.ui.unit.dp
 
 private val RacingBg = Color(0xFF090D12)
 private val RacingPanel = Color(0xFF151D26)
-private val RacingLime = Color(0xFFB8F34A)
+private val RacingLime = Color(0xFFE52521)
 private val RacingMuted = Color(0xFF9AA7B5)
 
 @AndroidEntryPoint
@@ -95,8 +95,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = RacingLime,
-                onPrimary = Color(0xFF17200A),
-                secondary = Color(0xFF8DD8FF),
+                onPrimary = Color(0xFFFFFFFF),
+                secondary = Color(0xFFFF6B63),
                 background = RacingBg,
                 surface = RacingPanel,
                 surfaceVariant = Color(0xFF202B36),
@@ -329,10 +329,10 @@ private fun ComTDeluxeApp(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("WAA", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = RacingLime)
+                    Text("SUPER MARIO ODYSSEY", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = RacingLime)
                     Text("SUPER MARIO ODYSSEY  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
                 }
-                Image(painter = painterResource(R.drawable.waa_hat), contentDescription = "Sombrero morado", modifier = Modifier.size(58.dp))
+                Image(painter = painterResource(R.drawable.waa_hat), contentDescription = "Gorra Cappy de Odyssey", modifier = Modifier.size(58.dp))
             }
 
             Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
