@@ -55,9 +55,20 @@ jobs:
           print("Super Mario Odyssey metadata, Android profile and pinned Nx2Arm are valid.")
           PY
 
+      - name: Set up Chrome for Odyssey theme rendering
+        uses: browser-actions/setup-chrome@v1
+        with:
+          install-dependencies: false
+          install-chromedriver: false
+
+      - name: Install Odyssey theme renderer dependencies
+        run: python3 -m pip install Pillow
+
       - name: Check launcher and integration scripts
         run: |
           bash -n scripts/patch-nx2arm-runtime.sh
           bash -n scripts/verify-engine-integration.sh
           bash scripts/patch-nx2arm-runtime.sh
+          python3 scripts/patch-waa-runtime.py
+          python3 vendor/nx2arm/devtools/theme_render.py --only smo --browser "$(which chrome)"
           bash scripts/verify-engine-integration.sh
