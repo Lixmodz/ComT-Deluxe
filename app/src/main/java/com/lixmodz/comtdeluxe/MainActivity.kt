@@ -245,7 +245,7 @@ class MainActivity : ComponentActivity() {
                 }
                 getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
                     .putString("prepared_pack_path", File(packPath).canonicalPath).apply()
-                status("Paquete de Mario Kart verificado. Abriendo el runtime…")
+                status("Paquete de Super Mario Odyssey verificado. Abriendo el runtime…")
                 launchSuperMarioOdyssey()
                 status("Paquete preparado. Se solicitó el inicio de Super Mario Odyssey.", true)
             } catch (error: Exception) {
@@ -270,7 +270,7 @@ class MainActivity : ComponentActivity() {
     }.getOrDefault(false)
 
     companion object {
-        private const val ODYSSEY_TITLE_ID = "0100152000022000"
+        private const val ODYSSEY_TITLE_ID = "0100000000010000"
     }
 }
 
