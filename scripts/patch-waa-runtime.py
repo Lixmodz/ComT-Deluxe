@@ -86,7 +86,7 @@ game.write_text(g, encoding="utf-8")
 
 s = strings.read_text(encoding="utf-8")
 s = s.replace('<string name="app_name" translatable="false">nx2arm</string>',
-              '<string name="app_name" translatable="false">Super Mario Odyssey</string>')
+              '<string name="app_name" translatable="false">Dying Light: Platinum Edition</string>')
 old_hint = "The built-in Turnip is the default. For a build tuned for Switch emulators, download Turnip 710 (Switch) in Settings → Vulkan driver; a new driver takes effect at the next start."
 new_hint = "El driver elegido se aplica al siguiente inicio del juego. Al cambiarlo, el motor puede reconstruir los shaders; espera a que termine ese proceso."
 s = s.replace(old_hint, new_hint)
@@ -345,10 +345,9 @@ print("WAA in-game Vulkan-driver picker applied.")
 
 # Super Mario Odyssey: invisible right-side camera swipe.
 # Keep the native right-stick input path; only suppress its artwork when half-screen touch mode is active.
-profile = nxroot / "nxnative/dm/games/0100000000010000/android.tsv"
+profile = nxroot / "nxnative/dm/games/01008C8012920000/android.tsv"
 ptext = profile.read_text(encoding="utf-8")
-if not any(line.strip() == "setting\tstick_zone=1" for line in ptext.splitlines()):
-    profile.write_text(ptext.rstrip() + "\nsetting\tstick_zone=1\n", encoding="utf-8")
+# Dying Light keeps the standard right-stick camera control; no Odyssey swipe mode.
 
 v = present.read_text(encoding="utf-8")
 v = replace_once(
@@ -370,10 +369,10 @@ v = replace_once(
     "hide right-stick fallback artwork",
 )
 present.write_text(v, encoding="utf-8")
-print("Super Mario Odyssey invisible camera-swipe zone applied.")
+print("Dying Light standard camera-stick controls preserved.")
 
 
-# Odyssey Glass theme: render translucent charcoal controls with red/white accents.
+# Dying Light controller theme: render translucent charcoal controls.
 theme_dir = nxroot / "nxnative/dm/android/themes/smo"
 glass_css = """
 /* COMT_ODY_GLASS_BEGIN */
@@ -466,4 +465,4 @@ for artboard in (theme_dir / "phone.dc.html", theme_dir / "tablet.dc.html"):
             raise SystemExit(f"Theme style anchor missing: {artboard.name}")
         html = html.replace("</style>", glass_css + "\n</style>", 1)
     artboard.write_text(html, encoding="utf-8")
-print("Odyssey Glass artboards updated; atlases will be rendered in the workflow.")
+print("Controller artboards updated; atlases will be rendered in the workflow.")
