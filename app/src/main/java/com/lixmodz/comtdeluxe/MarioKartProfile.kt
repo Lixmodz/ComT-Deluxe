@@ -6,7 +6,7 @@ import android.content.Context
  * Parsed metadata for the single supported title. This is profile metadata only;
  * it does not claim that the game has been ported or that a runtime is installed.
  */
-data class MarioKartProfile(
+data class SuperMarioOdysseyProfile(
     val status: String,
     val tested: String,
     val packageName: String,
@@ -19,9 +19,9 @@ data class MarioKartProfile(
 
     companion object {
         private const val ASSET =
-            "profiles/mario-kart-8-deluxe/android.tsv"
+            "profiles/super-mario-odyssey/android.tsv"
 
-        fun load(context: Context): MarioKartProfile {
+        fun load(context: Context): SuperMarioOdysseyProfile {
             val rows = linkedMapOf<String, MutableList<String>>()
             context.assets.open(ASSET).bufferedReader(Charsets.UTF_8).useLines { lines ->
                 lines.forEach { raw ->
@@ -43,7 +43,7 @@ data class MarioKartProfile(
                     else null
                 }.toMap()
 
-            val profile = MarioKartProfile(
+            val profile = SuperMarioOdysseyProfile(
                 status = one("status"),
                 tested = one("tested"),
                 packageName = one("package"),
