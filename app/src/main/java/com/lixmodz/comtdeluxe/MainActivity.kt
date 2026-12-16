@@ -114,8 +114,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         val preparedPack = prefs.getString("prepared_pack_path", null)
-        if (!preparedPack.isNullOrBlank() && isValidMarioKartPack(File(preparedPack))) {
-            window.decorView.post { launchMarioKart() }
+        if (!preparedPack.isNullOrBlank() && isValidOdysseyPack(File(preparedPack))) {
+            window.decorView.post { launchSuperMarioOdyssey() }
         } else if (!preparedPack.isNullOrBlank()) {
             prefs.edit().remove("prepared_pack_path").apply()
         }
@@ -211,7 +211,7 @@ class MainActivity : ComponentActivity() {
                     "Selecciona e importa tu firmware antes de preparar el juego."
                 }
 
-                status("Preparando Mario Kart 8 Deluxe localmente. Este proceso puede tardar bastante…")
+                status("Preparando Super Mario Odyssey localmente. Este proceso puede tardar bastante…")
                 PortService.start(
                     this@MainActivity,
                     gameFolder.absolutePath,
@@ -240,37 +240,37 @@ class MainActivity : ComponentActivity() {
                     error("Nx2Arm no pudo preparar el juego ($terminal). $detail")
                 }
                 val packPath = portState.dataPath
-                require(packPath.isNotBlank() && isValidMarioKartPack(File(packPath))) {
-                    "Nx2Arm terminó, pero el paquete no contiene un manifiesto válido para Mario Kart 8 Deluxe."
+                require(packPath.isNotBlank() && isValidOdysseyPack(File(packPath))) {
+                    "Nx2Arm terminó, pero el paquete no contiene un manifiesto válido para Super Mario Odyssey."
                 }
                 getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
                     .putString("prepared_pack_path", File(packPath).canonicalPath).apply()
                 status("Paquete de Mario Kart verificado. Abriendo el runtime…")
-                launchMarioKart()
-                status("Paquete preparado. Se solicitó el inicio de Mario Kart 8 Deluxe.", true)
+                launchSuperMarioOdyssey()
+                status("Paquete preparado. Se solicitó el inicio de Super Mario Odyssey.", true)
             } catch (error: Exception) {
                 status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
             }
         }
     }
 
-    private fun launchMarioKart() {
+    private fun launchSuperMarioOdyssey() {
         startActivity(Intent(this, Nx2MainActivity::class.java)
             .setAction(GameShortcuts.ACTION)
-            .putExtra(GameShortcuts.EXTRA_TITLE_ID, MARIO_KART_TITLE_ID)
+            .putExtra(GameShortcuts.EXTRA_TITLE_ID, ODYSSEY_TITLE_ID)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
 
-    private fun isValidMarioKartPack(pack: File): Boolean = runCatching {
+    private fun isValidOdysseyPack(pack: File): Boolean = runCatching {
         if (!pack.isDirectory) return@runCatching false
         val manifest = File(pack, "nx2a-data.json")
         if (!manifest.isFile || manifest.length() <= 0L) return@runCatching false
         JSONObject(manifest.readText()).optString("title_id")
-            .equals(MARIO_KART_TITLE_ID, ignoreCase = true)
+            .equals(ODYSSEY_TITLE_ID, ignoreCase = true)
     }.getOrDefault(false)
 
     companion object {
-        private const val MARIO_KART_TITLE_ID = "0100152000022000"
+        private const val ODYSSEY_TITLE_ID = "0100152000022000"
     }
 }
 
@@ -291,7 +291,7 @@ private fun ComTDeluxeApp(
     var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu copia del juego.") }
     var preparing by remember { mutableStateOf(false) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
-    val profile = remember { runCatching { MarioKartProfile.load(context) }.getOrNull() }
+    val profile = remember { runCatching { SuperMarioOdysseyProfile.load(context) }.getOrNull() }
 
     LaunchedEffect(folder) {
         folderSummary = if (folder == null) {
@@ -330,7 +330,7 @@ private fun ComTDeluxeApp(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text("WAA", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = RacingLime)
-                    Text("MARIO KART 8 DELUXE  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
+                    Text("SUPER MARIO ODYSSEY  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
                 }
                 Image(painter = painterResource(R.drawable.waa_hat), contentDescription = "Sombrero morado", modifier = Modifier.size(58.dp))
             }
@@ -341,7 +341,7 @@ private fun ComTDeluxeApp(
                         Icon(Icons.Rounded.Gamepad, contentDescription = null, tint = RacingLime)
                         Text("TU JUEGO", style = MaterialTheme.typography.labelMedium, color = RacingLime, fontWeight = FontWeight.Bold)
                     }
-                    Text("Mario Kart 8\nDeluxe", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineMedium.lineHeight)
+                    Text("Super Mario\nOdyssey", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineMedium.lineHeight)
                     Text("Una experiencia dedicada. Un solo juego. Tu biblioteca siempre lista.", color = RacingMuted, style = MaterialTheme.typography.bodyMedium)
                     Button(onClick = { folderPicker.launch(null) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = RacingLime, contentColor = Color(0xFF17200A))) {
@@ -365,7 +365,7 @@ private fun ComTDeluxeApp(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text(if (preparing) "PREPARANDO MARIO KART 8 DELUXE…" else "PREPARAR Y JUGAR", fontWeight = FontWeight.Bold)
+                        Text(if (preparing) "PREPARANDO SUPER MARIO ODYSSEY…" else "PREPARAR Y JUGAR", fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
@@ -398,7 +398,7 @@ private fun ComTDeluxeApp(
                             style = MaterialTheme.typography.bodySmall
                         )
                         Text(
-                            "El perfil experimental requiere validación en este dispositivo; el resultado de la preparación se comprueba antes de abrir el juego.",
+                            "El perfil de referencia figura como jugable en Adreno 830; el paquete se valida antes de abrirlo.",
                             color = MaterialTheme.colorScheme.secondary,
                             style = MaterialTheme.typography.labelSmall
                         )
@@ -422,7 +422,7 @@ private fun ComTDeluxeApp(
                     Text("Configuración de pantalla, rendimiento, controles y opciones gráficas. Los controles funcionales se conectarán con el motor.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, tint = RacingMuted)
-                        Text("  Perfil exclusivo de Mario Kart 8 Deluxe", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
+                        Text("  Perfil exclusivo de Super Mario Odyssey", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
