@@ -114,8 +114,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         val preparedPack = prefs.getString("prepared_pack_path", null)
-        if (!preparedPack.isNullOrBlank() && isValidOdysseyPack(File(preparedPack))) {
-            window.decorView.post { launchSuperMarioOdyssey() }
+        if (!preparedPack.isNullOrBlank() && isValidDyingLightPack(File(preparedPack))) {
+            window.decorView.post { launchDyingLight() }
         } else if (!preparedPack.isNullOrBlank()) {
             prefs.edit().remove("prepared_pack_path").apply()
         }
@@ -211,7 +211,7 @@ class MainActivity : ComponentActivity() {
                     "Selecciona e importa tu firmware antes de preparar el juego."
                 }
 
-                status("Preparando Super Mario Odyssey localmente. Este proceso puede tardar bastante…")
+                status("Preparando Dying Light: Platinum Edition localmente. Este proceso puede tardar bastante…")
                 PortService.start(
                     this@MainActivity,
                     gameFolder.absolutePath,
@@ -240,37 +240,37 @@ class MainActivity : ComponentActivity() {
                     error("Nx2Arm no pudo preparar el juego ($terminal). $detail")
                 }
                 val packPath = portState.dataPath
-                require(packPath.isNotBlank() && isValidOdysseyPack(File(packPath))) {
-                    "Nx2Arm terminó, pero el paquete no contiene un manifiesto válido para Super Mario Odyssey."
+                require(packPath.isNotBlank() && isValidDyingLightPack(File(packPath))) {
+                    "Nx2Arm terminó, pero el paquete no contiene un manifiesto válido para Dying Light: Platinum Edition."
                 }
                 getSharedPreferences("comt_deluxe", MODE_PRIVATE).edit()
                     .putString("prepared_pack_path", File(packPath).canonicalPath).apply()
-                status("Paquete de Super Mario Odyssey verificado. Abriendo el runtime…")
-                launchSuperMarioOdyssey()
-                status("Paquete preparado. Se solicitó el inicio de Super Mario Odyssey.", true)
+                status("Paquete de Dying Light: Platinum Edition verificado. Abriendo el runtime…")
+                launchDyingLight()
+                status("Paquete preparado. Se solicitó el inicio de Dying Light: Platinum Edition.", true)
             } catch (error: Exception) {
                 status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
             }
         }
     }
 
-    private fun launchSuperMarioOdyssey() {
+    private fun launchDyingLight() {
         startActivity(Intent(this, Nx2MainActivity::class.java)
             .setAction(GameShortcuts.ACTION)
-            .putExtra(GameShortcuts.EXTRA_TITLE_ID, ODYSSEY_TITLE_ID)
+            .putExtra(GameShortcuts.EXTRA_TITLE_ID, DYING_LIGHT_TITLE_ID)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
 
-    private fun isValidOdysseyPack(pack: File): Boolean = runCatching {
+    private fun isValidDyingLightPack(pack: File): Boolean = runCatching {
         if (!pack.isDirectory) return@runCatching false
         val manifest = File(pack, "nx2a-data.json")
         if (!manifest.isFile || manifest.length() <= 0L) return@runCatching false
         JSONObject(manifest.readText()).optString("title_id")
-            .equals(ODYSSEY_TITLE_ID, ignoreCase = true)
+            .equals(DYING_LIGHT_TITLE_ID, ignoreCase = true)
     }.getOrDefault(false)
 
     companion object {
-        private const val ODYSSEY_TITLE_ID = "0100000000010000"
+        private const val DYING_LIGHT_TITLE_ID = "01008C8012920000"
     }
 }
 
@@ -422,7 +422,7 @@ private fun ComTDeluxeApp(
                     Text("Configuración de pantalla, rendimiento, controles y opciones gráficas. Los controles funcionales se conectarán con el motor.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, tint = RacingMuted)
-                        Text("  Perfil exclusivo de Super Mario Odyssey", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
+                        Text("  Perfil exclusivo de Dying Light: Platinum Edition", color = RacingMuted, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
