@@ -24,7 +24,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Validate supported profiles and upstream revision
+      - name: Validate Odyssey-only profile and upstream revision
         run: |
           python3 - <<'PY'
           import json
@@ -33,19 +33,20 @@ jobs:
 
           cfg = json.loads(Path("config/game.json").read_text())
           assert cfg["project"] == "ComT-Deluxe"
-          expected = {
-              "0100152000022000": ("Mario Kart 8 Deluxe", "dm/games/0100152000022000"),
-              "0100000000010000": ("Super Mario Odyssey", "dm/games/0100000000010000"),
-          }
-          supported = {g["title_id"]: g for g in cfg["supported_games"]}
-          assert set(supported) == set(expected)
-          for title_id, (name, profile_path) in expected.items():
-              game = supported[title_id]
-              assert game["name"] == name
-              assert game["profile"] == profile_path
-              profile = Path("vendor/droidplay-core") / profile_path
-              assert (profile / "README.md").is_file(), profile
-              assert (profile / "game.tsv").is_file(), profile
+          game = cfg["game"]
+          assert game["name"] == "Super Mario Odyssey"
+          assert game["title_id"] == "0100000000010000"
+          assert game["upstream_profile"] == "dm/games/0100000000010000"
+
+          supported = cfg["supported_games"]
+          assert len(supported) == 1, supported
+          assert supported[0]["title_id"] == "0100000000010000"
+          assert supported[0]["name"] == "Super Mario Odyssey"
+          assert supported[0]["profile"] == "dm/games/0100000000010000"
+
+          profile = Path("vendor/droidplay-core/dm/games/0100000000010000")
+          assert (profile / "README.md").is_file(), profile
+          assert (profile / "game.tsv").is_file(), profile
 
           upstream = Path("vendor/droidplay-core")
           assert (upstream / "scripts/build_android_from_nsp.py").is_file()
@@ -53,7 +54,7 @@ jobs:
               ["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True
           ).strip()
           assert actual == cfg["upstream"]["commit"], (actual, cfg["upstream"]["commit"])
-          print("Both game profiles and the pinned DroidPlay Core source are valid.")
+          print("Odyssey-only profile and pinned DroidPlay Core source are valid.")
           PY
 
       - name: Check build wrapper syntax
