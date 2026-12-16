@@ -114,7 +114,7 @@ jobs:
           CACHE=packaging/android-apk/.cache
           python3 packaging/android-apk/fetch_debs.py --out "$CACHE/debs" --cache "$CACHE/.deb-cache" glslc
           python3 packaging/android-apk/build_toolchain.py --out "$CACHE/toolchain" --cache "$CACHE" --debs "$CACHE/debs"
-          python3 packaging/android-apk/build_assets.py --out "$CACHE/assets" --apk-out "$CACHE/apk-assets" --payload "$CACHE/payload-arm64.tar.gz" --toolchain "$CACHE/toolchain" --payload-ref HEAD --edge-ref HEAD
+          python3 packaging/android-apk/build_assets.py --out "$CACHE/assets" --apk-out "$CACHE/apk-assets" --payload "$CACHE/payload-arm64.tar.gz" --toolchain "$CACHE/toolchain" --edge-ref HEAD
           export DOTNET="$(command -v dotnet)"
           dotnet --info
           python3 packaging/android-apk/build_nx_extract.py
