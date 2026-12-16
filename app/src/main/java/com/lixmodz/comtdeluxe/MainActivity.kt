@@ -151,6 +151,9 @@ class MainActivity : ComponentActivity() {
                         "No se pudo finalizar la copia local de la carpeta del juego."
                     }
                 }
+                val baseGameFile = findBaseGameFile(gameFolder)
+                status("Juego base detectado: ${baseGameFile.name}. Se conservarán sus actualizaciones y DLC vecinos durante la recopilación.")
+
                 val resourcesDir = File(appFiles, "resources").apply { mkdirs() }
                 val keysFile = File(resourcesDir, "Prod.keys")
                 status("Importando Prod.keys al almacenamiento privado…")
@@ -214,7 +217,7 @@ class MainActivity : ComponentActivity() {
                 status("Preparando Dying Light: Platinum Edition localmente. Este proceso puede tardar bastante…")
                 PortService.start(
                     this@MainActivity,
-                    gameFolder.absolutePath,
+                    baseGameFile.absolutePath,
                     keysFile.absolutePath,
                     touch = false,
                     fps60 = false,
@@ -502,6 +505,29 @@ private fun copyDocumentTree(context: android.content.Context, treeUri: Uri, des
     copyChildren(root, destination, 0)
     onFileCopied(copied)
     require(copied > 0) { "Folder Game no contiene archivos." }
+}
+
+/**
+ * Nx2Arm's phone porter accepts the base game file, not its containing directory.
+ * Updates/DLC stay beside it in the copied folder so the upstream pipeline can discover them.
+ */
+private fun findBaseGameFile(gameFolder: File): File {
+    val extensions = setOf(".nsp", ".xci", ".nsz", ".xcz")
+    val candidates = gameFolder.walkTopDown()
+        .maxDepth(3)
+        .filter { it.isFile && extensions.any { ext -> it.name.endsWith(ext, ignoreCase = true) } }
+        .toList()
+    require(candidates.isNotEmpty()) {
+        "No se encontró el archivo base del juego (.NSP, .XCI, .NSZ o .XCZ). Selecciona la carpeta que contiene tu copia."
+    }
+    // Separate update/DLC files commonly carry a [vNNNN] version marker. Prefer the
+    // untagged base title; if there is no unambiguous choice, ask for a cleaner folder.
+    val untagged = candidates.filterNot { Regex("(?i)\\\\[v\\\\d+]").containsMatchIn(it.name) }
+    val baseCandidates = if (untagged.isNotEmpty()) untagged else candidates
+    require(baseCandidates.size == 1) {
+        "Se encontraron varios archivos que podrían ser el juego base. Deja un único archivo base sin etiqueta [vNNNN] en la carpeta y conserva las actualizaciones/DLC junto a él."
+    }
+    return baseCandidates.single()
 }
 
 private fun inspectGameFolder(context: android.content.Context, treeUri: Uri): String {
