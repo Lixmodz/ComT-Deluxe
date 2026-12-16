@@ -68,9 +68,7 @@ print("Todos los requisitos de compilación están disponibles.")
 PY
 
 echo "Verificando que el contenido corresponda a Super Mario Odyssey..."
-INFO_JSON="$("$(
-  command -v python3
-)" "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --title-id "$TARGET_TITLE_ID" --info)"
+INFO_JSON="$(python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --title-id "$TARGET_TITLE_ID" --info)"
 printf '%s\n' "$INFO_JSON" > "$OUT_DIR/game-info.json"
 
 python3 - "$OUT_DIR/game-info.json" "$TARGET_TITLE_ID" <<'PY'
