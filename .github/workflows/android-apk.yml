@@ -55,7 +55,24 @@ jobs:
       - name: Set up Android SDK and NDK r27c
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Install Android NDK r27c with retry
+        shell: bash
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          fi
+          for attempt in 1 2 3; do
+            if "$SDKMANAGER" --install "ndk;27.2.12479018"; then
+              test -x "$ANDROID_HOME/ndk/27.2.12479018/ndk-build"
+              exit 0
+            fi
+            rm -rf "$ANDROID_HOME/ndk/27.2.12479018" "$ANDROID_HOME/temp"
+            sleep 5
+          done
+          echo "NDK r27c could not be installed after three attempts." >&2
+          exit 1
       - name: Install Android 37 preview platform from Canary channel
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
