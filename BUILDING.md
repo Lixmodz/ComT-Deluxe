@@ -41,7 +41,7 @@ El build Gradle aislado sin el payload no genera una app funcional: la app neces
 
 - La carpeta y los archivos deben estar accesibles como rutas locales de almacenamiento Android. ComT solicita permiso de acceso a todos los archivos para el flujo de portabilidad.
 - Prod.keys se entrega a Nx2Arm; el firmware ZIP se importa al directorio privado de la app; el driver `.zip` o `.so` se instala en el almacenamiento privado y se pasa por `--vulkan-driver`.
-- Mario Kart 8 Deluxe se intenta con `--experimental` porque el commit fijado no tiene un perfil Android propio. La preparación puede fallar.
+- Super Mario Odyssey se intenta con `--experimental` porque el commit fijado no tiene un perfil Android propio. La preparación puede fallar.
 - ComT guarda la ruta del paquete solo después de que Nx2Arm indique `DONE` y el directorio de salida exista. En aperturas posteriores vuelve a pasar el Title ID al lanzador de Nx2Arm.
 - El inicio del juego y la compatibilidad real deben probarse en el POCO F7 Ultra. La compilación del APK por sí sola no demuestra que el juego arranque.
 
