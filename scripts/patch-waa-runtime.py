@@ -137,6 +137,10 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
     return source.replace(old, new, 1)
 
 h = layout.read_text(encoding="utf-8")
+h = replace_once(h,
+                 "#define FPSO_DEFAULT (FPSO_ROWS_DEFAULT | FPSO_TL << 5 | FPSO_WHITE << 7 | FPSO_BOX << 10 | FPSO_NORMAL << 13)",
+                 "#define FPSO_DEFAULT (FPSO_ROWS_DEFAULT | FPSO_TR << 5 | FPSO_CYAN << 7 | FPSO_THIN << 10 | FPSO_LARGE << 13)",
+                 "Odyssey professional FPS counter defaults")
 h = replace_once(h, "OVM_MENU_BTN, OVM_AUDIO, OVM_TOUCH,", "OVM_MENU_BTN, OVM_AUDIO, OVM_DRIVER, OVM_TOUCH,", "menu enum")
 h = replace_once(h, "#define OVM_PER_TAB 14", "#define OVM_PER_TAB 15", "menu tab capacity")
 # The driver belongs to the Game tab beside FPS and resolution, not the Gamepad tab.
@@ -174,6 +178,16 @@ h = replace_once(h, "    if (item == OVM_AUDIO && !dm_menu_audio_available()) re
 layout.write_text(h, encoding="utf-8")
 
 f = front.read_text(encoding="utf-8")
+f = replace_once(f,
+                 "JNIEXPORT void JNICALL Java_org_nx2a_GameFiles_losslessImported(JNIEnv *e, jclass cls) {\\n    (void)e; (void)cls; dm_overlay_redraw();\\n}",
+                 "void dm_framegen_imported(void);\\nJNIEXPORT void JNICALL Java_org_nx2a_GameFiles_losslessImported(JNIEnv *e, jclass cls) {\\n    (void)e; (void)cls; dm_framegen_imported();\\n}",
+                 "auto-enable frame generation after a validated DLL import")
+f = replace_once(f, "static _Atomic int g_set_overlay = 1, g_set_rumble = 1, g_set_fps;",
+                 "static _Atomic int g_set_overlay = 1, g_set_rumble = 1, g_set_fps = 1;",
+                 "show FPS counter by default")
+f = replace_once(f, "__attribute__((weak)) void dm_overlay_redraw(void) {}",
+                 "__attribute__((weak)) void dm_overlay_redraw(void) {}\\nvoid dm_framegen_imported(void) { atomic_store(&g_set_framegen, 1); settings_save(); dm_overlay_redraw(); }",
+                 "enable LSFG immediately after validated import")
 f = replace_once(f, "static jmethodID g_audio_menu_method;\n",
                  "static jmethodID g_audio_menu_method;\nstatic jmethodID g_driver_menu_method;\n", "JNI method field")
 f = replace_once(f, "int dm_menu_audio_available(void) { return g_audio_menu_method != NULL; }\n",
@@ -233,7 +247,7 @@ dialog = """            if (driverMenuOpen) {
                     title = { Text("Controlador Vulkan") },
                     text = {
                         Column {
-                            Text("Elige el driver para Mario Kart. El cambio se guarda para el siguiente inicio.")
+                            Text("Elige el driver Vulkan para Super Mario Odyssey. Se guarda para el siguiente inicio.")
                             Button(onClick = { saveGameDriver("") }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Driver del sistema")
                             }
@@ -306,6 +320,8 @@ for test in tests:
                       "OVM_TABS == 4 && OVM_PER_TAB == 15 && OVM_ROWS == 17")
         t = t.replace("ov_menu_item(3, 15) == OVM_RESUME", "ov_menu_item(3, 16) == OVM_RESUME")
         t = t.replace("fourteen logical rows each", "fifteen logical rows each")
+        t = t.replace("fpso_pos(o) == FPSO_TL && fpso_colour(o) == FPSO_WHITE && fpso_outline(o) == FPSO_BOX && fpso_size(o) == FPSO_NORMAL",
+                      "fpso_pos(o) == FPSO_TR && fpso_colour(o) == FPSO_CYAN && fpso_outline(o) == FPSO_THIN && fpso_size(o) == FPSO_LARGE")
         t = t.replace(
             "ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == OVM_DRIVER && ov_menu_item(0, 11) == -1",
             "ov_menu_item(0, 9) == OVM_AUDIO && ov_menu_item(0, 10) == -1",
