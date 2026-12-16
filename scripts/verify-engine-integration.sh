@@ -68,7 +68,7 @@ grep -Fq 'SuperMarioOdysseyProfile.load(context)' "$ROOT/app/src/main/java/com/l
 grep -Fq 'profiles/super-mario-odyssey/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
 
 echo "[5/6] Comprobando seguridad del repositorio..."
-if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\\.keys|.*\\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
+if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
   fail "Se detectaron archivos privados del juego versionados."
 fi
 echo "[6/6] Comprobaciones completadas."
