@@ -95,7 +95,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.lixmodz.comtdeluxe"
+        applicationId = "com.lixmodz.comtdeluxe.odyssey"
         minSdk = 28   // the P30 Pro (API 28) is the user's build-test device: some games error on it (the host's TLS contract needs Android 10 to RUN), accepted
         // SDK 29 from the platform enforces W^X for app data: the guest programs under files/rootfs could not
         // be exec'd at all. The app is not on Google Play (it ships as an APK from the project's releases).
