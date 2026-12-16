@@ -7,7 +7,7 @@
     "target_update_version": 393216,
     "upstream_profile": "dm/games/0100000000010000",
     "required_content": "Base game plus update 1.4.1 (v393216).",
-    "compatibility_note": "The upstream profile is present. Its README documents three geometry shaders that do not translate and other open issues; successful packaging does not guarantee complete gameplay."
+    "compatibility_note": "The upstream v0.8.14 release reports a Super Mario Odyssey Metro route tested on an Adreno 830. The profile still lists open rendering issues, so this is not a full-gameplay certification."
   },
   "supported_games": [
     {
