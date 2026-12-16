@@ -23,6 +23,8 @@ start = Path(sys.argv[1]).read_text(encoding="utf-8")
 builder = Path(sys.argv[2]).read_text(encoding="utf-8")
 manifest = Path(sys.argv[3]).read_text(encoding="utf-8")
 apk_builder = Path(sys.argv[4]).read_text(encoding="utf-8")
+start_method = start.split("void start(int fd, long off, long len) throws Exception {", 1)[1].split("\n    }", 1)[0]
+romfs_method = start.split("void romfs() {", 1)[1].split("\n    }", 1)[0]
 
 checks = {
     "GameStart busca carpetas OBB de Android": "getObbDirs()" in start,
@@ -32,8 +34,15 @@ checks = {
         "ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)" in start,
     "GameStart valida y entrega DM_ROMFS":
         '"DMROMFS1"' in start and 'Os.setenv("DM_ROMFS", "fd:" + fd + ":" + off + ":" + len, true)' in start,
-    "GameStart continúa a GameActivity":
-        "new Intent(this, org.nxnative.android.GameActivity.class)" in start,
+    "GameStart configura DM_ROMFS antes de abrir GameActivity":
+        'Os.setenv("DM_ROMFS", "fd:" + fd + ":" + off + ":" + len, true)' in start_method
+        and start_method.index('Os.setenv("DM_ROMFS"') < start_method.index("startActivity("),
+    "GameStart inicia GameActivity automáticamente y cierra la pantalla inicial":
+        "startActivity(new Intent(this, org.nxnative.android.GameActivity.class))" in start_method
+        and "finish();" in start_method,
+    "GameStart intenta leer el OBB antes de mostrar el selector manual":
+        romfs_method.index("getObbDirs()") < romfs_method.index("choose.setVisibility(View.VISIBLE)")
+        and "ParcelFileDescriptor.MODE_READ_ONLY" in romfs_method,
     "GameStart conserva selector manual como alternativa":
         "choose.setVisibility(View.VISIBLE)" in start and "Choose the game data" in start,
     "empaquetador crea OBB Android/obb/.../main.1":
@@ -59,5 +68,5 @@ for label, ok in checks.items():
     print(("OK: " if ok else "ERROR: ") + label)
 if failed:
     raise SystemExit("Contrato XAPK/autoarranque upstream cambió: " + "; ".join(failed))
-print("OK: el APK, manifiesto XAPK y GameStart coinciden en paquete, versionCode y ruta OBB.")
+print("OK: el XAPK coincide con la ruta OBB y GameStart configura DM_ROMFS e inicia GameActivity automáticamente.")
 PY
