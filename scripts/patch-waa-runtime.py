@@ -179,14 +179,20 @@ layout.write_text(h, encoding="utf-8")
 
 f = front.read_text(encoding="utf-8")
 f = replace_once(f,
-                 "JNIEXPORT void JNICALL Java_org_nx2a_GameFiles_losslessImported(JNIEnv *e, jclass cls) {\\n    (void)e; (void)cls; dm_overlay_redraw();\\n}",
-                 "void dm_framegen_imported(void);\\nJNIEXPORT void JNICALL Java_org_nx2a_GameFiles_losslessImported(JNIEnv *e, jclass cls) {\\n    (void)e; (void)cls; dm_framegen_imported();\\n}",
+                 """JNIEXPORT void JNICALL Java_org_nx2a_GameFiles_losslessImported(JNIEnv *e, jclass cls) {
+    (void)e; (void)cls; dm_overlay_redraw();
+}""",
+                 """void dm_framegen_imported(void);
+JNIEXPORT void JNICALL Java_org_nx2a_GameFiles_losslessImported(JNIEnv *e, jclass cls) {
+    (void)e; (void)cls; dm_framegen_imported();
+}""",
                  "auto-enable frame generation after a validated DLL import")
 f = replace_once(f, "static _Atomic int g_set_overlay = 1, g_set_rumble = 1, g_set_fps;",
                  "static _Atomic int g_set_overlay = 1, g_set_rumble = 1, g_set_fps = 1;",
                  "show FPS counter by default")
 f = replace_once(f, "__attribute__((weak)) void dm_overlay_redraw(void) {}",
-                 "__attribute__((weak)) void dm_overlay_redraw(void) {}\\nvoid dm_framegen_imported(void) { atomic_store(&g_set_framegen, 1); settings_save(); dm_overlay_redraw(); }",
+                 """__attribute__((weak)) void dm_overlay_redraw(void) {}
+void dm_framegen_imported(void) { atomic_store(&g_set_framegen, 1); settings_save(); dm_overlay_redraw(); }""",
                  "enable LSFG immediately after validated import")
 f = replace_once(f, "static jmethodID g_audio_menu_method;\n",
                  "static jmethodID g_audio_menu_method;\nstatic jmethodID g_driver_menu_method;\n", "JNI method field")
