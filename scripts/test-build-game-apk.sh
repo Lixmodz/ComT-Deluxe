@@ -44,6 +44,10 @@ grep -q -- "--title-id" "$TMP/package-args.txt"
 grep -q "0100000000010000" "$TMP/package-args.txt"
 grep -q -- "--game-apk" "$TMP/package-args.txt"
 grep -q -- "--xapk" "$TMP/package-args.txt"
+if grep -q -- "--romfs-beside" "$TMP/package-args.txt"; then
+  echo "ERROR: se volvió a activar el selector manual de RomFS." >&2
+  exit 1
+fi
 
 # Caso negativo: Mario Kart debe detenerse antes de empaquetar.
 set +e
