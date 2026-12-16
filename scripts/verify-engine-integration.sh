@@ -58,6 +58,10 @@ grep -q 'COMT_ODY_GLASS_BEGIN' "$THEME/tablet.dc.html" || fail "Falta el estilo 
 grep -q 'stick_zone=1' "$PROFILE/android.tsv" || fail "La zona táctil de cámara no está activada para Odyssey."
 grep -q 'sprite.*phone.*stick_l' "$THEME/theme.tsv" || fail "El atlas de teléfono no contiene el stick izquierdo."
 grep -q 'sprite.*tablet.*stick_l' "$THEME/theme.tsv" || fail "El atlas de tablet no contiene el stick izquierdo."
+grep -q 'theme_render.py --only smo' "$ROOT/.github/workflows/android-apk.yml" || fail "El workflow no renderiza el tema Odyssey Glass."
+if grep -q -- '--payload-ref HEAD' "$ROOT/.github/workflows/android-apk.yml"; then
+  fail "El payload usa un git archive congelado y omite los parches locales de Nx2Arm."
+fi
 
 echo "[4/6] Comprobando el lector de perfil..."
 grep -Fq 'SuperMarioOdysseyProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
