@@ -1,11 +1,11 @@
-# Rebuild dedicated Odyssey APK after successful integration validation.
+# Rebuild dedicated Dying Light APK after successful integration validation.
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NX2ARM="$ROOT/vendor/nx2arm"
-TITLE_ID="0100000000010000"
+TITLE_ID="01008C8012920000"
 PROFILE="$NX2ARM/nxnative/dm/games/$TITLE_ID"
-CANDIDATE="$ROOT/app/src/main/assets/profiles/super-mario-odyssey/android.tsv"
+CANDIDATE="$ROOT/app/src/main/assets/profiles/dying-light-platinum-edition/android.tsv"
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
 echo "[1/5] Comprobando Nx2Arm fijado..."
@@ -33,7 +33,7 @@ grep -q '^package[[:space:]]\+org.nx2a.supermarioodyssey$' "$CANDIDATE" || fail 
 echo "[3/6] Comprobando que el runtime Android real está dentro de ComT..."
 [[ -f "$NX2ARM/android/app/src/main/java/com/nx/android/PortService.kt" ]] || fail "No existe PortService Kotlin en Nx2Arm."
 grep -q 'Stage Nx2Arm Android source and resources in ComT app' "$ROOT/.github/workflows/android-apk.yml" || fail "El workflow no prepara las fuentes Android de Nx2Arm."
-grep -q 'applicationId = "com.lixmodz.comtdeluxe.odyssey"' "$ROOT/app/build.gradle.kts" || fail "El APK de Odyssey no usa su ID Android independiente."
+grep -q 'applicationId = "com.lixmodz.comtdeluxe.dyinglight"' "$ROOT/app/build.gradle.kts" || fail "El APK de Odyssey no usa su ID Android independiente."
 grep -q 'android:name=".NxApp"' "$ROOT/app/src/main/AndroidManifest.xml" || fail "Falta la aplicación Hilt de Nx2Arm."
 grep -q 'android:name=".PortService"' "$ROOT/app/src/main/AndroidManifest.xml" || fail "Falta el servicio real de preparación."
 grep -q 'PortService.start(' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no llama al servicio de portabilidad."
@@ -47,9 +47,9 @@ grep -q 'copyDocumentTree' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainA
 grep -q 'copyDocument(this@MainActivity' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no importa los recursos SAF al almacenamiento privado."
 grep -q 'nx2a-data.json' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no valida el manifiesto del paquete preparado."
 grep -q 'title_id' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no valida el Title ID del paquete preparado."
-grep -Fq 'isValidOdysseyPack(File(preparedPack))' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio directo no comprueba que el paquete sea de Super Mario Odyssey."
-grep -Fq 'private const val ODYSSEY_TITLE_ID = "0100000000010000"' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El Title ID de Odyssey no está configurado."
-grep -Fq '.putExtra(GameShortcuts.EXTRA_TITLE_ID, ODYSSEY_TITLE_ID)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio no envía el Title ID de Odyssey al runtime."
+grep -Fq 'isValidDyingLightPack(File(preparedPack))' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio directo no comprueba que el paquete sea de Dying Light: Platinum Edition."
+grep -Fq 'private const val DYING_LIGHT_TITLE_ID = "01008C8012920000"' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El Title ID de Odyssey no está configurado."
+grep -Fq '.putExtra(GameShortcuts.EXTRA_TITLE_ID, DYING_LIGHT_TITLE_ID)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio no envía el Title ID de Odyssey al runtime."
 # Odyssey Glass is generated from both artboards and included in the per-game theme pack.
 THEME="$NX2ARM/nxnative/dm/android/themes/smo"
 [[ -f "$THEME/phone.dc.html" && -f "$THEME/tablet.dc.html" ]] || fail "Faltan los artboards Odyssey Glass."
@@ -65,7 +65,7 @@ if grep -q -- '--payload-ref HEAD' "$ROOT/.github/workflows/android-apk.yml"; th
 fi
 
 echo "[4/6] Comprobando el lector de perfil..."
-grep -Fq 'SuperMarioOdysseyProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
+grep -Fq 'DyingLightProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
 grep -Fq 'profiles/super-mario-odyssey/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
 
 echo "[5/6] Comprobando seguridad del repositorio..."
