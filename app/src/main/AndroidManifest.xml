@@ -30,7 +30,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="ComT-Deluxe"
+        android:label="Super Mario Odyssey"
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:appCategory="game"
