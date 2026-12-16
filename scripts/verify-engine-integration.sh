@@ -46,12 +46,12 @@ grep -q 'copyDocumentTree' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainA
 grep -q 'copyDocument(this@MainActivity' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no importa los recursos SAF al almacenamiento privado."
 grep -q 'nx2a-data.json' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no valida el manifiesto del paquete preparado."
 grep -q 'title_id' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "ComT no valida el Title ID del paquete preparado."
-grep -q 'isValidMarioKartPack(File(preparedPack))' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio directo no comprueba que el paquete sea de Super Mario Odyssey."
+grep -q 'isValidOdysseyPack(File(preparedPack))' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "El inicio directo no comprueba que el paquete sea de Super Mario Odyssey."
 echo "OK: el servicio Nx2Arm se compila dentro del APK dedicado."
 
 echo "[4/6] Comprobando el lector de perfil..."
 grep -q 'SuperMarioOdysseyProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
-grep -q 'profiles/super-mario-odyssey/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/SuperMarioOdysseyProfile.kt" || fail "El lector apunta a otro asset."
+grep -q 'profiles/super-mario-odyssey/android.tsv' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MarioKartProfile.kt" || fail "El lector apunta a otro asset."
 
 echo "[5/6] Comprobando seguridad del repositorio..."
 if git -C "$ROOT" ls-files | grep -E '(^|/)(prod\.keys|.*\.(nsp|xci|nsz|xcz|nup|romfs))$' >/dev/null; then
