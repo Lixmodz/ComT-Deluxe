@@ -11,6 +11,7 @@ cat > "$TMP/mock-core/scripts/build_android_from_nsp.py" <<'PY'
 import json
 import os
 import sys
+import zipfile
 
 args = sys.argv[1:]
 if args == ["--check"]:
@@ -31,10 +32,27 @@ elif "--info" in args:
 else:
     with open(os.environ["MOCK_PACKAGE_LOG"], "w", encoding="utf-8") as f:
         f.write("\n".join(args))
+    out = args[args.index("--out") + 1]
+    os.makedirs(out, exist_ok=True)
+    package = "org.nxnative.game.t0100000000010000"
+    with zipfile.ZipFile(os.path.join(out, "Super Mario Odyssey.xapk"), "w") as z:
+        z.writestr("manifest.json", json.dumps({"package_name": package, "name": "Super Mario Odyssey"}))
+        z.writestr(package + ".apk", b"mock-apk")
+        z.writestr(f"Android/obb/{package}/main.1.{package}.obb", b"DMROMFS1mock-romfs")
     print("mock package step")
 PY
 chmod +x "$TMP/mock-core/scripts/build_android_from_nsp.py"
-mkdir -p "$TMP/game-input"
+mkdir -p "$TMP/game-input" "$TMP/bin"
+cat > "$TMP/bin/adb" <<'ADB'
+#!/usr/bin/env bash
+if [[ "$1" == "devices" ]]; then
+  printf 'List of devices attached\n'
+  exit 0
+fi
+exit 1
+ADB
+chmod +x "$TMP/bin/adb"
+export PATH="$TMP/bin:$PATH"
 
 # Caso positivo: Odyssey 1.4.1 debe llegar al empaquetador con la versión fijada.
 DROIDPLAY_DIR="$TMP/mock-core" \
