@@ -55,7 +55,9 @@ THEME="$NX2ARM/nxnative/dm/android/themes/smo"
 grep -q 'COMT_ODY_GLASS_BEGIN' "$THEME/phone.dc.html" || fail "Falta el estilo Odyssey Glass para teléfono."
 grep -q 'COMT_ODY_GLASS_BEGIN' "$THEME/tablet.dc.html" || fail "Falta el estilo Odyssey Glass para tablet."
 [[ -s "$THEME/phone.png" && -s "$THEME/tablet.png" && -s "$THEME/theme.tsv" ]] || fail "No se generaron los atlas Odyssey Glass."
-grep -q '^setting[[:space:]]\+stick_zone=1
+grep -q 'stick_zone=1' "$PROFILE/android.tsv" || fail "La zona táctil de cámara no está activada para Odyssey."
+grep -q 'sprite.*phone.*stick_l' "$THEME/theme.tsv" || fail "El atlas de teléfono no contiene el stick izquierdo."
+grep -q 'sprite.*tablet.*stick_l' "$THEME/theme.tsv" || fail "El atlas de tablet no contiene el stick izquierdo."
 
 echo "[4/6] Comprobando el lector de perfil..."
 grep -Fq 'SuperMarioOdysseyProfile.load(context)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "La UI no carga el perfil."
