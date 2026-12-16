@@ -349,3 +349,50 @@ v = replace_once(
 )
 present.write_text(v, encoding="utf-8")
 print("Super Mario Odyssey invisible camera-swipe zone applied.")
+
+
+# Odyssey Glass theme: render translucent charcoal controls with red/white accents.
+theme_dir = nxroot / "nxnative/dm/android/themes/smo"
+glass_css = """
+/* COMT_ODY_GLASS_BEGIN */
+button[aria-label] {
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  background: linear-gradient(145deg, rgba(34, 43, 62, .88), rgba(8, 13, 25, .82)) !important;
+  border: 1.5px solid rgba(255, 255, 255, .58) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 5px 14px rgba(0, 0, 0, .52) !important;
+  color: #f7f9ff !important;
+}
+button[aria-label] > span[aria-hidden="true"] {
+  background: linear-gradient(135deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, .025)) !important;
+  opacity: .92 !important;
+}
+button[aria-label="ZL trigger"], button[aria-label="ZR trigger"] {
+  border-color: rgba(255, 72, 91, .92) !important;
+}
+button[aria-label="Left stick"] svg {
+  filter: grayscale(1) brightness(.62) contrast(1.18);
+}
+button[aria-label="Left stick"] > span:nth-of-type(3) {
+  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(180,190,208,.72)) !important;
+  border-color: rgba(255,255,255,.82) !important;
+  box-shadow: inset 0 0 0 4px rgba(255, 64, 84, .82), 0 5px 14px rgba(0,0,0,.52) !important;
+}
+button[aria-label="D-pad up"] svg,
+button[aria-label="D-pad down"] svg,
+button[aria-label="D-pad left"] svg,
+button[aria-label="D-pad right"] svg {
+  filter: brightness(0) invert(1);
+}
+/* COMT_ODY_GLASS_END */
+"""
+for artboard in (theme_dir / "phone.dc.html", theme_dir / "tablet.dc.html"):
+    if not artboard.is_file():
+        raise SystemExit(f"Missing Odyssey theme artboard: {artboard}")
+    html = artboard.read_text(encoding="utf-8")
+    if "COMT_ODY_GLASS_BEGIN" not in html:
+        if "</style>" not in html:
+            raise SystemExit(f"Theme style anchor missing: {artboard.name}")
+        html = html.replace("</style>", glass_css + "\\n</style>", 1)
+    artboard.write_text(html, encoding="utf-8")
+print("Odyssey Glass artboards updated; atlases will be rendered in the workflow.")
