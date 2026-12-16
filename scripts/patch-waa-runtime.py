@@ -319,3 +319,33 @@ for test in tests:
         test.write_text(t, encoding="utf-8")
 
 print("WAA in-game Vulkan-driver picker applied.")
+
+
+# Super Mario Odyssey: invisible right-side camera swipe.
+# Keep the native right-stick input path; only suppress its artwork when half-screen touch mode is active.
+profile = nxroot / "nxnative/dm/games/0100000000010000/android.tsv"
+ptext = profile.read_text(encoding="utf-8")
+if not any(line.strip() == "setting\tstick_zone=1" for line in ptext.splitlines()):
+    profile.write_text(ptext.rstrip() + "\nsetting\tstick_zone=1\n", encoding="utf-8")
+
+v = present.read_text(encoding="utf-8")
+v = replace_once(
+    v,
+    'const ov_ctl *c = &L[t->sp[j].ctl]; if (ov_off(c)) continue;',
+    'const ov_ctl *c = &L[t->sp[j].ctl]; if (ov_off(c) || (c->kind == OV_STICK_R && dm_overlay_stick_zone())) continue;',
+    "hide right-stick theme decorations",
+)
+v = replace_once(
+    v,
+    'const ov_ctl *c = &L[i]; if (c->kind == OV_MENU || ov_off(c)) continue;',
+    'const ov_ctl *c = &L[i]; if (c->kind == OV_MENU || ov_off(c) || (c->kind == OV_STICK_R && dm_overlay_stick_zone())) continue;',
+    "hide right-stick themed sprites",
+)
+v = replace_once(
+    v,
+    'const ov_ctl *c = &OV_CTLS[i]; float b[4]; ov_box(c, W, H, b); if (ov_off(c)) continue;',
+    'const ov_ctl *c = &OV_CTLS[i]; float b[4]; ov_box(c, W, H, b); if (ov_off(c) || (c->kind == OV_STICK_R && dm_overlay_stick_zone())) continue;',
+    "hide right-stick fallback artwork",
+)
+present.write_text(v, encoding="utf-8")
+print("Super Mario Odyssey invisible camera-swipe zone applied.")
