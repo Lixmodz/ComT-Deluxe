@@ -1,30 +1,27 @@
 {
   "project": "ComT-Deluxe",
   "game": {
-    "name": "Mario Kart 8 Deluxe",
-    "title_id": "0100152000022000",
-    "target_update": "4.0.1",
-    "target_update_version": 1507328,
-    "registered_profile_required_updates": [
-      { "version": "4.0.0", "build": 1441792 },
-      { "version": "4.0.1", "build": 1507328 }
-    ],
-    "upstream_profile": "dm/games/0100152000022000",
-    "android_test_report_note": "The upstream Android report used a derived profile from base + 4.0.1; it does not establish that the registered profile works with only that update."
+    "name": "Super Mario Odyssey",
+    "title_id": "0100000000010000",
+    "target_update": "1.4.1",
+    "target_update_version": 393216,
+    "upstream_profile": "dm/games/0100000000010000",
+    "android_profile": "profiles/super-mario-odyssey/android.tsv",
+    "android_playability": "playable",
+    "tested": "Lenovo Legion Y700 TB322FC (Snapdragon 8 Elite, Adreno 830, Android 16)"
   },
   "android": {
     "abi": "arm64-v8a",
     "graphics_api": "Vulkan",
     "test_device": "POCO F7 Ultra",
-    "test_gpu": "Qualcomm Adreno 830"
+    "test_gpu": "Qualcomm Adreno 830",
+    "target_game": "Super Mario Odyssey",
+    "target_title_id": "0100000000010000"
   },
   "upstream": {
-    "repository": "https://github.com/enjoyerofslop/droidplay-core",
-    "tag": "v0.8.14",
-    "commit": "f9c4792d9a86ba67381562739c069f40d037943f",
-    "source_archive": "droidnative-0.8.14.zip",
-    "source_archive_sha256": "b233b64c37dbe6582ed45ac1bd5d448dc8f463acef2b56d845705b664078fff8",
-    "integration": "git submodule at vendor/droidplay-core"
+    "repository": "https://github.com/zFitness/nx2arm",
+    "commit": "ac679f3aa1a3d6b41d590e409c692a04e8734bf5",
+    "integration": "git submodule at vendor/nx2arm"
   },
   "build": {
     "entrypoint": "scripts/build_android_from_nsp.py",
