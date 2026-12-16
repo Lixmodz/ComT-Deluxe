@@ -43,7 +43,7 @@ grep -q "Reconocido correctamente: Super Mario Odyssey (0100000000010000)" "$TMP
 grep -q -- "--title-id" "$TMP/package-args.txt"
 grep -q "0100000000010000" "$TMP/package-args.txt"
 grep -q -- "--game-apk" "$TMP/package-args.txt"
-grep -q -- "--romfs-beside" "$TMP/package-args.txt"
+grep -q -- "--xapk" "$TMP/package-args.txt"
 
 # Caso negativo: Mario Kart debe detenerse antes de empaquetar.
 set +e
