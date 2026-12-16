@@ -1,0 +1,12 @@
+graphics	nvn
+# Dying Light: Platinum Edition on Android; profile from pinned Nx2Arm revision.
+# Techland Chrome Engine, SDK 12.3.3, update 1.0.5 (v327680).
+# Reference test: POCO F8 Pro, Snapdragon 8 Elite, Adreno 830, Android 17.
+# Prologue and early Slums quests were reported playable at 30 fps on the reference device.
+status	playable
+tested	v327680 POCO F8 Pro (Snapdragon 8 Elite, Adreno 830, Android 17)
+orientation	landscape
+env	DM_MOVIE_TRUST_FRAME_BUFFER=1
+env	DM_GPU_TURBO=need
+readme_image	docs/images/dying-light-platinum-edition.jpg
+readme_tag	v0.5.0
