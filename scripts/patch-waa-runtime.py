@@ -466,3 +466,16 @@ for artboard in (theme_dir / "phone.dc.html", theme_dir / "tablet.dc.html"):
         html = html.replace("</style>", glass_css + "\n</style>", 1)
     artboard.write_text(html, encoding="utf-8")
 print("Controller artboards updated; atlases will be rendered in the workflow.")
+
+# The upstream phone artboard is large; render its atlas at 2x instead of 3x
+# in CI to avoid Chromium's 180-second screenshot timeout on hosted runners.
+renderer = nxroot / "devtools/theme_render.py"
+if renderer.is_file():
+    renderer_text = renderer.read_text(encoding="utf-8")
+    old_layouts = "LAYOUTS = {'tablet': 2, 'phone': 3}"
+    new_layouts = "LAYOUTS = {'tablet': 2, 'phone': 2}"
+    if old_layouts in renderer_text:
+        renderer_text = renderer_text.replace(old_layouts, new_layouts, 1)
+    elif new_layouts not in renderer_text:
+        raise SystemExit("Could not set safe phone atlas render scale.")
+    renderer.write_text(renderer_text, encoding="utf-8")
