@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Fondo nocturno con el brillo rojo característico de Odyssey -->
+    <path android:fillColor="#10131D" android:pathData="M0,0h108v108h-108z" />
+
+    <!-- Anillo orbital -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#28C9E8"
+        android:strokeWidth="2.8"
+        android:pathData="M8,62 C24,18 83,12 100,49 C111,75 74,95 38,87 C16,82 3,72 8,62 Z" />
+
+    <!-- Gorra roja inspirada en Cappy -->
+    <path
+        android:fillColor="#E52521"
+        android:pathData="M20,53 C20,34 34,21 53,21 C70,21 82,33 82,49 C82,55 79,59 75,62 C65,56 49,55 36,61 C28,64 21,61 20,53 Z" />
+    <path
+        android:fillColor="#FF625B"
+        android:pathData="M22,52 C30,38 47,31 63,34 C72,36 78,42 80,50 C63,43 42,47 29,59 C25,59 22,57 22,52 Z" />
+    <path
+        android:fillColor="#B81718"
+        android:pathData="M19,57 C34,58 50,50 67,51 C81,52 91,58 96,65 C82,76 57,79 37,72 C26,68 20,63 19,57 Z" />
+
+    <!-- Ojo de Cappy -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28 C62,24 71,28 73,36 C75,44 69,51 61,51 C53,51 48,44 49,37 C50,33 51,30 54,28 Z" />
+    <path
+        android:fillColor="#1E5BC6"
+        android:pathData="M59,31 C64,29 68,33 68,38 C68,43 65,46 61,46 C57,45 55,42 55,38 C55,35 56,32 59,31 Z" />
+    <path
+        android:fillColor="#172033"
+        android:pathData="M61,33 C64,33 65,36 64,39 C63,42 61,43 59,41 C58,38 58,35 61,33 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M60,33 C62,32 63,34 62,35 C61,36 59,35 60,33 Z" />
+
+    <!-- Estrella de viaje -->
+    <path
+        android:fillColor="#FFD84A"
+        android:pathData="M88,18 L91,25 L99,26 L93,31 L95,39 L88,35 L81,39 L83,31 L77,26 L85,25 Z" />
+</vector>
