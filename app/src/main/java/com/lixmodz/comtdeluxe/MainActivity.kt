@@ -75,7 +75,7 @@ import androidx.compose.ui.unit.dp
 
 private val RacingBg = Color(0xFF090D12)
 private val RacingPanel = Color(0xFF151D26)
-private val RacingLime = Color(0xFFE52521)
+private val RacingLime = Color(0xFFE3A12F)
 private val RacingMuted = Color(0xFF9AA7B5)
 
 @AndroidEntryPoint
@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = RacingLime,
                 onPrimary = Color(0xFFFFFFFF),
-                secondary = Color(0xFFFF6B63),
+                secondary = Color(0xFFB9C2C9),
                 background = RacingBg,
                 surface = RacingPanel,
                 surfaceVariant = Color(0xFF202B36),
@@ -291,7 +291,7 @@ private fun ComTDeluxeApp(
     var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu copia del juego.") }
     var preparing by remember { mutableStateOf(false) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
-    val profile = remember { runCatching { SuperMarioOdysseyProfile.load(context) }.getOrNull() }
+    val profile = remember { runCatching { DyingLightProfile.load(context) }.getOrNull() }
 
     LaunchedEffect(folder) {
         folderSummary = if (folder == null) {
@@ -329,10 +329,10 @@ private fun ComTDeluxeApp(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("SUPER MARIO ODYSSEY", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = RacingLime)
-                    Text("SUPER MARIO ODYSSEY  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
+                    Text("DYING LIGHT: PLATINUM EDITION", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = RacingLime)
+                    Text("DYING LIGHT: PLATINUM EDITION  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
                 }
-                Image(painter = painterResource(R.drawable.waa_hat), contentDescription = "Gorra Cappy de Odyssey", modifier = Modifier.size(58.dp))
+                Image(painter = painterResource(R.drawable.waa_hat), contentDescription = "Dying Light", modifier = Modifier.size(58.dp))
             }
 
             Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
@@ -365,7 +365,7 @@ private fun ComTDeluxeApp(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text(if (preparing) "PREPARANDO SUPER MARIO ODYSSEY…" else "PREPARAR Y JUGAR", fontWeight = FontWeight.Bold)
+                        Text(if (preparing) "PREPARANDO DYING LIGHT: PLATINUM EDITION…" else "PREPARAR Y JUGAR", fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
