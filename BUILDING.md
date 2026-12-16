@@ -60,7 +60,7 @@ Usa contenido de tu propia copia. No subas juegos, claves ni archivos protegidos
 ./scripts/build-game-apk.sh "/ruta/a/la/entrada-de-odyssey" "./build"
 ```
 
-Para entradas NSP/XCI, configura localmente `PROD_KEYS` con la ruta a tus propias claves. El wrapper ejecuta primero `--check` y después llama al empaquetador upstream con `--game-apk --romfs-beside`. El flujo utiliza el perfil de Odyssey.
+Para entradas NSP/XCI, configura localmente `PROD_KEYS` con la ruta a tus propias claves. El wrapper ejecuta primero `--check` y después llama al empaquetador upstream con `--game-apk --xapk`. El XAPK incluye el RomFS como OBB para que la actividad GameStart lo encuentre automáticamente al primer inicio.
 
 El empaquetador también acepta las otras entradas que soporte la versión upstream, como una carpeta dump o un contenedor NUP compatible.
 
