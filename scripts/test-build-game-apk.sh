@@ -21,11 +21,12 @@ elif "--info" in args:
         "0100000000010000": "Super Mario Odyssey",
         "0100152000022000": "Mario Kart 8 Deluxe",
     }
+    versions = os.environ.get("MOCK_VERSIONS", "1.4.1").split(",")
     print(json.dumps({
         "title_id": title_id,
         "profile": True,
         "name": names.get(title_id, "Unknown"),
-        "versions": ["mock"],
+        "versions": versions,
     }))
 else:
     with open(os.environ["MOCK_PACKAGE_LOG"], "w", encoding="utf-8") as f:
@@ -35,13 +36,16 @@ PY
 chmod +x "$TMP/mock-core/scripts/build_android_from_nsp.py"
 mkdir -p "$TMP/game-input"
 
-# Caso positivo: Odyssey debe llegar al paso de empaquetado con su Title ID.
+# Caso positivo: Odyssey 1.4.1 debe llegar al empaquetador con la versión fijada.
 DROIDPLAY_DIR="$TMP/mock-core" \
 MOCK_PACKAGE_LOG="$TMP/package-args.txt" \
   "$ROOT/scripts/build-game-apk.sh" "$TMP/game-input" "$TMP/out-ok" >"$TMP/positive.log"
 grep -q "Reconocido correctamente: Super Mario Odyssey (0100000000010000)" "$TMP/positive.log"
+grep -q "Actualización requerida 1.4.1 detectada" "$TMP/positive.log"
 grep -q -- "--title-id" "$TMP/package-args.txt"
 grep -q "0100000000010000" "$TMP/package-args.txt"
+grep -q -- "--package" "$TMP/package-args.txt"
+grep -q "1.4.1" "$TMP/package-args.txt"
 grep -q -- "--game-apk" "$TMP/package-args.txt"
 grep -q -- "--xapk" "$TMP/package-args.txt"
 if grep -q -- "--romfs-beside" "$TMP/package-args.txt"; then
@@ -67,4 +71,22 @@ if [[ -e "$TMP/package-args-negative.txt" ]]; then
   exit 1
 fi
 
-echo "OK: Odyssey se acepta y Mario Kart se rechaza antes del empaquetado."
+# Caso negativo: Odyssey sin la actualización objetivo tampoco debe empaquetarse.
+set +e
+DROIDPLAY_DIR="$TMP/mock-core" \
+MOCK_VERSIONS="1.0.0" \
+MOCK_PACKAGE_LOG="$TMP/package-args-no-update.txt" \
+  "$ROOT/scripts/build-game-apk.sh" "$TMP/game-input" "$TMP/out-no-update" >"$TMP/no-update.log" 2>&1
+status=$?
+set -e
+if [[ "$status" -eq 0 ]]; then
+  echo "ERROR: se aceptó Odyssey sin la actualización 1.4.1." >&2
+  exit 1
+fi
+grep -q "Falta la actualización requerida 1.4.1" "$TMP/no-update.log"
+if [[ -e "$TMP/package-args-no-update.txt" ]]; then
+  echo "ERROR: se empaquetó Odyssey sin la actualización requerida." >&2
+  exit 1
+fi
+
+echo "OK: Odyssey 1.4.1 se acepta; Mario Kart y Odyssey sin 1.4.1 se rechazan."
