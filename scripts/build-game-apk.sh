@@ -24,22 +24,30 @@ if [[ ! -f "$BUILDER" ]]; then
   exit 2
 fi
 
-# El ID se toma de la configuración de esta variante, no se deja a la
-# detección ambigua de una carpeta que pudiera contener restos de otro juego.
-TARGET_TITLE_ID="$(python3 - "$ROOT/config/game.json" <<'PY'
+# El ID y la actualización objetivo se toman de la configuración del proyecto.
+readarray -t GAME_TARGETS < <(python3 - "$ROOT/config/game.json" <<'PY'
 import json, sys
 from pathlib import Path
 cfg = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 game = cfg["game"]
 supported = cfg["supported_games"]
-expected = "0100000000010000"
-if game.get("name") != "Super Mario Odyssey" or game.get("title_id") != expected:
+expected_id = "0100000000010000"
+expected_update = "1.4.1"
+expected_build = 393216
+if game.get("name") != "Super Mario Odyssey" or game.get("title_id") != expected_id:
     raise SystemExit("La configuración no está dedicada a Super Mario Odyssey.")
-if len(supported) != 1 or supported[0].get("title_id") != expected:
+if game.get("target_update") != expected_update or game.get("target_update_version") != expected_build:
+    raise SystemExit("La versión objetivo debe ser Super Mario Odyssey 1.4.1 (v393216).")
+if len(supported) != 1 or supported[0].get("title_id") != expected_id:
     raise SystemExit("ComT Deluxe debe registrar únicamente Super Mario Odyssey.")
-print(expected)
+if supported[0].get("target_update") != expected_update or supported[0].get("target_update_version") != expected_build:
+    raise SystemExit("El perfil de juego y la configuración principal no coinciden.")
+print(expected_id)
+print(expected_update)
 PY
-)"
+)
+TARGET_TITLE_ID="${GAME_TARGETS[0]}"
+TARGET_UPDATE="${GAME_TARGETS[1]}"
 
 KEY_ARGS=()
 if [[ -n "${PROD_KEYS:-}" ]]; then
@@ -71,25 +79,28 @@ echo "Verificando que el contenido corresponda a Super Mario Odyssey..."
 INFO_JSON="$(python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --title-id "$TARGET_TITLE_ID" --info)"
 printf '%s\n' "$INFO_JSON" > "$OUT_DIR/game-info.json"
 
-python3 - "$OUT_DIR/game-info.json" "$TARGET_TITLE_ID" <<'PY'
+python3 - "$OUT_DIR/game-info.json" "$TARGET_TITLE_ID" "$TARGET_UPDATE" <<'PY'
 import json, sys
 info = json.load(open(sys.argv[1], encoding="utf-8"))
-expected = sys.argv[2].upper()
-actual = str(info.get("title_id", "")).upper()
-if actual != expected:
-    raise SystemExit(f"Contenido incorrecto: se detectó {actual or 'un Title ID vacío'}, se esperaba {expected} (Super Mario Odyssey).")
-if not info.get("profile"):
-    raise SystemExit("DroidPlay Core detectó el juego, pero no cargó su perfil registrado. Revisa el submódulo y la versión del motor.")
-if info.get("name") != "Super Mario Odyssey":
-    raise SystemExit(f"El perfil detectado no corresponde a Super Mario Odyssey: {info.get('name')!r}.")
-print(f"Reconocido correctamente: {info['name']} ({actual}). Perfil registrado disponible.")
-print("Versiones encontradas:", ", ".join(info.get("versions", [])) or "no indicadas")
+expected_id = sys.argv[2].upper()
+expected_update = sys.argv[3]
+actual_id = str(info.get("title_id", "")).upper()
+if actual_id != expected_id:
+    raise SystemExit(f"Contenido incorrecto: se detectó {actual_id or 'un Title ID vacío'}, se esperaba {expected_id} (Super Mario Odyssey).")
+if not info.get("profile") or info.get("name") != "Super Mario Odyssey":
+    raise SystemExit("DroidPlay Core no cargó el perfil registrado de Super Mario Odyssey.")
+versions = info.get("versions", [])
+if expected_update not in versions:
+    found = ", ".join(versions) or "ninguna"
+    raise SystemExit(f"Falta la actualización requerida {expected_update}; versiones detectadas: {found}. No se iniciará el empaquetado.")
+print(f"Reconocido correctamente: {info['name']} ({actual_id}).")
+print(f"Actualización requerida {expected_update} detectada; se empaquetará esa versión explícitamente.")
 PY
 
-echo "Preparando Super Mario Odyssey como aplicación individual..."
-echo "Se fuerza el Title ID 0100000000010000 para que el motor seleccione el perfil correcto."
+echo "Preparando Super Mario Odyssey 1.4.1 como aplicación individual..."
+echo "Se fuerza el Title ID 0100000000010000 y la versión 1.4.1."
 echo "El motor original de DroidPlay Core se conserva sin modificaciones."
 echo "El RomFS se empaqueta como OBB dentro del XAPK para que GameStart lo encuentre automáticamente al iniciar."
-python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --title-id "$TARGET_TITLE_ID" --game-apk --xapk --out "$OUT_DIR" --progress json
+python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --title-id "$TARGET_TITLE_ID" --package "$TARGET_UPDATE" --game-apk --xapk --out "$OUT_DIR" --progress json
 
 echo "Empaquetado terminado. Revisa el paquete .xapk en: $OUT_DIR"
