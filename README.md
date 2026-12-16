@@ -1,8 +1,8 @@
 # ComT-Deluxe
 
-App Android experimental en formato vertical dedicada exclusivamente a **Mario Kart 8 Deluxe**.
+App Android experimental en formato vertical dedicada exclusivamente a **Super Mario Odyssey**.
 
-- Title ID: `0100152000022000`
+- Title ID: `0100000000010000`
 - Inicio de ComT en vertical; actividad de juego en horizontal.
 - **Folder Game**, Prod.keys, drivers Vulkan, firmware y ajustes.
 - Preparación local mediante el servicio Android de Nx2Arm.
@@ -19,12 +19,12 @@ Consulta [la integración del runtime](docs/NX2ARM-RUNTIME-INTEGRATION.md) y [la
 
 ## Estado de compatibilidad
 
-**Experimental.** La revisión fijada de Nx2Arm tiene el perfil base de Mario Kart 8 Deluxe, pero no contiene `android.tsv`. Por eso ComT solicita el port experimental del preparador. Un perfil candidato de otra rama reporta pruebas en Galaxy S24 Ultra / Adreno 750; no está validado en el POCO F7 Ultra.
+**Experimental.** La revisión fijada de Nx2Arm tiene el perfil base de Super Mario Odyssey, pero no contiene `android.tsv`. Por eso ComT solicita el port experimental del preparador. Un perfil candidato de otra rama reporta pruebas en Galaxy S24 Ultra / Adreno 750; no está validado en el POCO F7 Ultra.
 
 La integración del servicio y del flujo de preparación está en el código, pero no se debe llamar jugable a la APK hasta que:
 1. GitHub Actions compile el APK con el payload completo.
 2. El port termine con éxito y genere un paquete válido.
-3. Mario Kart 8 Deluxe arranque y se pruebe en el POCO F7 Ultra.
+3. Super Mario Odyssey arranque y se pruebe en el POCO F7 Ultra.
 
 ## GitHub Actions
 
