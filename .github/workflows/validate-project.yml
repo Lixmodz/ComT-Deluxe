@@ -66,9 +66,14 @@ jobs:
 
       - name: Check launcher and integration scripts
         run: |
+          cat > /tmp/chrome-headless-wrapper <<'SH'
+          #!/usr/bin/env bash
+          exec "$(which chrome)" --no-sandbox --disable-dev-shm-usage "$@"
+          SH
+          chmod +x /tmp/chrome-headless-wrapper
           bash -n scripts/patch-nx2arm-runtime.sh
           bash -n scripts/verify-engine-integration.sh
           bash scripts/patch-nx2arm-runtime.sh
           python3 scripts/patch-waa-runtime.py
-          python3 vendor/nx2arm/devtools/theme_render.py --only smo --browser "$(which chrome)"
+          python3 vendor/nx2arm/devtools/theme_render.py --only smo --browser /tmp/chrome-headless-wrapper
           bash scripts/verify-engine-integration.sh
