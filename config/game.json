@@ -1,17 +1,24 @@
 {
   "project": "ComT-Deluxe",
   "game": {
-    "name": "Mario Kart 8 Deluxe",
-    "title_id": "0100152000022000",
-    "target_update": "4.0.1",
-    "target_update_version": 1507328,
-    "registered_profile_required_updates": [
-      { "version": "4.0.0", "build": 1441792 },
-      { "version": "4.0.1", "build": 1507328 }
-    ],
-    "upstream_profile": "dm/games/0100152000022000",
-    "android_test_report_note": "The upstream Android report used a derived profile from base + 4.0.1; it does not establish that the registered profile works with only that update."
+    "name": "Super Mario Odyssey",
+    "title_id": "0100000000010000",
+    "target_update": "1.4.1",
+    "target_update_version": 393216,
+    "upstream_profile": "dm/games/0100000000010000",
+    "required_content": "Base game plus update 1.4.1 (v393216).",
+    "compatibility_note": "The upstream v0.8.14 release reports a Super Mario Odyssey Metro route tested on an Adreno 830. The profile still lists open rendering issues, so this is not a full-gameplay certification."
   },
+  "supported_games": [
+    {
+      "name": "Super Mario Odyssey",
+      "title_id": "0100000000010000",
+      "target_update": "1.4.1",
+      "target_update_version": 393216,
+      "profile": "dm/games/0100000000010000",
+      "required_content": "Base game plus update 1.4.1 (v393216)."
+    }
+  ],
   "android": {
     "abi": "arm64-v8a",
     "graphics_api": "Vulkan",
@@ -30,7 +37,8 @@
     "entrypoint": "scripts/build_android_from_nsp.py",
     "single_game_apk_flag": "--game-apk",
     "wrapper": "scripts/build-game-apk.sh",
-    "host_platform": "Linux x86_64"
+    "host_platform": "Linux x86_64",
+    "profile_selection": "This ComT-Deluxe build is dedicated to Super Mario Odyssey (Title ID 0100000000010000) and uses its registered upstream profile."
   },
   "legal": {
     "bring_your_own_game": true,
