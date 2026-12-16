@@ -117,7 +117,7 @@ a = adaptive.read_text(encoding="utf-8")
 if "@drawable/waa_hat" not in a:
     a = a.replace("@drawable/ic_launcher_foreground", "@drawable/waa_hat")
 adaptive.write_text(a, encoding="utf-8")
-print("Super Mario Odyssey red branding and in-game assistant removal applied.")
+print("Dying Light: Platinum Edition red branding and in-game assistant removal applied.")
 
 
 # Add a Vulkan-driver picker to the existing in-game pause/settings menu.
@@ -253,7 +253,7 @@ dialog = """            if (driverMenuOpen) {
                     title = { Text("Controlador Vulkan") },
                     text = {
                         Column {
-                            Text("Elige el driver Vulkan para Super Mario Odyssey. Se guarda para el siguiente inicio.")
+                            Text("Elige el driver Vulkan para Dying Light: Platinum Edition. Se guarda para el siguiente inicio.")
                             Button(onClick = { saveGameDriver("") }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Driver del sistema")
                             }
@@ -343,7 +343,7 @@ for test in tests:
 print("WAA in-game Vulkan-driver picker applied.")
 
 
-# Super Mario Odyssey: invisible right-side camera swipe.
+# Dying Light: keep native right-side camera control.
 # Keep the native right-stick input path; only suppress its artwork when half-screen touch mode is active.
 profile = nxroot / "nxnative/dm/games/01008C8012920000/android.tsv"
 ptext = profile.read_text(encoding="utf-8")
