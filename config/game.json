@@ -5,7 +5,7 @@
     "title_id": "0100000000010000",
     "target_update": "1.4.1",
     "target_update_version": 393216,
-    "upstream_profile": "dm/games/0100000000010000",
+    "upstream_profile": "nxnative/dm/games/0100000000010000",
     "android_profile": "profiles/super-mario-odyssey/android.tsv",
     "android_playability": "playable",
     "tested": "Lenovo Legion Y700 TB322FC (Snapdragon 8 Elite, Adreno 830, Android 16)"
