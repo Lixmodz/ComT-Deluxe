@@ -35,7 +35,7 @@ En Linux x86_64 con las dependencias de DroidPlay instaladas:
 
 Para entradas NSP/XCI, configura localmente `PROD_KEYS` con la ruta a tus propias claves. El wrapper admite también una carpeta dump ya preparada o un contenedor NUP compatible, según lo acepte el empaquetador upstream.
 
-El resultado puede incluir un APK y un archivo RomFS externo. Conserva ambos y sigue el selector de RomFS de la aplicación cuando corresponda.
+El resultado es un paquete `.xapk` que incluye el APK y el OBB con el RomFS. Instálalo con un instalador compatible con XAPK para que Android coloque el OBB en la ubicación esperada. De ese modo, GameStart encuentra los datos automáticamente en el primer inicio y pasa al juego; instalar solo el APK sin su OBB hará que aparezca el selector de RomFS.
 
 ## GitHub Actions
 
