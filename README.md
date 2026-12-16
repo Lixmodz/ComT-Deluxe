@@ -19,7 +19,7 @@ Consulta [la integración del runtime](docs/NX2ARM-RUNTIME-INTEGRATION.md) y [la
 
 ## Estado de compatibilidad
 
-**Experimental.** La revisión fijada de Nx2Arm tiene el perfil base de Super Mario Odyssey, pero no contiene `android.tsv`. Por eso ComT solicita el port experimental del preparador. Un perfil candidato de otra rama reporta pruebas en Galaxy S24 Ultra / Adreno 750; no está validado en el POCO F7 Ultra.
+**Perfil Android disponible.** La revisión fijada de Nx2Arm incluye `android.tsv` para Super Mario Odyssey y lo marca como `playable`, con pruebas publicadas en Lenovo Legion Y700 (Snapdragon 8 Elite / Adreno 830 / Android 16). Aun así, el arranque debe comprobarse en el POCO F7 Ultra; una prueba en otro dispositivo no garantiza el mismo resultado.
 
 La integración del servicio y del flujo de preparación está en el código, pero no se debe llamar jugable a la APK hasta que:
 1. GitHub Actions compile el APK con el payload completo.
