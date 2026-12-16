@@ -104,3 +104,66 @@ echo "El RomFS se empaqueta como OBB dentro del XAPK para que GameStart lo encue
 python3 "$BUILDER" "$GAME_INPUT" "${KEY_ARGS[@]}" --title-id "$TARGET_TITLE_ID" --package "$TARGET_UPDATE" --game-apk --xapk --out "$OUT_DIR" --progress json
 
 echo "Empaquetado terminado. Revisa el paquete .xapk en: $OUT_DIR"
+
+# El empaquetador --xapk solo crea el paquete: no lo instala ni lo abre.
+# Si hay un único Android conectado por ADB, desplegamos APK + OBB y abrimos
+# la actividad de entrada original de DroidPlay. Sin dispositivo, conservamos
+# el XAPK para instalación manual; nunca tocamos el motor upstream.
+python3 - "$OUT_DIR" "${ADB_SERIAL:-}" <<'PY'
+import json, os, shutil, subprocess, sys, tempfile, zipfile
+from pathlib import Path
+
+out_dir = Path(sys.argv[1])
+requested_serial = sys.argv[2].strip()
+packages = sorted(out_dir.glob("*.xapk"), key=lambda p: p.stat().st_mtime, reverse=True)
+if not packages:
+    raise SystemExit("ERROR: terminó el proceso, pero no se encontró ningún XAPK para instalar.")
+
+adb = shutil.which("adb")
+if not adb:
+    print("No se instaló automáticamente: ADB no está disponible. El XAPK quedó listo para instalar manualmente.")
+    raise SystemExit(0)
+
+devices = subprocess.run([adb, "devices"], check=True, capture_output=True, text=True).stdout
+connected = [line.split()[0] for line in devices.splitlines()[1:] if len(line.split()) >= 2 and line.split()[1] == "device"]
+if requested_serial:
+    if requested_serial not in connected:
+        raise SystemExit(f"ADB_SERIAL={requested_serial} no está conectado o no autorizó la depuración.")
+    serial = requested_serial
+elif len(connected) == 1:
+    serial = connected[0]
+elif not connected:
+    print("XAPK listo. Conecta y autoriza el Android por USB/ADB para instalarlo y abrir Odyssey automáticamente.")
+    raise SystemExit(0)
+else:
+    print("Hay varios Android conectados. Define ADB_SERIAL con el número del dispositivo; el XAPK quedó listo.")
+    raise SystemExit(0)
+
+xapk = packages[0]
+with zipfile.ZipFile(xapk) as z:
+    manifest = json.loads(z.read("manifest.json"))
+    package = manifest["package_name"]
+    apk_name = package + ".apk"
+    obb_name = f"Android/obb/{package}/main.1.{package}.obb"
+    names = set(z.namelist())
+    if apk_name not in names or obb_name not in names:
+        raise SystemExit("El XAPK no contiene el APK y el OBB esperados; no se instalará.")
+    with tempfile.TemporaryDirectory(prefix="comt-odyssey-") as tmp:
+        apk_path = Path(tmp) / apk_name
+        obb_path = Path(tmp) / "main.1." + Path(package + ".obb")
+        apk_path.write_bytes(z.read(apk_name))
+        with z.open(obb_name) as src, open(obb_path, "wb") as dst:
+            shutil.copyfileobj(src, dst, 16 << 20)
+        def adb_run(*args):
+            subprocess.run([adb, "-s", serial, *args], check=True)
+        print(f"Instalando {manifest.get('name', 'Super Mario Odyssey')} en {serial}...")
+        adb_run("install", "-r", str(apk_path))
+        remote_dir = f"/sdcard/Android/obb/{package}"
+        adb_run("shell", "mkdir", "-p", remote_dir)
+        adb_run("push", str(obb_path), f"{remote_dir}/main.1.{package}.obb")
+        print("Abriendo la actividad GameStart del motor original...")
+        adb_run("shell", "monkey", "-p", package, "1")
+print("Instalación completada y solicitud de inicio enviada. La primera apertura puede tardar mientras GameStart extrae los shaders.")
+PY
+
+echo "Proceso de preparación finalizado."
