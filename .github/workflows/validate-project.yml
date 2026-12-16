@@ -1,4 +1,4 @@
-name: Validate ComT-Deluxe Odyssey
+name: Validate ComT-Deluxe Dying Light
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Validate Super Mario Odyssey profile and Nx2Arm revision
+      - name: Validate Dying Light profile and pinned Nx2Arm revision
         run: |
           python3 - <<'PY'
           import json
@@ -35,10 +35,10 @@ jobs:
           cfg = json.loads(Path("config/game.json").read_text())
           game = cfg["game"]
           assert cfg["project"] == "ComT-Deluxe"
-          assert game["name"] == "Super Mario Odyssey"
-          assert game["title_id"] == "0100000000010000"
-          assert game["target_update"] == "1.4.1"
-          assert game["target_update_version"] == 393216
+          assert game["name"] == "Dying Light: Platinum Edition"
+          assert game["title_id"] == "01008C8012920000"
+          assert game["target_update"] == "1.0.5"
+          assert game["target_update_version"] == 327680
 
           upstream = Path("vendor/nx2arm")
           profile = upstream / game["upstream_profile"]
@@ -51,17 +51,20 @@ jobs:
 
           app_profile = Path("app/src/main/assets") / game["android_profile"]
           assert app_profile.is_file()
-          assert any(line.split() == ["status", "playable"] for line in app_profile.read_text().splitlines())
-          print("Super Mario Odyssey metadata, Android profile and pinned Nx2Arm are valid.")
+          rows = [line.split() for line in app_profile.read_text().splitlines() if line.strip()]
+          assert ["status", "playable"] in rows
+          assert ["env", "DM_MOVIE_TRUST_FRAME_BUFFER=1"] in rows
+          assert ["env", "DM_GPU_TURBO=need"] in rows
+          print("Dying Light metadata, Android profile and pinned Nx2Arm are valid.")
           PY
 
-      - name: Set up Chrome for Odyssey theme rendering
+      - name: Set up Chrome for controller theme rendering
         uses: browser-actions/setup-chrome@v1
         with:
           install-dependencies: false
           install-chromedriver: false
 
-      - name: Install Odyssey theme renderer dependencies
+      - name: Install controller theme renderer dependencies
         run: python3 -m pip install Pillow
 
       - name: Check launcher and integration scripts
