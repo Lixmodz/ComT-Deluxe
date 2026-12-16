@@ -50,7 +50,7 @@ Esta variante de ComT-Deluxe está dedicada únicamente a **Super Mario Odyssey*
 
 El motor original identifica el juego mediante su Title ID y carga el perfil registrado de Odyssey. Mario Kart 8 Deluxe ya no forma parte de la configuración de esta variante.
 
-El perfil permite reconocer y procesar el contenido correspondiente, pero no garantiza que el juego arranque o funcione completamente. Odyssey mantiene limitaciones documentadas en su perfil upstream, incluidas tres geometry shaders que no se traducen.
+La versión upstream v0.8.14 reporta una prueba de la ruta Metro de Odyssey en Adreno 830. El perfil aún documenta algunos límites gráficos, por lo que no es una certificación de una partida completa. El wrapper consulta primero el Title ID y verifica que el perfil de Odyssey se haya cargado antes de compilar.
 
 Usa contenido de tu propia copia. No subas juegos, claves ni archivos protegidos al repositorio o a GitHub Actions.
 
