@@ -30,7 +30,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="Super Mario Odyssey"
+        android:label="Dying Light: Platinum Edition"
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:appCategory="game"
