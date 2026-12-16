@@ -51,7 +51,7 @@ jobs:
 
           app_profile = Path("app/src/main/assets") / game["android_profile"]
           assert app_profile.is_file()
-          assert "status\\tplayable" in app_profile.read_text()
+          assert any(line.split() == ["status", "playable"] for line in app_profile.read_text().splitlines())
           print("Super Mario Odyssey metadata, Android profile and pinned Nx2Arm are valid.")
           PY
 
