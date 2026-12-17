@@ -1,4 +1,5 @@
-#!/usr/bin/env bash
+#!//usr/bin/env bash
+# Dying Light diagnostic build: include lifecycle and bounded logcat snapshots in the APK.
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NX="$ROOT/vendor/nx2arm/android/app/src/main/java/com/nx/android"
