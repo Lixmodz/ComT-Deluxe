@@ -85,6 +85,79 @@ if "private fun launchDiag(" not in g:
     if toast_anchor not in g:
         raise SystemExit("GameActivity diagnostic helper anchor missing")
     g = g.replace(toast_anchor, helper + toast_anchor, 1)
+
+# Full diagnostic capture: device/process context, lifecycle, Java crashes and a
+# bounded logcat snapshot at app lifecycle exits. Native tombstones remain OS-protected.
+if "private fun launchDiagSnapshot(" not in g:
+    helper = '''    private fun launchDiagSnapshot(reason: String) {
+        val target = File(getExternalFilesDir("logs") ?: File(filesDir, "logs"), "dying-light-logcat.txt")
+        Thread {
+            runCatching {
+                val p = ProcessBuilder("logcat", "-d", "-v", "threadtime", "-t", "2500").redirectErrorStream(true).start()
+                val output = p.inputStream.bufferedReader().use { it.readText() }
+                p.waitFor()
+                target.parentFile?.mkdirs()
+                target.appendText("\\n===== LOGCAT SNAPSHOT: " + reason + " pid=" + android.os.Process.myPid() + " =====\\n" + output + "\\n")
+            }.onFailure { launchDiag("[DLY-LAUNCH][LOGCAT-ERROR] " + it.toString()) }
+        }.start()
+    }
+
+    private fun launchDiagDeviceContext() {
+        launchDiag("[DLY-LAUNCH][DEVICE] package=" + packageName +
+            " pid=" + android.os.Process.myPid() +
+            " sdk=" + android.os.Build.VERSION.SDK_INT +
+            " release=" + android.os.Build.VERSION.RELEASE +
+            " fingerprint=" + android.os.Build.FINGERPRINT +
+            " abi=" + android.os.Build.SUPPORTED_ABIS.contentToString() +
+            " memory=" + (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).memoryClass + "MB")
+    }
+
+'''
+    if toast_anchor not in g:
+        raise SystemExit("toast helper anchor missing for full diagnostics")
+    g = g.replace(toast_anchor, helper + toast_anchor, 1)
+
+# Expand the existing diagnostic stream without changing engine behavior.
+g = g.replace('''        AppLog.init(this)
+''','''        AppLog.init(this)
+        launchDiagDeviceContext()
+        launchDiag("[DLY-LAUNCH][LIFECYCLE] onCreate savedState=" + (savedInstanceState != null) +
+            " intentAction=" + intent.action + " intentFlags=0x" + intent.flags.toString(16))
+''',1)
+g = g.replace('''    override fun onPause() { launchDiag("[DLY-LAUNCH] onPause gameUiReady=${gameUiReady} hostRunning=${hostRunning}"); super.onPause(); if (gameUiReady) Native.lifecycle(0) }
+''','''    override fun onStart() { super.onStart(); launchDiag("[DLY-LAUNCH][LIFECYCLE] onStart finishing=${isFinishing}") }
+    override fun onPause() { launchDiag("[DLY-LAUNCH][LIFECYCLE] onPause gameUiReady=${gameUiReady} hostRunning=${hostRunning} finishing=${isFinishing}"); super.onPause(); if (gameUiReady) Native.lifecycle(0) }
+''',1)
+g = g.replace('''    override fun onDestroy() {
+        launchDiag("[DLY-LAUNCH] onDestroy changingConfigurations=${isChangingConfigurations} finishing=${isFinishing} gameUiReady=${gameUiReady} hostRunning=${hostRunning}")
+''','''    override fun onDestroy() {
+        launchDiag("[DLY-LAUNCH][LIFECYCLE] onDestroy changingConfigurations=${isChangingConfigurations} finishing=${isFinishing} gameUiReady=${gameUiReady} hostRunning=${hostRunning}")
+        launchDiagSnapshot("GameActivity.onDestroy")
+''',1)
+g = g.replace('''        launchDiag("[DLY-LAUNCH] onStop changingConfigurations=${isChangingConfigurations} finishing=${isFinishing} gameUiReady=${gameUiReady} hostRunning=${hostRunning}")
+''','''        launchDiag("[DLY-LAUNCH][LIFECYCLE] onStop changingConfigurations=${isChangingConfigurations} finishing=${isFinishing} gameUiReady=${gameUiReady} hostRunning=${hostRunning}")
+        launchDiagSnapshot("GameActivity.onStop")
+''',1)
+g = g.replace('''    override fun surfaceCreated(h: SurfaceHolder) { launchDiag("[DLY-LAUNCH] surfaceCreated valid=${h.surface.isValid}"); Native.setSurface(h.surface) }
+''','''    override fun surfaceCreated(h: SurfaceHolder) { launchDiag("[DLY-LAUNCH][SURFACE] created valid=${h.surface.isValid} frame=${h.surfaceFrame}"); Native.setSurface(h.surface) }
+''',1)
+g = g.replace('''    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        launchDiag("[DLY-LAUNCH] onWindowFocusChanged hasFocus=${hasFocus} gameUiReady=${gameUiReady} hostRunning=${hostRunning}")
+''','''    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        launchDiag("[DLY-LAUNCH][WINDOW] focus=${hasFocus} gameUiReady=${gameUiReady} hostRunning=${hostRunning}")
+''',1)
+g = g.replace('''        launchDiag("[DLY-LAUNCH] onResume gameUiReady=${gameUiReady} hostRunning=${hostRunning}")
+''','''        launchDiag("[DLY-LAUNCH][LIFECYCLE] onResume gameUiReady=${gameUiReady} hostRunning=${hostRunning}")
+''',1)
+# Record explicit process termination path before Android kills :play.
+g = g.replace('''    private fun endProcess() {
+        finish()
+''','''    private fun endProcess() {
+        launchDiag("[DLY-LAUNCH][EXIT] endProcess invoked gameUiReady=${gameUiReady} hostRunning=${hostRunning} phase=${preparePhase} reason=${prepareReason}")
+        launchDiagSnapshot("endProcess")
+        finish()
+''',1)
+game.write_text(g)
 game.write_text(g)
 
 if 'const val DRIVER = "driver"' not in s:
