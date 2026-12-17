@@ -269,30 +269,38 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchDyingLight() {
-        val prefs = getSharedPreferences("comt_deluxe", MODE_PRIVATE)
-        val packPath = prefs.getString("prepared_pack_path", null)
-        if (packPath.isNullOrBlank()) {
-            android.widget.Toast.makeText(this, "No se encontró el paquete preparado de Dying Light.", android.widget.Toast.LENGTH_LONG).show()
-            return
+        val logFile = File(getExternalFilesDir("logs") ?: File(filesDir, "logs"), "dying-light-launch.log")
+        fun log(stage: String, detail: String, error: Throwable? = null) {
+            val time = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(java.util.Date())
+            val stack = if (error == null) "" else "\n" + android.util.Log.getStackTraceString(error)
+            val line = "[$time][$stage] $detail$stack\n"
+            android.util.Log.e("ComTDyingLight", line)
+            runCatching { logFile.parentFile?.mkdirs(); logFile.appendText(line) }
         }
-
-        val pack = File(packPath)
-        if (!isValidDyingLightPack(pack)) {
-            prefs.edit().remove("prepared_pack_path").apply()
-            android.widget.Toast.makeText(this, "El paquete de Dying Light no es válido. Vuelve a recopilarlo.", android.widget.Toast.LENGTH_LONG).show()
-            return
-        }
-
-        val ported = LibraryFileScanner.portFromPack(pack)
-        if (ported == null || !ported.titleId.equals(DYING_LIGHT_TITLE_ID, ignoreCase = true)) {
-            android.widget.Toast.makeText(this, "Nx2Arm no pudo leer los datos del paquete preparado.", android.widget.Toast.LENGTH_LONG).show()
-            return
-        }
-
-        Player.run(this, ported, "Dying Light: Platinum Edition") { ready ->
-            if (!ready) {
-                android.widget.Toast.makeText(this, "Nx2Arm no pudo abrir Dying Light.", android.widget.Toast.LENGTH_LONG).show()
+        log("LAUNCH", "Inicio de launchDyingLight()")
+        try {
+            val prefs = getSharedPreferences("comt_deluxe", MODE_PRIVATE)
+            val packPath = prefs.getString("prepared_pack_path", null)
+            log("PACK_PATH", "prepared_pack_path=$packPath")
+            if (packPath.isNullOrBlank()) error("No se encontró el paquete preparado de Dying Light.")
+            val pack = File(packPath)
+            log("PACK_CHECK", "exists=${pack.exists()} directory=${pack.isDirectory} path=${pack.absolutePath}")
+            if (!isValidDyingLightPack(pack)) error("El paquete no es válido o falta nx2a-data.json.")
+            val ported = LibraryFileScanner.portFromPack(pack)
+                ?: error("LibraryFileScanner.portFromPack devolvió null.")
+            log("PORT_OK", "titleId=${ported.titleId}; pack=${ported.pack.absolutePath}")
+            if (!ported.titleId.equals(DYING_LIGHT_TITLE_ID, ignoreCase = true)) {
+                error("Title ID incorrecto: ${ported.titleId}; esperado=$DYING_LIGHT_TITLE_ID")
             }
+            log("PLAYER_RUN", "Invocando Player.run()")
+            Player.run(this, ported, "Dying Light: Platinum Edition") { ready ->
+                log("PLAYER_CALLBACK", "ready=$ready (solo confirma startActivity)")
+                if (!ready) android.widget.Toast.makeText(this, "Nx2Arm no pudo abrir Dying Light. Log: ${logFile.absolutePath}", android.widget.Toast.LENGTH_LONG).show()
+            }
+            log("PLAYER_RUN", "Player.run terminó sin excepción")
+        } catch (error: Throwable) {
+            log("LAUNCH_ERROR", error.message ?: error.javaClass.name, error)
+            android.widget.Toast.makeText(this, "Error al abrir: ${error.message ?: error.javaClass.simpleName}. Log: ${logFile.absolutePath}", android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
