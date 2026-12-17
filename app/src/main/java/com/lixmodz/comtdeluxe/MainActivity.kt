@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val baseGameFile = findBaseGameFile(gameFolder)
-                status("Juego base detectado: ${baseGameFile.name}. Se conservarán sus actualizaciones y DLC vecinos durante la recopilación.")
+                status("Juego base detectado: ${baseGameFile.name}. Se enviará la carpeta completa a Nx2Arm para que examine e incorpore las actualizaciones y DLC vecinos.")
 
                 val resourcesDir = File(appFiles, "resources").apply { mkdirs() }
                 val keysFile = File(resourcesDir, "Prod.keys")
@@ -217,7 +217,7 @@ class MainActivity : ComponentActivity() {
                 status("Preparando Dying Light: Platinum Edition localmente. Este proceso puede tardar bastante…")
                 PortService.start(
                     this@MainActivity,
-                    baseGameFile.absolutePath,
+                    gameFolder.absolutePath,
                     keysFile.absolutePath,
                     touch = false,
                     fps60 = false,
@@ -523,8 +523,8 @@ private fun findBaseGameFile(gameFolder: File): File {
     // Separate update/DLC files commonly carry a [vNNNN] version marker. Prefer the
     // untagged base title; if there is no unambiguous choice, ask for a cleaner folder.
     val untaggedOrBaseVersion = candidates.filter {
-        !Regex("(?i)\\\\[v\\\\d+]").containsMatchIn(it.name) ||
-            Regex("(?i)\\\\[v0+]").containsMatchIn(it.name)
+        !Regex("(?i)\\[v\\d+]").containsMatchIn(it.name) ||
+            Regex("(?i)\\[v0+]").containsMatchIn(it.name)
     }
     val baseCandidates = if (untaggedOrBaseVersion.isNotEmpty()) untaggedOrBaseVersion else candidates
     require(baseCandidates.size == 1) {
