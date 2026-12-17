@@ -48,15 +48,14 @@ game_patches = [
     ('    override fun surfaceCreated(h: SurfaceHolder) { Native.setSurface(h.surface) }',
      '    override fun surfaceCreated(h: SurfaceHolder) { AppLog.line("[DLY-LAUNCH] surfaceCreated valid=${h.surface.isValid}"); Native.setSurface(h.surface) }'),
     ('    override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) { Native.setSurface(h.surface) }',
-     '    override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) { AppLog.line("[DLY-LAUNCH] surfaceChanged ${width}x${height} format=${format}"); Native.setSurface(h.surface) }'),
+     '    override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) { launchDiag("[DLY-LAUNCH] surfaceChanged ${width}x${height} format=${format}"); Native.setSurface(h.surface) }\n    override fun surfaceDestroyed(h: SurfaceHolder) { launchDiag("[DLY-LAUNCH] surfaceDestroyed valid=${h.surface.isValid} gameUiReady=${gameUiReady} hostRunning=${hostRunning}"); Native.setSurface(null) }'),
     ('    override fun onPause() { super.onPause(); if (gameUiReady) Native.lifecycle(0) }',
      '    override fun onPause() { launchDiag("[DLY-LAUNCH] onPause gameUiReady=${gameUiReady} hostRunning=${hostRunning}"); super.onPause(); if (gameUiReady) Native.lifecycle(0) }'),
     ('    override fun onWindowFocusChanged(hasFocus: Boolean) {',
      '    override fun onWindowFocusChanged(hasFocus: Boolean) {\n        launchDiag("[DLY-LAUNCH] onWindowFocusChanged hasFocus=${hasFocus} gameUiReady=${gameUiReady} hostRunning=${hostRunning}")'),
     ('    override fun onDestroy() {\n        gameFiles.close()',
      '    override fun onStop() {\n        launchDiag("[DLY-LAUNCH] onStop changingConfigurations=${isChangingConfigurations} finishing=${isFinishing} gameUiReady=${gameUiReady} hostRunning=${hostRunning}")\n        super.onStop()\n    }\n\n    override fun onDestroy() {\n        launchDiag("[DLY-LAUNCH] onDestroy changingConfigurations=${isChangingConfigurations} finishing=${isFinishing} gameUiReady=${gameUiReady} hostRunning=${hostRunning}")\n        gameFiles.close()'),
-    ('    override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) { Native.setSurface(h.surface) }',
-     '    override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) { AppLog.line("[DLY-LAUNCH] surfaceChanged ${width}x${height} format=${format}"); Native.setSurface(h.surface) }\n    override fun surfaceDestroyed(h: SurfaceHolder) { launchDiag("[DLY-LAUNCH] surfaceDestroyed valid=${h.surface.isValid} gameUiReady=${gameUiReady} hostRunning=${hostRunning}"); Native.setSurface(null) }'),
+
     ('    override fun onResume() {\n        super.onResume()',
      '    override fun onResume() {\n        launchDiag("[DLY-LAUNCH] onResume gameUiReady=${gameUiReady} hostRunning=${hostRunning}")\n        super.onResume()'),
 ]
