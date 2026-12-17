@@ -7,6 +7,7 @@ import com.nx.android.PortService
 import com.nx.android.R
 import com.nx.android.MainActivity as Nx2MainActivity
 import com.nx.android.data.Player
+import com.nx.android.game.GameActivity
 import com.nx.android.data.library.LibraryFileScanner
 import com.nx.android.appstate.PortState
 import com.nx.android.data.PrefsStore
@@ -114,11 +115,20 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-        val preparedPack = prefs.getString("prepared_pack_path", null)
-        if (!preparedPack.isNullOrBlank() && isValidDyingLightPack(File(preparedPack))) {
-            window.decorView.post { launchDyingLight() }
-        } else if (!preparedPack.isNullOrBlank()) {
-            prefs.edit().remove("prepared_pack_path").apply()
+        // Restauración al abrir ComT: si el proceso :play sigue vivo, recuperar su pantalla
+        // en vez de crear otra solicitud de lanzamiento. Solo restaurar en una creación nueva;
+        // una recreación por configuración no debe duplicar el inicio.
+        if (savedInstanceState == null) {
+            if (Player.playProcessAlive(this)) {
+                window.decorView.post { GameActivity.resume(this) }
+            } else {
+                val preparedPack = prefs.getString("prepared_pack_path", null)
+                if (!preparedPack.isNullOrBlank() && isValidDyingLightPack(File(preparedPack))) {
+                    window.decorView.post { launchDyingLight() }
+                } else if (!preparedPack.isNullOrBlank()) {
+                    prefs.edit().remove("prepared_pack_path").apply()
+                }
+            }
         }
     }
 
