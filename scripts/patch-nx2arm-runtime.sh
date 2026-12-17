@@ -56,6 +56,26 @@ for old, new in game_patches:
             continue
         raise SystemExit(f"GameActivity diagnostic patch anchor missing: {old!r}")
     g = g.replace(old, new, 1)
+
+# Mirror diagnostics to app-specific external storage so the user can attach the
+# file without root or adb. AppLog remains populated for Nx2Arm's own log bundle.
+g = g.replace('AppLog.line("[DLY-LAUNCH]', 'launchDiag("[DLY-LAUNCH]')
+g = g.replace('AppLog.line("[DLY-LAUNCH][ERROR]', 'launchDiag("[DLY-LAUNCH][ERROR]')
+if "private fun launchDiag(" not in g:
+    toast_anchor = '    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()'
+    helper = '''    private fun launchDiag(message: String) {
+        AppLog.line(message)
+        runCatching {
+            val log = File(getExternalFilesDir("logs") ?: File(filesDir, "logs"), "dying-light-runtime.log")
+            log.parentFile?.mkdirs()
+            log.appendText(message + "\\n")
+        }
+    }
+
+'''
+    if toast_anchor not in g:
+        raise SystemExit("GameActivity diagnostic helper anchor missing")
+    g = g.replace(toast_anchor, helper + toast_anchor, 1)
 game.write_text(g)
 
 if 'const val DRIVER = "driver"' not in s:
