@@ -6,7 +6,8 @@ import androidx.compose.runtime.snapshotFlow
 import com.nx.android.PortService
 import com.nx.android.R
 import com.nx.android.MainActivity as Nx2MainActivity
-import com.nx.android.app.GameShortcuts
+import com.nx.android.data.Player
+import com.nx.android.data.library.LibraryFileScanner
 import com.nx.android.appstate.PortState
 import com.nx.android.data.PrefsStore
 import com.nx.android.data.firmware.FirmwareRepository
@@ -258,10 +259,31 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchDyingLight() {
-        startActivity(Intent(this, Nx2MainActivity::class.java)
-            .setAction(GameShortcuts.ACTION)
-            .putExtra(GameShortcuts.EXTRA_TITLE_ID, DYING_LIGHT_TITLE_ID)
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        val prefs = getSharedPreferences("comt_deluxe", MODE_PRIVATE)
+        val packPath = prefs.getString("prepared_pack_path", null)
+        if (packPath.isNullOrBlank()) {
+            android.widget.Toast.makeText(this, "No se encontró el paquete preparado de Dying Light.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val pack = File(packPath)
+        if (!isValidDyingLightPack(pack)) {
+            prefs.edit().remove("prepared_pack_path").apply()
+            android.widget.Toast.makeText(this, "El paquete de Dying Light no es válido. Vuelve a recopilarlo.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val ported = LibraryFileScanner.portFromPack(pack)
+        if (ported == null || !ported.titleId.equals(DYING_LIGHT_TITLE_ID, ignoreCase = true)) {
+            android.widget.Toast.makeText(this, "Nx2Arm no pudo leer los datos del paquete preparado.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+
+        Player.run(this, ported, "Dying Light: Platinum Edition") { ready ->
+            if (!ready) {
+                android.widget.Toast.makeText(this, "Nx2Arm no pudo abrir Dying Light.", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun isValidDyingLightPack(pack: File): Boolean = runCatching {
