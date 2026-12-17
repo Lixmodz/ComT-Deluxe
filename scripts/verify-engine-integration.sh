@@ -42,9 +42,9 @@ grep -q 'Player.run(this, ported' "$ROOT/app/src/main/java/com/lixmodz/comtdelux
 grep -q 'LibraryFileScanner.portFromPack(pack)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "Prepared pack is not converted to Nx2Arm Ported model."
 grep -q 'copyDocumentTree' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "SAF folder import missing."
 grep -q 'nx2a-data.json' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "Prepared package manifest validation missing."
-grep -Fq 'isValidDyingLightPack(File(preparedPack))' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "Direct launch does not validate Dying Light package."
+grep -Fq 'if (!isValidDyingLightPack(pack))' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "Direct launch does not validate Dying Light package."
 grep -Fq 'private const val DYING_LIGHT_TITLE_ID = "01008C8012920000"' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "Dying Light title ID constant is incorrect."
-grep -Fq '.putExtra(GameShortcuts.EXTRA_TITLE_ID, DYING_LIGHT_TITLE_ID)' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "Dying Light title ID is not sent to runtime."
+grep -Fq 'ported.titleId.equals(DYING_LIGHT_TITLE_ID' "$ROOT/app/src/main/java/com/lixmodz/comtdeluxe/MainActivity.kt" || fail "Dying Light title ID is not verified before runtime launch."
 
 echo "[4/5] Checking controller theme and profile parser..."
 THEME="$NX2ARM/nxnative/dm/android/themes/smo"
